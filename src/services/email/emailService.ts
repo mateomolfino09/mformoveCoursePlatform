@@ -147,6 +147,7 @@ export enum EmailType {
   WELCOME_MENTORSHIP = 'welcome_mentorship',
   WELCOME_MEMBERSHIP = 'welcome_membership',
   WELCOME_COURSE = 'welcome_course',
+  PHYSICAL_ASSESSMENT = 'physical_assessment',
   COURSE_COMPLETION = 'course_completion',
   REMINDER_EMAIL = 'reminder_email',
   TRANSFORMATIONAL_PROGRAM_WEEK = 'transformational_program_week',
@@ -272,6 +273,21 @@ const getMinimalPersonalTemplate = (content: string) => `
 
 // Templates específicos
 const emailTemplates = {
+  [EmailType.PHYSICAL_ASSESSMENT]: (data: EmailData) => {
+    const safe = (value: unknown) => String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const lines = Array.isArray(data.lines) ? data.lines : [];
+    const content = `
+      <p style="color:${p.ink};font-size:18px;font-weight:600;margin:0 0 16px;font-family:${EMAIL_BRAND.font};">Hola ${safe(data.name || '')}</p>
+      <h2 style="color:${p.ink};font-size:22px;font-weight:600;margin:0 0 16px;font-family:${EMAIL_BRAND.font};">${safe(data.subject || 'Tu evaluación')}</h2>
+      ${lines.map((line) => `<p style="color:${p.ink};font-size:16px;line-height:1.5;margin:0 0 12px;font-family:${EMAIL_BRAND.font};">${safe(line)}</p>`).join('')}
+      <div style="margin-top:24px;">${EMAIL_BRAND.btnStyleFilled(String(data.link || 'https://mateomove.com'), 'Hacerla ahora')}</div>
+    `;
+    return getBaseTemplateUser(content);
+  },
   [EmailType.MENTORSHIP_REQUEST_NOTIFICATION]: (data: EmailData) => {
     const textClean = (data.text || '').trim();
     const durationSec = Number(data.videoDurationSeconds || 0);
@@ -1971,6 +1987,7 @@ export class EmailService {
         EmailType.ONBOARDING_WELCOME,
         EmailType.WELCOME_MEMBERSHIP,
         EmailType.WELCOME_COURSE,
+        EmailType.PHYSICAL_ASSESSMENT,
         EmailType.WELCOME_MENTORSHIP,
         EmailType.COURSE_COMPLETION,
         EmailType.TRANSFORMATIONAL_PROGRAM_WEEK,
@@ -2148,6 +2165,15 @@ export class EmailService {
       to: data.email,
       subject: `¡Bienvenido a ${EMAIL_BRAND.platformName}!`,
       data
+    });
+  }
+
+  public async sendPhysicalAssessment(data: EmailData) {
+    return this.sendEmail({
+      type: EmailType.PHYSICAL_ASSESSMENT,
+      to: data.email,
+      subject: data.subject || 'Tu evaluación inicial',
+      data,
     });
   }
 

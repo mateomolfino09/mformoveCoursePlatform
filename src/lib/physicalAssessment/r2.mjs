@@ -1,3 +1,10 @@
+/**
+ * Misma cuenta y bucket que los videos de entrenamiento. Las claves de esta
+ * evaluación usan assessment/demo y assessment/preview. Cuando el catálogo
+ * de ejercicios (training/demo, training/preview, TrainingMedia) esté en
+ * producción, hay que unificar el editor y la colección, aceptando ambos
+ * prefijos y sin borrar los objetos ya subidos.
+ */
 import { randomUUID } from 'node:crypto';
 import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';

@@ -18,11 +18,22 @@ const resultSchema = new mongoose.Schema(
   { _id: false }
 );
 
+const answerSchema = new mongoose.Schema(
+  {
+    questionId: { type: String, default: '' },
+    group: { type: String, default: '' },
+    promptSnapshot: { type: String, default: '' },
+    value: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
 const assessmentSchema = new mongoose.Schema(
   {
     userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true },
-    moment: { type: String, enum: ['week_0', 'week_12'], required: true },
+    moment: { type: String, enum: ['week_0', 'week_12', 'follow_up'], required: true },
+    sequence: { type: Number, default: 0 },
     status: { type: String, enum: ['in_progress', 'completed'], default: 'in_progress' },
     step: { type: String, default: 'intro' },
     testIndex: { type: Number, default: 0 },
@@ -39,12 +50,14 @@ const assessmentSchema = new mongoose.Schema(
       strength: { type: Number, default: null },
       autonomy: { type: Number, default: null },
     },
+    reflection: { type: String, default: '' },
+    answers: { type: [answerSchema], default: [] },
     results: { type: [resultSchema], default: [] },
   },
   { timestamps: true }
 );
 
-assessmentSchema.index({ userId: 1, productId: 1, moment: 1 }, { unique: true });
+assessmentSchema.index({ userId: 1, productId: 1, moment: 1, sequence: 1 }, { unique: true });
 
 const PhysicalAssessment =
   mongoose.models.PhysicalAssessment || mongoose.model('PhysicalAssessment', assessmentSchema);

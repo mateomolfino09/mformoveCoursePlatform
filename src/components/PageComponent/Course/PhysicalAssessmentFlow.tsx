@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import Footer from '../../Footer';
-import { cursoContenidoPath } from '../../../lib/cursoPaths';
+import { cursoContenidoPath, cursoProgresoPath } from '../../../lib/cursoPaths';
+import { saveRedirectUrl } from '../../../utils/redirectQueue';
 import AssessmentClip from './AssessmentClip';
 
 type Option = { value: string; label: string };
@@ -19,6 +20,14 @@ type Test = {
   demoVideoKey: string;
   previewVideoKey: string;
 };
+type Question = {
+  id: string;
+  group: 'context' | 'perception' | 'reflection';
+  prompt: string;
+  inputType: 'short' | 'long' | 'scale';
+  required: boolean;
+  moments: string[];
+};
 type Result = {
   testId: string;
   level: string;
@@ -30,24 +39,27 @@ type Result = {
   note: string;
 };
 type Attempt = {
+  moment: string;
+  sequence: number;
   status: string;
   step: string;
   testIndex: number;
-  context: { trainsNow: string; goal: string; discomfort: string };
-  perception: Record<string, number | null>;
+  answers?: { questionId: string; value: string }[];
+  context?: { trainsNow?: string; goal?: string; discomfort?: string };
+  perception?: Record<string, number | null>;
+  reflection?: string;
   results: Result[];
 };
 type Payload = {
   enabled: boolean;
-  definition: { introVideoKey: string; tests: Test[]; week12AfterDays: number };
-  week0: Attempt | null;
-  week12: Attempt | null;
+  definition: { introVideoKey: string; tests: Test[]; questions: Question[]; week12AfterDays: number };
+  current: { moment: string; sequence: number; label: string; opensAt: string | null } | null;
+  attempt: Attempt | null;
   schedule: { week12Open: boolean; week12OpensAt: string | null };
-  comparison: { testId: string; name: string; before: string; after: string; change: string }[];
-  perceptionComparison: { key: string; label: string; change: string }[];
 };
 
 const inputClass = 'w-full rounded-xl border border-palette-stone/40 bg-white px-3 py-3 text-base text-gray-900 placeholder:text-gray-500';
+
 function answerText(test: Test, saved?: Result) {
   if (!saved) return 'Sin respuesta';
   if (saved.couldNotDo) return saved.note ? `No la pude hacer. ${saved.note}` : 'No la pude hacer';
@@ -66,50 +78,62 @@ const emptyResult = (testId: string): Result => ({
   testId, level: '', reps: null, variant: '', secondsRight: null, secondsLeft: null, couldNotDo: false, note: '',
 });
 
-const PERCEPTION = [
-  { key: 'awareness', label: 'Qué tan bien percibís lo que pasa en tu cuerpo cuando te movés?' },
-  { key: 'mobility', label: 'Qué tan libre sentís tu movilidad en el día a día?' },
-  { key: 'strength', label: 'Qué tan fuerte te sentís?' },
-  { key: 'autonomy', label: 'Qué tan capaz te sentís de armarte tu propio entrenamiento?' },
-];
+function hydrateAnswers(attempt: Attempt | null): Record<string, string> {
+  const answers: Record<string, string> = {};
+  (attempt?.answers || []).forEach((answer) => {
+    answers[answer.questionId] = answer.value;
+  });
+  if (!answers.trains && attempt?.context?.trainsNow) answers.trains = attempt.context.trainsNow;
+  if (!answers.goal && attempt?.context?.goal) answers.goal = attempt.context.goal;
+  if (!answers.discomfort && attempt?.context?.discomfort) answers.discomfort = attempt.context.discomfort;
+  if (!answers.reflection && attempt?.reflection) answers.reflection = attempt.reflection;
+  (['awareness', 'mobility', 'strength', 'autonomy'] as const).forEach((key) => {
+    if (!answers[key] && attempt?.perception?.[key] != null) answers[key] = String(attempt.perception[key]);
+  });
+  return answers;
+}
 
 export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
+  const router = useRouter();
   const search = useSearchParams();
   const [data, setData] = useState<Payload | null>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [fullVideo, setFullVideo] = useState(false);
   const [cursor, setCursor] = useState(0);
-  const [draft, setDraft] = useState<{ context: Attempt['context']; perception: Record<string, number | null>; results: Result[] }>({
-    context: { trainsNow: '', goal: '', discomfort: '' },
-    perception: {},
-    results: [],
-  });
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [results, setResults] = useState<Result[]>([]);
 
-  const closingRequested = search?.get('moment') === 'week_12'
-    || (search?.get('ver') !== 'comparacion' && data?.week0?.status === 'completed' && data.schedule.week12Open && data.week12?.status !== 'completed');
-  const moment = data?.week0?.status === 'completed' && closingRequested && data.schedule.week12Open ? 'week_12' : 'week_0';
-  const attempt = moment === 'week_12' ? data?.week12 : data?.week0;
+  const moment = data?.current?.moment || 'week_0';
+  const questions = useMemo(
+    () => (data?.definition.questions || []).filter((question) => question.moments.includes(moment)),
+    [data?.definition.questions, moment]
+  );
   const tests = data?.definition.tests || [];
   const steps = useMemo(() => {
     const list = ['intro'];
-    if (moment === 'week_0') list.push('context');
+    if (questions.some((question) => question.group === 'context')) list.push('context');
     tests.forEach((_, index) => list.push(`test:${index}`));
-    list.push('perception', 'review');
+    if (questions.some((question) => question.group === 'reflection')) list.push('reflection');
+    if (questions.some((question) => question.group === 'perception')) list.push('perception');
+    list.push('review');
     return list;
-  }, [moment, tests]);
+  }, [questions, tests]);
 
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion`, { credentials: 'include', cache: 'no-store' })
       .then(async (res) => {
         const json = await res.json();
+        if (res.status === 401 && typeof window !== 'undefined') {
+          saveRedirectUrl(window.location.pathname + window.location.search);
+          router.push('/iniciar-sesion');
+        }
         if (!res.ok) throw new Error(json.error || 'No se pudo abrir la evaluación');
         return json as Payload;
       })
       .then((json) => {
-        if (cancelled) return;
-        setData(json);
+        if (!cancelled) setData(json);
       })
       .catch((err) => {
         if (!cancelled) setError(err instanceof Error ? err.message : 'Error');
@@ -117,20 +141,19 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, router]);
 
   useEffect(() => {
+    const attempt = data?.attempt;
     if (!attempt || attempt.status === 'completed') return;
-    setDraft({
-      context: attempt.context || { trainsNow: '', goal: '', discomfort: '' },
-      perception: attempt.perception || {},
-      results: tests.map((test) => attempt.results.find((result) => result.testId === test.id) || emptyResult(test.id)),
-    });
+    setAnswers(hydrateAnswers(attempt));
+    setResults(tests.map((test) => attempt.results.find((result) => result.testId === test.id) || emptyResult(test.id)));
     const saved = steps.indexOf(attempt.step === 'test' ? `test:${attempt.testIndex || 0}` : attempt.step);
     setCursor(saved >= 0 ? saved : 0);
-  }, [attempt, tests, steps]);
+  }, [data?.attempt, steps]);
 
   async function persist(action: 'save' | 'complete', nextCursor = cursor) {
+    if (!data?.current) return false;
     const step = steps[nextCursor] || 'intro';
     const testIndex = step.startsWith('test:') ? Number(step.split(':')[1]) : 0;
     setSaving(true);
@@ -142,20 +165,17 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action,
-          moment,
+          moment: data.current.moment,
+          sequence: data.current.sequence,
           step: step.startsWith('test:') ? 'test' : step,
           testIndex,
-          context: draft.context,
-          perception: draft.perception,
-          results: draft.results,
+          answers,
+          results,
         }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'No se pudo guardar');
-      if (action === 'complete') {
-        const fresh = await fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion`, { credentials: 'include', cache: 'no-store' });
-        setData(await fresh.json());
-      }
+      if (action === 'complete') router.push(cursoProgresoPath(slug));
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar');
@@ -166,61 +186,44 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   }
 
   function updateResult(testId: string, patch: Partial<Result>) {
-    setDraft((current) => ({
-      ...current,
-      results: current.results.map((result) => (result.testId === testId ? { ...result, ...patch } : result)),
-    }));
+    setResults((current) => current.map((result) => (result.testId === testId ? { ...result, ...patch } : result)));
   }
 
   const step = steps[cursor] || 'intro';
   const test = step.startsWith('test:') ? tests[Number(step.split(':')[1])] : null;
-  const result = test ? draft.results.find((item) => item.testId === test.id) || emptyResult(test.id) : null;
-  const showingComparison = Boolean(data && (search?.get('ver') === 'comparacion' || (data.week0?.status === 'completed' && data.week12?.status === 'completed' && !closingRequested)));
+  const result = test ? results.find((item) => item.testId === test.id) || emptyResult(test.id) : null;
+  const requested = search?.get('moment');
+  const requestedSequence = search?.get('sequence');
+  const requestedMatches = !requested || Boolean(data?.current && data.current.moment === requested && (requested !== 'follow_up' || String(data.current.sequence) === (requestedSequence || '1')));
+  const groupQuestions = (group: Question['group']) => questions.filter((question) => question.group === group);
 
   return (
     <MainSideBar where="membership" flowLayout>
       <div className="min-h-screen bg-palette-cream pb-28 pt-20 font-montserrat text-palette-ink">
         <div className="mx-auto w-full max-w-lg px-4">
-          <Link href={cursoContenidoPath(slug)} className="text-sm text-palette-stone underline">Volver al programa</Link>
+          <div className="flex gap-4 text-sm">
+            <Link href={cursoContenidoPath(slug)} className="text-palette-stone underline">Programa</Link>
+            <Link href={cursoProgresoPath(slug)} className="text-palette-stone underline">Mi progreso</Link>
+          </div>
           {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
           {!data ? <p className="mt-6 text-sm">Cargando…</p> : null}
           {data && !data.enabled ? <p className="mt-6 text-sm">Esta evaluación todavía no está disponible.</p> : null}
-          {data?.enabled && showingComparison ? (
-            <section className="mt-6 space-y-4">
-              <h1 className="text-2xl font-semibold">Tu comparación</h1>
-              <p className="text-sm text-palette-stone">Los cambios se muestran sin un juicio. Si algo no subió, queda registrado igual.</p>
-              {data.comparison.map((item) => (
-                <article key={item.testId} className="rounded-2xl bg-white p-4">
-                  <p className="font-semibold">{item.name}</p>
-                  <p className="mt-1 text-sm text-palette-stone">{item.before} → {item.after}</p>
-                  <p className="mt-2 text-sm">{item.change}</p>
-                </article>
-              ))}
-              {data.perceptionComparison.map((item) => (
-                <article key={item.key} className="rounded-2xl bg-white p-4">
-                  <p className="text-sm">{item.label}</p>
-                  <p className="mt-2 text-sm">{item.change}</p>
-                </article>
-              ))}
-            </section>
-          ) : null}
-          {data?.enabled && !showingComparison && data.week0?.status === 'completed' && !data.schedule.week12Open ? (
+          {data?.enabled && (!data.current || !requestedMatches) ? (
             <div className="mt-6 space-y-2">
-              <p className="text-sm">Tu evaluación inicial quedó guardada.</p>
+              <p className="text-sm">Ahora no hay una evaluación abierta para completar.</p>
               <p className="text-sm text-palette-stone">
-                La de cierre se habilita el {data.schedule.week12OpensAt ? new Date(data.schedule.week12OpensAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) : `a los ${data.definition.week12AfterDays} días`}.
+                {data.schedule.week12OpensAt && !data.schedule.week12Open
+                  ? `La siguiente se habilita el ${new Date(data.schedule.week12OpensAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+                  : 'Cuando se habilite, la vas a ver en Mi progreso.'}
               </p>
             </div>
           ) : null}
-          {data?.enabled && !showingComparison && attempt?.status !== 'completed' && moment === 'week_12' && !data.schedule.week12Open ? (
-            <p className="mt-6 text-sm">La evaluación de cierre se habilita a los {data.definition.week12AfterDays} días de tu inicio.</p>
-          ) : null}
-          {data?.enabled && !showingComparison && (moment === 'week_0' || data.schedule.week12Open) && attempt?.status !== 'completed' ? (
+          {data?.enabled && data.current && requestedMatches ? (
             <section className="mt-6 space-y-5">
-              <p className="text-xs uppercase tracking-wide text-palette-stone">{moment === 'week_0' ? 'Semana 0' : 'Semana 12'} · {cursor + 1} de {steps.length}</p>
+              <p className="text-xs uppercase tracking-wide text-palette-stone">{data.current.label} · {cursor + 1} de {steps.length}</p>
               {step === 'intro' ? (
                 <div className="space-y-4">
-                  <h1 className="text-2xl font-semibold">{moment === 'week_0' ? 'Tu evaluación inicial' : 'Tu evaluación de cierre'}</h1>
+                  <h1 className="text-2xl font-semibold">{data.current.label}</h1>
                   <p className="text-sm leading-relaxed">No es un examen ni un diagnóstico. Son seis pruebas simples, en casa, en unos 15 minutos. Si alguna genera dolor, la frenás y marcás que no la pudiste hacer.</p>
                   {data.definition.introVideoKey ? <AssessmentClip slug={slug} videoKey={data.definition.introVideoKey} mode="full" /> : null}
                   <ul className="space-y-1 text-sm">
@@ -230,18 +233,19 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   </ul>
                 </div>
               ) : null}
-              {step === 'context' ? (
+              {step === 'context' || step === 'reflection' || step === 'perception' ? (
                 <div className="space-y-4">
-                  <h1 className="text-2xl font-semibold">Antes de las pruebas</h1>
-                  <label className="block text-sm">Hoy entrenás algo? Qué y cuántas veces por semana
-                    <input className={`${inputClass} mt-2`} value={draft.context.trainsNow} onChange={(event) => setDraft((current) => ({ ...current, context: { ...current.context, trainsNow: event.target.value } }))} />
-                  </label>
-                  <label className="block text-sm">Qué te gustaría lograr con tu cuerpo en estas 12 semanas?
-                    <textarea className={`${inputClass} mt-2`} rows={4} value={draft.context.goal} onChange={(event) => setDraft((current) => ({ ...current, context: { ...current.context, goal: event.target.value } }))} />
-                  </label>
-                  <label className="block text-sm">Tenés alguna molestia o lesión que tengamos que tener en cuenta?
-                    <textarea className={`${inputClass} mt-2`} rows={3} placeholder="Opcional" value={draft.context.discomfort} onChange={(event) => setDraft((current) => ({ ...current, context: { ...current.context, discomfort: event.target.value } }))} />
-                  </label>
+                  <h1 className="text-2xl font-semibold">{step === 'perception' ? 'Cómo te sentís' : step === 'reflection' ? 'Desde la última vez' : 'Antes de las pruebas'}</h1>
+                  {step === 'perception' ? <p className="text-sm text-palette-stone">De 1 a 10.</p> : null}
+                  {groupQuestions(step === 'context' ? 'context' : step === 'reflection' ? 'reflection' : 'perception').map((question) => (
+                    <label key={question.id} className="block text-sm">{question.prompt}
+                      {question.inputType === 'short' || question.inputType === 'scale' ? (
+                        <input className={`${inputClass} mt-2`} inputMode={question.inputType === 'scale' ? 'numeric' : 'text'} placeholder={question.inputType === 'scale' ? '1 a 10' : question.required ? '' : 'Opcional'} value={answers[question.id] || ''} onChange={(event) => setAnswers((current) => ({ ...current, [question.id]: event.target.value }))} />
+                      ) : (
+                        <textarea className={`${inputClass} mt-2`} rows={4} placeholder={question.required ? '' : 'Opcional'} value={answers[question.id] || ''} onChange={(event) => setAnswers((current) => ({ ...current, [question.id]: event.target.value }))} />
+                      )}
+                    </label>
+                  ))}
                 </div>
               ) : null}
               {test && result ? (
@@ -292,50 +296,36 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   ) : null}
                 </div>
               ) : null}
-              {step === 'perception' ? (
-                <div className="space-y-4">
-                  <h1 className="text-2xl font-semibold">Cómo te sentís</h1>
-                  <p className="text-sm text-palette-stone">De 1 a 10.</p>
-                  {PERCEPTION.map((question) => (
-                    <label key={question.key} className="block text-sm">{question.label}
-                      <input className={`${inputClass} mt-2`} inputMode="numeric" placeholder="1 a 10" value={draft.perception[question.key] ?? ''} onChange={(event) => setDraft((current) => ({ ...current, perception: { ...current.perception, [question.key]: event.target.value === '' ? null : Number(event.target.value) } }))} />
-                    </label>
-                  ))}
-                </div>
-              ) : null}
               {step === 'review' ? (
                 <div className="space-y-3">
                   <h1 className="text-2xl font-semibold">Revisá y confirmá</h1>
                   <p className="text-sm text-palette-stone">Tocá una respuesta para cambiarla antes de confirmar.</p>
-                  {moment === 'week_0' ? (
-                    <button type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf('context'))}>
-                      <span className="block font-semibold">Contexto</span>
-                      <span className="mt-1 block text-sm text-palette-stone">{draft.context.trainsNow || 'Sin respuesta'}</span>
-                      <span className="mt-1 block text-sm text-palette-stone">{draft.context.goal || 'Sin objetivo'}</span>
-                      {draft.context.discomfort ? <span className="mt-1 block text-sm text-palette-stone">{draft.context.discomfort}</span> : null}
-                    </button>
-                  ) : null}
-                  {tests.map((item, index) => {
-                    const saved = draft.results.find((entry) => entry.testId === item.id);
+                  {(['context', 'reflection', 'perception'] as const).map((group) => {
+                    const items = groupQuestions(group);
+                    if (!items.length) return null;
                     return (
-                      <button key={item.id} type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf(`test:${index}`))}>
-                        <span className="block font-semibold">{item.name}</span>
-                        <span className="mt-1 block text-sm text-palette-stone">{answerText(item, saved)}</span>
+                      <button key={group} type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf(group))}>
+                        {items.map((question) => (
+                          <span key={question.id} className="mt-1 block text-sm text-gray-900">{question.prompt}: {answers[question.id] || 'Sin respuesta'}{question.inputType === 'scale' && answers[question.id] ? '/10' : ''}</span>
+                        ))}
                       </button>
                     );
                   })}
-                  <button type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf('perception'))}>
-                    <span className="block font-semibold">Percepción</span>
-                    {PERCEPTION.map((question) => (
-                      <span key={question.key} className="mt-1 block text-sm text-palette-stone">{question.label} {draft.perception[question.key] ?? '—'}/10</span>
-                    ))}
-                  </button>
+                  {tests.map((item, index) => {
+                    const saved = results.find((entry) => entry.testId === item.id);
+                    return (
+                      <button key={item.id} type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf(`test:${index}`))}>
+                        <span className="block font-semibold">{item.name}</span>
+                        <span className="mt-1 block text-sm text-gray-800">{answerText(item, saved)}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               ) : null}
             </section>
           ) : null}
         </div>
-        {data?.enabled && !showingComparison && attempt?.status !== 'completed' ? (
+        {data?.enabled && data.current && requestedMatches ? (
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-palette-stone/20 bg-palette-cream/95 px-4 py-3">
             <div className="mx-auto flex max-w-lg gap-2">
               <button type="button" className="rounded-full border border-palette-ink px-4 py-3 text-sm" disabled={cursor === 0 || saving} onClick={() => { setFullVideo(false); setCursor((current) => Math.max(0, current - 1)); }}>Atrás</button>

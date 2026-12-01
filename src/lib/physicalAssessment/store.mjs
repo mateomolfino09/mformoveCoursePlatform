@@ -1,59 +1,126 @@
 import PhysicalAssessmentDefinition from '../../models/physicalAssessmentDefinitionModel.js';
 import PhysicalAssessment from '../../models/physicalAssessmentModel.js';
-import { DEFAULT_WEEK12_DAYS, freshTests, normalizeTests } from './catalog.mjs';
+import PhysicalAssessmentNotice from '../../models/physicalAssessmentNoticeModel.js';
+import PhysicalAssessmentWindow from '../../models/physicalAssessmentWindowModel.js';
+import {
+  DEFAULT_FOLLOW_UP_DAYS,
+  DEFAULT_WEEK12_DAYS,
+  freshQuestions,
+  freshTests,
+  normalizeQuestions,
+  normalizeTests,
+} from './catalog.mjs';
 import {
   describeChange,
   describePerceptionChange,
   describeResult,
-  enrollmentStart,
+  legacyFromAnswers,
   normalizeAnswer,
-  normalizeContext,
-  normalizePerception,
-  week12OpensAt,
+  normalizeAnswers,
 } from './compare.mjs';
 import { assessmentMediaKey } from './keys.mjs';
+import { currentWindow, listWindows, momentLabel } from './schedule.mjs';
 
 function productSlug(product) {
   return product?.cursoConfig?.slug || product?.slug || '';
 }
 
-export async function ensureDefinition(product, { create = false } = {}) {
-  const existing = await PhysicalAssessmentDefinition.findOne({ productId: product._id });
-  if (existing) return existing;
-  const isProgram = productSlug(product) === 'cuerpo-autonomo';
-  if (!create && !isProgram) return null;
-  try {
-    return await PhysicalAssessmentDefinition.create({
-      productId: product._id,
-      enabled: isProgram,
-      week12AfterDays: DEFAULT_WEEK12_DAYS,
-      introVideoKey: '',
-      tests: freshTests(),
+let indexesReady = null;
+
+export function ensureAssessmentIndexes() {
+  if (!indexesReady) {
+    indexesReady = (async () => {
+      await PhysicalAssessment.updateMany({ sequence: { $exists: false } }, { $set: { sequence: 0 } });
+      const indexes = await PhysicalAssessment.collection.indexes();
+      const legacy = indexes.find((index) => index.unique && index.key?.moment === 1 && index.key?.sequence == null);
+      if (legacy?.name) await PhysicalAssessment.collection.dropIndex(legacy.name);
+    })().catch((error) => {
+      indexesReady = null;
+      throw error;
     });
-  } catch (error) {
-    if (error?.code === 11000) return PhysicalAssessmentDefinition.findOne({ productId: product._id });
-    throw error;
   }
+  return indexesReady;
+}
+
+export async function ensureDefinition(product, { create = false } = {}) {
+  await ensureAssessmentIndexes();
+  let existing = await PhysicalAssessmentDefinition.findOne({ productId: product._id });
+  const isProgram = productSlug(product) === 'cuerpo-autonomo';
+  if (!existing) {
+    if (!create && !isProgram) return null;
+    try {
+      existing = await PhysicalAssessmentDefinition.create({
+        productId: product._id,
+        enabled: isProgram,
+        week12AfterDays: DEFAULT_WEEK12_DAYS,
+        followUpAfterDays: DEFAULT_FOLLOW_UP_DAYS,
+        introVideoKey: '',
+        tests: freshTests(),
+        questions: freshQuestions(),
+      });
+    } catch (error) {
+      if (error?.code === 11000) existing = await PhysicalAssessmentDefinition.findOne({ productId: product._id });
+      else throw error;
+    }
+  }
+  if (!existing) return null;
+  let changed = false;
+  if (!existing.tests?.length) {
+    existing.tests = freshTests();
+    changed = true;
+  }
+  const ids = new Set((existing.questions || []).map((question) => question.id));
+  if (!ids.size || freshQuestions().some((question) => !ids.has(question.id))) {
+    existing.questions = normalizeQuestions(existing.questions);
+    existing.markModified('questions');
+    changed = true;
+  }
+  if (existing.followUpAfterDays == null) {
+    existing.followUpAfterDays = DEFAULT_FOLLOW_UP_DAYS;
+    changed = true;
+  }
+  if (changed) await existing.save();
+  return existing;
 }
 
 export function publicDefinition(definition) {
   const tests = normalizeTests(definition?.tests).filter((test) => test.active);
+  const questions = normalizeQuestions(definition?.questions).filter((question) => question.active);
   return {
     enabled: definition?.enabled !== false,
-    week12AfterDays: Number(definition?.week12AfterDays) || DEFAULT_WEEK12_DAYS,
+    week12AfterDays: Number(definition?.week12AfterDays ?? DEFAULT_WEEK12_DAYS),
+    followUpAfterDays: Number(definition?.followUpAfterDays ?? DEFAULT_FOLLOW_UP_DAYS),
     introVideoKey: assessmentMediaKey(definition?.introVideoKey),
     tests: tests.map((test) => ({
       ...test,
       demoVideoKey: assessmentMediaKey(test.demoVideoKey),
       previewVideoKey: assessmentMediaKey(test.previewVideoKey),
     })),
+    questions,
+  };
+}
+
+export function editorDefinition(definition) {
+  return {
+    enabled: definition?.enabled !== false,
+    week12AfterDays: Number(definition?.week12AfterDays ?? DEFAULT_WEEK12_DAYS),
+    followUpAfterDays: Number(definition?.followUpAfterDays ?? DEFAULT_FOLLOW_UP_DAYS),
+    introVideoKey: assessmentMediaKey(definition?.introVideoKey),
+    tests: normalizeTests(definition?.tests?.length ? definition.tests : freshTests()).map((test) => ({
+      ...test,
+      demoVideoKey: assessmentMediaKey(test.demoVideoKey),
+      previewVideoKey: assessmentMediaKey(test.previewVideoKey),
+    })),
+    questions: normalizeQuestions(definition?.questions),
   };
 }
 
 function presentAttempt(doc) {
   if (!doc) return null;
   return {
+    id: String(doc._id || ''),
     moment: doc.moment,
+    sequence: Number(doc.sequence || 0),
     status: doc.status,
     step: doc.step || 'intro',
     testIndex: doc.testIndex || 0,
@@ -61,70 +128,98 @@ function presentAttempt(doc) {
     completedAt: doc.completedAt,
     context: doc.context || { trainsNow: '', goal: '', discomfort: '' },
     perception: doc.perception || {},
+    reflection: doc.reflection || '',
+    answers: doc.answers || [],
     results: doc.results || [],
   };
 }
 
-export function scheduleFor(user, productId, days, now = new Date()) {
-  const start = enrollmentStart(user?.cursosAdquiridos, productId) || (user?.rol === 'Admin' ? now : null);
-  const opens = week12OpensAt(start, days);
+export function hasActiveAccess(user, productId, now = new Date()) {
+  if (user?.rol === 'Admin') return true;
+  const target = String(productId);
+  return (user?.cursosAdquiridos || []).some((entry) => {
+    const id = entry?.productoId?._id || entry?.productoId;
+    if (!id || String(id) !== target) return false;
+    if ((entry.status ?? 'active') !== 'active') return false;
+    if (!entry.expiresAt) return true;
+    return new Date(entry.expiresAt).getTime() > now.getTime();
+  });
+}
+
+function noticeCopy(window) {
+  const label = momentLabel(window.moment, window.sequence);
   return {
-    startAt: start,
-    week12OpensAt: opens,
-    week12Open: Boolean(opens && opens.getTime() <= now.getTime()),
+    moment: window.moment,
+    sequence: window.sequence,
+    title: window.moment === 'week_0' ? 'Antes de empezar: tu evaluación inicial' : `Ya podés hacer tu evaluación: ${label}`,
+    detail: 'No es un examen ni un diagnóstico. Lleva unos 15 minutos. Necesitás una silla, una pared y un cronómetro.',
   };
 }
 
-export async function loadStudentState(user, product) {
+async function ensureOpenNotices(user, product, windows) {
+  const now = new Date();
+  for (const window of windows) {
+    if (window.moment === 'week_0' || !window.open || window.completed) continue;
+    await PhysicalAssessmentNotice.updateOne(
+      { userId: user._id, productId: product._id, moment: window.moment, sequence: window.sequence },
+      { $setOnInsert: { activatedAt: now, dismissedAt: null } },
+      { upsert: true }
+    );
+  }
+  return PhysicalAssessmentNotice.find({ userId: user._id, productId: product._id }).lean();
+}
+
+export async function loadStudentState(user, product, now = new Date()) {
   const definitionDoc = await ensureDefinition(product);
   if (!definitionDoc || definitionDoc.enabled === false) return null;
   const definition = publicDefinition(definitionDoc);
-  const attempts = await PhysicalAssessment.find({ userId: user._id, productId: product._id }).lean();
-  const week0 = presentAttempt(attempts.find((item) => item.moment === 'week_0'));
-  const week12 = presentAttempt(attempts.find((item) => item.moment === 'week_12'));
-  const schedule = scheduleFor(user, product._id, definition.week12AfterDays);
-  const comparison = week0?.status === 'completed' && week12?.status === 'completed'
-    ? buildComparison(definition.tests, week0, week12)
-    : [];
-  return { definition, week0, week12, schedule, comparison };
-}
-
-export function cardForState(slug, state) {
-  if (!state) return null;
-  const href = `/${encodeURIComponent(slug)}/evaluacion`;
-  const { week0, week12, schedule } = state;
-  if (!week0 || week0.status !== 'completed') {
-    return {
-      href,
-      eyebrow: '15 min',
-      title: week0 ? 'Seguí tu evaluación inicial' : 'Antes de empezar: tu evaluación inicial',
-      detail: 'No es un examen ni un diagnóstico. Se hace en casa y podés retomarla si la cortás.',
-    };
-  }
-  if (week12?.status === 'completed') {
-    return {
-      href: `${href}?ver=comparacion`,
-      eyebrow: 'Tu progreso',
-      title: 'Mirá tu comparación',
-      detail: 'Semana 0 y semana 12, prueba por prueba.',
-    };
-  }
-  if (schedule.week12Open) {
-    return {
-      href: `${href}?moment=week_12`,
-      eyebrow: '15 min',
-      title: week12 ? 'Seguí tu evaluación de cierre' : 'Tu evaluación de las 12 semanas',
-      detail: 'El mismo recorrido de la semana 0, para ver qué cambió.',
-    };
-  }
-  const when = schedule.week12OpensAt
-    ? schedule.week12OpensAt.toLocaleDateString('es-AR', { day: 'numeric', month: 'long' })
-    : '';
+  const [attemptDocs, manualDocs] = await Promise.all([
+    PhysicalAssessment.find({ userId: user._id, productId: product._id }).lean(),
+    PhysicalAssessmentWindow.find({ userId: user._id, productId: product._id }).lean(),
+  ]);
+  let notices = await PhysicalAssessmentNotice.find({ userId: user._id, productId: product._id }).lean();
+  const attempts = attemptDocs.map(presentAttempt);
+  const week0Activated = user?.rol === 'Admin'
+    || notices.some((notice) => notice.moment === 'week_0')
+    || attempts.some((attempt) => attempt.moment === 'week_0');
+  const access = hasActiveAccess(user, product._id, now);
+  let windows = listWindows({
+    attempts,
+    week12AfterDays: definition.week12AfterDays,
+    followUpAfterDays: definition.followUpAfterDays,
+    manuals: manualDocs,
+    now,
+    hasAccess: access,
+    week0Activated,
+  });
+  notices = await ensureOpenNotices(user, product, windows);
+  windows = listWindows({
+    attempts,
+    week12AfterDays: definition.week12AfterDays,
+    followUpAfterDays: definition.followUpAfterDays,
+    manuals: manualDocs,
+    now,
+    hasAccess: access,
+    week0Activated,
+  });
+  const current = currentWindow(windows);
+  const pending = current
+    ? notices.find((notice) => !notice.dismissedAt && notice.moment === current.moment && Number(notice.sequence || 0) === Number(current.sequence || 0))
+    : null;
+  const week12 = windows.find((window) => window.moment === 'week_12');
   return {
-    href,
-    eyebrow: 'Más adelante',
-    title: 'La evaluación de cierre todavía no abre',
-    detail: when ? `Se habilita el ${when}.` : 'Se habilita a las 12 semanas de tu inicio.',
+    definition,
+    attempts,
+    windows,
+    current,
+    notice: pending ? noticeCopy(current) : null,
+    week0: attempts.find((attempt) => attempt.moment === 'week_0') || null,
+    week12: attempts.find((attempt) => attempt.moment === 'week_12') || null,
+    schedule: {
+      week12OpensAt: week12?.opensAt || null,
+      week12Open: Boolean(week12?.open),
+      followUpAfterDays: definition.followUpAfterDays,
+    },
   };
 }
 
@@ -132,20 +227,78 @@ function resultMap(attempt) {
   return new Map((attempt?.results || []).map((result) => [result.testId, result]));
 }
 
-export function buildComparison(tests, week0, week12) {
-  const before = resultMap(week0);
-  const after = resultMap(week12);
+export function buildComparison(tests, beforeAttempt, afterAttempt) {
+  const before = resultMap(beforeAttempt);
+  const after = resultMap(afterAttempt);
   return tests.map((test) => ({
     testId: test.id,
     name: test.name,
+    resultType: test.resultType,
     before: describeResult(test, before.get(test.id)),
     after: describeResult(test, after.get(test.id)),
     change: describeChange(test, before.get(test.id), after.get(test.id)),
-  })).concat();
+  }));
 }
 
-export function perceptionComparison(week0, week12) {
-  return describePerceptionChange(week0?.perception, week12?.perception);
+export function perceptionComparison(before, after, questions) {
+  return describePerceptionChange(before, after, questions);
+}
+
+export function progressSnapshot(definition, attempts) {
+  const completed = [...(attempts || [])]
+    .filter((attempt) => attempt.status === 'completed' && attempt.completedAt)
+    .sort((a, b) => new Date(a.completedAt) - new Date(b.completedAt));
+  const timeline = completed.map((attempt) => ({
+    id: attempt.id,
+    moment: attempt.moment,
+    sequence: attempt.sequence,
+    label: momentLabel(attempt.moment, attempt.sequence),
+    completedAt: attempt.completedAt,
+    context: attempt.context,
+    reflection: attempt.reflection,
+    answers: attempt.answers || [],
+  }));
+  const tests = (definition?.tests || []).map((test) => ({
+    id: test.id,
+    name: test.name,
+    resultType: test.resultType,
+    points: completed.map((attempt) => {
+      const result = (attempt.results || []).find((item) => item.testId === test.id);
+      return {
+        label: momentLabel(attempt.moment, attempt.sequence),
+        text: describeResult(test, result),
+        number: numericPoint(test, result),
+      };
+    }),
+  }));
+  const scales = (definition?.questions || []).filter((question) => question.group === 'perception');
+  const perception = scales.map((question) => ({
+    id: question.id,
+    label: question.prompt,
+    points: completed.map((attempt) => ({
+      label: momentLabel(attempt.moment, attempt.sequence),
+      number: perceptionNumber(attempt, question.id),
+    })),
+  }));
+  return { timeline, tests, perception, completed };
+}
+
+function perceptionNumber(attempt, key) {
+  if (attempt?.perception?.[key] != null && attempt.perception[key] !== '') return Number(attempt.perception[key]);
+  const found = (attempt?.answers || []).find((item) => item.questionId === key);
+  if (!found || found.value === '') return null;
+  const number = Number(found.value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function numericPoint(test, result) {
+  if (!result || result.couldNotDo) return null;
+  if (test.resultType === 'reps' || test.resultType === 'variant_reps') return result.reps ?? null;
+  if (test.resultType === 'seconds_bilateral') {
+    if (result.secondsRight == null || result.secondsLeft == null) return null;
+    return Math.round((Number(result.secondsRight) + Number(result.secondsLeft)) / 2);
+  }
+  return null;
 }
 
 export function definitionUsesKey(definition, key) {
@@ -156,10 +309,31 @@ export function definitionUsesKey(definition, key) {
   ));
 }
 
+function answersInput(body, current) {
+  if (body?.answers && typeof body.answers === 'object') return body.answers;
+  const legacy = {};
+  const context = body?.context ?? current?.context;
+  const perception = body?.perception ?? current?.perception;
+  if (context) {
+    legacy.trains = context.trainsNow;
+    legacy.goal = context.goal;
+    legacy.discomfort = context.discomfort;
+  }
+  if (perception) {
+    legacy.awareness = perception.awareness;
+    legacy.mobility = perception.mobility;
+    legacy.strength = perception.strength;
+    legacy.autonomy = perception.autonomy;
+  }
+  if (body?.reflection || current?.reflection) legacy.reflection = body?.reflection ?? current?.reflection;
+  return legacy;
+}
+
 export function applyProgress(definition, current, body) {
-  const moment = body?.moment === 'week_12' ? 'week_12' : 'week_0';
+  const moment = ['week_0', 'week_12', 'follow_up'].includes(body?.moment) ? body.moment : 'week_0';
+  const sequence = moment === 'follow_up' ? Math.max(1, Number(body?.sequence) || 1) : 0;
   const completing = body?.action === 'complete';
-  const tests = definition.tests.filter((test) => test.active !== false);
+  const tests = (definition.tests || []).filter((test) => test.active !== false);
   const incoming = Array.isArray(body?.results) ? body.results : current?.results || [];
   const byId = new Map(incoming.map((result) => [result.testId, result]));
   const results = [];
@@ -175,41 +349,28 @@ export function applyProgress(definition, current, body) {
     }
     results.push(checked.value);
   }
-  const context = normalizeContext(body?.context ?? current?.context, moment);
-  const perceptionInput = body?.perception ?? current?.perception;
-  const hasPerception = PERCEPTION_FILLED(perceptionInput);
-  let perception = current?.perception || {};
-  if (hasPerception) {
-    const checked = normalizePerception(perceptionInput);
-    if (checked.ok) perception = checked.value;
-    else if (completing) return checked;
-  }
-  if (completing) {
-    if (moment === 'week_0' && (!context.trainsNow || !context.goal)) {
-      return { ok: false, error: 'Contanos qué entrenás hoy y qué te gustaría lograr.' };
-    }
-    if (results.length < tests.length) return { ok: false, error: 'Falta responder una prueba, o marcar que no se pudo hacer.' };
-    const perceptionCheck = normalizePerception(perception);
-    if (!perceptionCheck.ok) return perceptionCheck;
-    perception = perceptionCheck.value;
+  const checkedAnswers = normalizeAnswers(definition.questions, moment, answersInput(body, current), completing);
+  if (!checkedAnswers.ok) return checkedAnswers;
+  const legacy = legacyFromAnswers(checkedAnswers.value);
+  if (completing && results.length < tests.length) {
+    return { ok: false, error: 'Falta responder una prueba, o marcar que no se pudo hacer.' };
   }
   return {
     ok: true,
     value: {
       moment,
+      sequence,
       status: completing ? 'completed' : 'in_progress',
       step: String(body?.step || current?.step || 'intro').slice(0, 40),
       testIndex: Math.max(0, Number(body?.testIndex) || 0),
-      context,
-      perception,
+      context: legacy.context,
+      perception: legacy.perception,
+      reflection: legacy.reflection,
+      answers: checkedAnswers.value,
       results,
-      completedAt: completing ? new Date() : null,
+      completedAt: completing ? new Date() : current?.completedAt || null,
     },
   };
-}
-
-function PERCEPTION_FILLED(input) {
-  return ['awareness', 'mobility', 'strength', 'autonomy'].some((key) => input?.[key] != null && input[key] !== '');
 }
 
 export function csvCell(value) {

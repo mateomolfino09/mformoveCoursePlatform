@@ -1,3 +1,13 @@
+/**
+ * Videos de la evaluación en el bucket privado mmove-training-videos.
+ * Prefijos: assessment/demo y assessment/preview.
+ *
+ * Cuando el catálogo de ejercicios llegue a producción (claves training/demo
+ * y training/preview, colección TrainingMedia), unificar la subida en un solo
+ * editor y una sola colección que acepte los dos prefijos. No borrar los
+ * objetos assessment/: las claves guardadas siguen siendo válidas y el
+ * reproductor del alumno pide una URL firmada por clave.
+ */
 const KEY = /^assessment\/(demo|preview)\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.mp4$/i;
 
 export const DEMO_MAX_BYTES = 150 * 1024 * 1024;

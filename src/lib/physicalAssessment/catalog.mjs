@@ -1,6 +1,7 @@
 /** Pruebas de la evaluación física inicial. No dependen del entrenamiento. */
 
 export const DEFAULT_WEEK12_DAYS = 84;
+export const DEFAULT_FOLLOW_UP_DAYS = 84;
 
 export const RESULT_TYPES = ['level', 'reps', 'variant_reps', 'seconds_bilateral'];
 
@@ -89,6 +90,20 @@ export const PERCEPTION_QUESTIONS = [
   { key: 'autonomy', label: 'Qué tan capaz te sentís de armarte tu propio entrenamiento?' },
 ];
 
+const ALL_MOMENTS = ['week_0', 'week_12', 'follow_up'];
+const AFTER_INITIAL = ['week_12', 'follow_up'];
+
+export const DEFAULT_QUESTIONS = [
+  { id: 'trains', group: 'context', order: 1, prompt: 'Hoy entrenás algo? Qué y cuántas veces por semana', inputType: 'short', required: true, moments: ['week_0'] },
+  { id: 'goal', group: 'context', order: 2, prompt: 'Qué te gustaría lograr con tu cuerpo en estas 12 semanas?', inputType: 'long', required: true, moments: ['week_0'] },
+  { id: 'discomfort', group: 'context', order: 3, prompt: 'Tenés alguna molestia o lesión que tengamos que tener en cuenta?', inputType: 'long', required: false, moments: ['week_0'] },
+  { id: 'awareness', group: 'perception', order: 4, prompt: 'Qué tan bien percibís lo que pasa en tu cuerpo cuando te movés?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'mobility', group: 'perception', order: 5, prompt: 'Qué tan libre sentís tu movilidad en el día a día?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'strength', group: 'perception', order: 6, prompt: 'Qué tan fuerte te sentís?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'autonomy', group: 'perception', order: 7, prompt: 'Qué tan capaz te sentís de armarte tu propio entrenamiento?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'reflection', group: 'reflection', order: 8, prompt: 'Qué cambios notás en tu cuerpo o en tu día a día desde la última evaluación?', inputType: 'long', required: false, moments: AFTER_INITIAL },
+];
+
 function text(value, max) {
   return String(value ?? '').trim().slice(0, max);
 }
@@ -99,6 +114,14 @@ export function freshTests() {
     options: test.options.map((option) => ({ ...option })),
     demoVideoKey: '',
     previewVideoKey: '',
+    active: true,
+  }));
+}
+
+export function freshQuestions() {
+  return DEFAULT_QUESTIONS.map((question) => ({
+    ...question,
+    moments: [...question.moments],
     active: true,
   }));
 }
@@ -136,4 +159,40 @@ export function normalizeTests(tests) {
     })
     .filter((test) => test.id && test.name)
     .sort((a, b) => a.order - b.order);
+}
+
+export function normalizeQuestions(questions) {
+  const source = Array.isArray(questions) ? questions : [];
+  const byId = new Map(source.map((question) => [text(question?.id, 40), question]));
+  const seeded = freshQuestions().map((question) => {
+    const incoming = byId.get(question.id);
+    if (!incoming) return question;
+    return {
+      ...question,
+      prompt: text(incoming.prompt || question.prompt, 300),
+      order: Number.isFinite(Number(incoming.order)) ? Number(incoming.order) : question.order,
+      active: incoming.active !== false,
+      required: incoming.required === true || (incoming.required !== false && question.required),
+    };
+  });
+  source.forEach((incoming, index) => {
+    const id = text(incoming?.id, 40);
+    if (!id || DEFAULT_QUESTIONS.some((question) => question.id === id)) return;
+    const group = ['context', 'perception', 'reflection'].includes(incoming?.group) ? incoming.group : 'context';
+    const inputType = ['short', 'long', 'scale'].includes(incoming?.inputType) ? incoming.inputType : 'long';
+    const moments = Array.isArray(incoming?.moments)
+      ? incoming.moments.filter((moment) => ALL_MOMENTS.includes(moment))
+      : ['week_0'];
+    seeded.push({
+      id,
+      group,
+      order: Number.isFinite(Number(incoming?.order)) ? Number(incoming.order) : 20 + index,
+      prompt: text(incoming?.prompt, 300),
+      inputType,
+      required: incoming?.required === true,
+      moments: moments.length ? moments : ['week_0'],
+      active: incoming?.active !== false,
+    });
+  });
+  return seeded.filter((question) => question.prompt).sort((a, b) => a.order - b.order);
 }

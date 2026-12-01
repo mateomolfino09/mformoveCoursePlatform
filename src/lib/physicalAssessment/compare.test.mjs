@@ -5,8 +5,10 @@ import {
   describeChange,
   enrollmentStart,
   normalizeAnswer,
+  normalizeAnswers,
   week12OpensAt,
 } from './compare.mjs';
+import { freshQuestions } from './catalog.mjs';
 
 const tests = freshTests();
 const plegado = tests.find((item) => item.id === 'plegado');
@@ -57,6 +59,17 @@ test('el equilibrio pide las dos piernas', () => {
   const answer = normalizeAnswer(equilibrio, { secondsRight: 20, secondsLeft: 15, couldNotDo: false });
   assert.equal(answer.value.secondsRight, 20);
   assert.equal(answer.value.secondsLeft, 15);
+});
+
+test('la reflexión no se exige en la semana 0 y el objetivo sí al confirmar', () => {
+  const questions = freshQuestions();
+  const partial = normalizeAnswers(questions, 'week_0', {}, false);
+  assert.equal(partial.ok, true);
+  const missing = normalizeAnswers(questions, 'week_0', { trains: 'Nada' }, true);
+  assert.equal(missing.ok, false);
+  const closing = normalizeAnswers(questions, 'week_12', { awareness: 6, mobility: 6, strength: 6, autonomy: 6 }, true);
+  assert.equal(closing.ok, true);
+  assert.equal(closing.value.some((answer) => answer.questionId === 'reflection'), false);
 });
 
 test('no la pude hacer no exige un valor', () => {

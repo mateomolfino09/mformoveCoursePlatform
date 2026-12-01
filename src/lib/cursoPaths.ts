@@ -65,6 +65,10 @@ export function cursoContenidoPath(slug: string): string {
   return `${cursoLandingPath(slug)}/contenido`
 }
 
+export function cursoProgresoPath(slug: string): string {
+  return `${cursoLandingPath(slug)}/progreso`
+}
+
 export function cursoBibliotecaPath(slug: string): string {
   return `${cursoLandingPath(slug)}/biblioteca`
 }

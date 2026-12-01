@@ -85,16 +85,73 @@ export function describeChange(test, before, after) {
   return '';
 }
 
-export function describePerceptionChange(before, after) {
-  return PERCEPTION_QUESTIONS.map((question) => {
-    const from = before?.[question.key];
-    const to = after?.[question.key];
+function perceptionNumber(attempt, key) {
+  if (attempt?.perception && attempt.perception[key] != null && attempt.perception[key] !== '') {
+    return Number(attempt.perception[key]);
+  }
+  const found = (attempt?.answers || []).find((item) => item.questionId === key);
+  if (!found || found.value === '' || found.value == null) return null;
+  const number = Number(found.value);
+  return Number.isFinite(number) ? number : null;
+}
+
+export function describePerceptionChange(before, after, questions = PERCEPTION_QUESTIONS) {
+  const scales = (questions || PERCEPTION_QUESTIONS).filter((question) => (question.inputType || 'scale') === 'scale' || question.key);
+  return scales.map((question) => {
+    const key = question.id || question.key;
     return {
-      key: question.key,
-      label: question.label,
-      change: numberDelta(from, to, ''),
+      key,
+      label: question.prompt || question.label,
+      change: numberDelta(perceptionNumber(before, key), perceptionNumber(after, key), ''),
     };
   });
+}
+
+export function normalizeAnswers(questions, moment, input, completing) {
+  const applicable = (questions || []).filter((question) => question.active !== false && (question.moments || []).includes(moment));
+  const source = input || {};
+  const answers = [];
+  for (const question of applicable) {
+    const raw = source[question.id];
+    if (question.inputType === 'scale') {
+      if (raw == null || raw === '') {
+        if (completing && question.required !== false) return { ok: false, error: 'Cada percepción va de 1 a 10.' };
+        continue;
+      }
+      const number = Number(raw);
+      if (!Number.isInteger(number) || number < 1 || number > 10) {
+        return { ok: false, error: 'Cada percepción va de 1 a 10.' };
+      }
+      answers.push({ questionId: question.id, group: question.group, promptSnapshot: question.prompt, value: String(number) });
+      continue;
+    }
+    const value = String(raw ?? '').trim().slice(0, question.inputType === 'short' ? 240 : 800);
+    if (!value) {
+      if (completing && question.required) return { ok: false, error: 'Falta responder una pregunta.' };
+      continue;
+    }
+    answers.push({ questionId: question.id, group: question.group, promptSnapshot: question.prompt, value });
+  }
+  return { ok: true, value: answers };
+}
+
+export function legacyFromAnswers(answers) {
+  const byId = Object.fromEntries((answers || []).map((answer) => [answer.questionId, answer.value]));
+  const scale = (key) => (byId[key] ? Number(byId[key]) : null);
+  return {
+    context: {
+      trainsNow: byId.trains || '',
+      goal: byId.goal || '',
+      discomfort: byId.discomfort || '',
+    },
+    perception: {
+      awareness: scale('awareness'),
+      mobility: scale('mobility'),
+      strength: scale('strength'),
+      autonomy: scale('autonomy'),
+    },
+    reflection: byId.reflection || '',
+  };
 }
 
 export function normalizeAnswer(test, input) {

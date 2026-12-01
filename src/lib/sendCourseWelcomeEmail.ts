@@ -8,8 +8,10 @@ import {
   resolveProductImagePublicId,
 } from './resolveMediaImageUrl';
 import { resolveCourseWelcomeEmailCommunity } from './courseWelcomeEmailCommunity';
+import Users from '../models/userModel';
 import { EmailService } from '../services/email/emailService';
 import { coursePaymentDebug, coursePaymentWarn } from './coursePaymentDebug';
+import { inviteInitialAssessment } from './physicalAssessment/notify';
 
 export async function sendCourseWelcomeEmail({
   user,
@@ -67,5 +69,14 @@ export async function sendCourseWelcomeEmail({
     coursePaymentDebug('welcome_email.sent', { productId, email });
   } catch (error) {
     coursePaymentWarn('welcome_email.failed', { productId, email, error });
+  }
+
+  if (product.cursoConfig?.slug === 'cuerpo-autonomo') {
+    try {
+      const account = await Users.findOne({ email }).select('_id name email');
+      if (account) await inviteInitialAssessment(account, product);
+    } catch (error) {
+      coursePaymentWarn('assessment_email.failed', { productId, email, error });
+    }
   }
 }

@@ -11,6 +11,7 @@ import Footer from '../../Footer';
 import { useAppDispatch } from '../../../redux/hooks';
 import { toggleScroll } from '../../../redux/features/headerLibrarySlice';
 import { cursoBibliotecaPath, cursoClasePath } from '../../../lib/cursoPaths';
+import AssessmentNotice from './AssessmentNotice';
 import { cloudinaryAttachmentUrl } from '../../../lib/cloudinaryFiles';
 import {
   resolveCloudinaryOrHttpUrl,
@@ -82,10 +83,14 @@ export type CourseContentHubData = {
   comunidad: CourseHubComunidad;
   modulos: CourseHubModulo[];
   evaluacion?: {
-    href: string;
-    eyebrow: string;
-    title: string;
-    detail: string;
+    progresoHref: string;
+    notice: {
+      href: string;
+      title: string;
+      detail: string;
+      moment: string;
+      sequence: number;
+    } | null;
   } | null;
   hub: {
     heroVideoId: string;
@@ -321,6 +326,11 @@ export default function CourseContentHubView({ data }: Props) {
                   <Link href={cursoBibliotecaPath(slug)} className={btnPrimaryDarkClass}>
                     Biblioteca
                   </Link>
+                  {data.evaluacion?.progresoHref ? (
+                    <Link href={data.evaluacion.progresoHref} className={btnPrimaryDarkClass}>
+                      Mi progreso
+                    </Link>
+                  ) : null}
                 </div>
 
                 <p className={hubBodyMuted}>
@@ -331,17 +341,7 @@ export default function CourseContentHubView({ data }: Props) {
             </div>
           </section>
 
-          {data.evaluacion ? (
-            <section className="bg-palette-cream px-5 pb-2 pt-8 text-palette-ink md:px-8">
-              <div className={contentMax}>
-                <Link href={data.evaluacion.href} className="block rounded-2xl border border-palette-ink/10 bg-white p-5 shadow-sm">
-                  <p className="text-xs uppercase tracking-[0.14em] text-palette-stone">{data.evaluacion.eyebrow}</p>
-                  <h2 className="mt-2 text-xl font-semibold">{data.evaluacion.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-palette-stone">{data.evaluacion.detail}</p>
-                </Link>
-              </div>
-            </section>
-          ) : null}
+          <AssessmentNotice slug={slug} notice={data.evaluacion?.notice || null} />
 
           <section className="relative border-t border-palette-ink/5 bg-palette-cream py-12 text-palette-ink md:py-16">
             <div className={contentPadding}>

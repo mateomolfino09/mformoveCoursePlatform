@@ -11,13 +11,8 @@ import {
 } from '../../../../../lib/courseAccess';
 import { parseCursoPublicationDate } from '../../../../../lib/cursoLandingPublication';
 import { normalizeCursoLandingConfig } from '../../../../../types/cursoLanding';
-import {
-  applyProgress,
-  cardForState,
-  loadStudentState,
-  perceptionComparison,
-  scheduleFor,
-} from '../../../../../lib/physicalAssessment/store.mjs';
+import { applyProgress, loadStudentState } from '../../../../../lib/physicalAssessment/store.mjs';
+import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -33,7 +28,7 @@ async function openCourse(slug: string) {
   const userId = decoded?.userId || decoded?._id;
   if (!userId) return { error: 'Iniciá sesión para hacer la evaluación.', status: 401 };
   await connectDB();
-  const user = await Users.findById(userId).select('_id name rol cursosAdquiridos').lean();
+  const user = await Users.findById(userId).select('_id name email rol cursosAdquiridos').lean();
   const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug })
     .select('nombre cursoConfig')
     .lean();
@@ -47,25 +42,37 @@ async function openCourse(slug: string) {
   return { user, product: { ...product, cursoConfig } };
 }
 
+function iso(value: Date | string | null | undefined) {
+  if (!value) return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
 export async function GET(_req: Request, { params }: { params: { slug: string } }) {
   try {
     const opened = await openCourse(params.slug?.trim().toLowerCase());
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
     const state = await loadStudentState(opened.user, opened.product);
     if (!state) return NextResponse.json({ enabled: false });
+    const attempt = state.current
+      ? state.attempts.find((item) => item.moment === state.current.moment && item.sequence === state.current.sequence && item.status !== 'completed') || null
+      : null;
     return NextResponse.json({
       enabled: true,
       productId: String(opened.product._id),
-      ...state,
+      definition: state.definition,
+      current: state.current ? {
+        ...state.current,
+        label: momentLabel(state.current.moment, state.current.sequence),
+        opensAt: iso(state.current.opensAt),
+      } : null,
+      attempt,
+      notice: state.notice,
       schedule: {
-        ...state.schedule,
-        startAt: state.schedule.startAt?.toISOString() || null,
-        week12OpensAt: state.schedule.week12OpensAt?.toISOString() || null,
+        week12Open: state.schedule.week12Open,
+        week12OpensAt: iso(state.schedule.week12OpensAt),
+        followUpAfterDays: state.schedule.followUpAfterDays,
       },
-      perceptionComparison: state.week0?.status === 'completed' && state.week12?.status === 'completed'
-        ? perceptionComparison(state.week0, state.week12)
-        : [],
-      card: cardForState(params.slug, state),
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[evaluacion]', error);
@@ -80,37 +87,41 @@ export async function PUT(req: Request, { params }: { params: { slug: string } }
     const state = await loadStudentState(opened.user, opened.product);
     if (!state?.definition.enabled) return NextResponse.json({ error: 'Esta evaluación no está disponible.' }, { status: 404 });
     const body = await req.json().catch(() => ({}));
-    const moment = body?.moment === 'week_12' ? 'week_12' : 'week_0';
-    const current = moment === 'week_12' ? state.week12 : state.week0;
-    if (current?.status === 'completed') {
+    const current = state.current;
+    if (!current) return NextResponse.json({ error: 'Todavía no hay una evaluación habilitada.' }, { status: 403 });
+    const moment = body?.moment;
+    const sequence = Number(body?.sequence || 0);
+    if (moment !== current.moment || sequence !== Number(current.sequence || 0)) {
+      return NextResponse.json({ error: 'Esa evaluación no está habilitada.' }, { status: 403 });
+    }
+    const existing = state.attempts.find((item) => item.moment === current.moment && item.sequence === current.sequence);
+    if (existing?.status === 'completed') {
       return NextResponse.json({ error: 'Esa evaluación ya quedó confirmada.' }, { status: 409 });
     }
-    if (moment === 'week_12' && (state.week0?.status !== 'completed' || !state.schedule.week12Open)) {
-      return NextResponse.json({ error: 'La evaluación de cierre todavía no está habilitada.' }, { status: 403 });
-    }
-    const progress = applyProgress(state.definition, current, { ...body, moment });
+    const progress = applyProgress(state.definition, existing, { ...body, moment: current.moment, sequence: current.sequence });
     if (!progress.ok) return NextResponse.json({ error: progress.error }, { status: 400 });
     const saved = await PhysicalAssessment.findOneAndUpdate(
-      { userId: opened.user._id, productId: opened.product._id, moment },
+      { userId: opened.user._id, productId: opened.product._id, moment: current.moment, sequence: current.sequence },
       {
         $set: progress.value,
         $setOnInsert: { userId: opened.user._id, productId: opened.product._id, startedAt: new Date() },
       },
       { upsert: true, new: true }
     ).lean();
-    const schedule = scheduleFor(opened.user, opened.product._id, state.definition.week12AfterDays);
     return NextResponse.json({
       attempt: {
         moment: saved.moment,
+        sequence: saved.sequence,
         status: saved.status,
         step: saved.step,
         testIndex: saved.testIndex,
         context: saved.context,
         perception: saved.perception,
+        reflection: saved.reflection,
+        answers: saved.answers,
         results: saved.results,
         completedAt: saved.completedAt,
       },
-      week12Open: schedule.week12Open,
     });
   } catch (error) {
     console.error('[evaluacion]', error);

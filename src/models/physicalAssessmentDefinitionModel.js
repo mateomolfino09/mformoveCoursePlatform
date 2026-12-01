@@ -26,8 +26,22 @@ const definitionSchema = new mongoose.Schema(
     productId: { type: mongoose.Schema.Types.ObjectId, ref: 'Product', required: true, unique: true },
     enabled: { type: Boolean, default: true },
     week12AfterDays: { type: Number, default: 84 },
+    followUpAfterDays: { type: Number, default: 84 },
     introVideoKey: { type: String, default: '' },
     tests: { type: [testSchema], default: [] },
+    questions: {
+      type: [{
+        id: { type: String, default: '' },
+        group: { type: String, default: 'context' },
+        order: { type: Number, default: 0 },
+        prompt: { type: String, default: '' },
+        inputType: { type: String, default: 'long' },
+        required: { type: Boolean, default: false },
+        moments: { type: [String], default: [] },
+        active: { type: Boolean, default: true },
+      }],
+      default: [],
+    },
   },
   { timestamps: true }
 );
