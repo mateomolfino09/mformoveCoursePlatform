@@ -71,20 +71,39 @@ export async function GET(req: Request) {
       };
     });
     if (url.searchParams.get('format') === 'csv') {
-      const headers = ['alumno', 'email', 'momento', 'estado', 'prueba', 'resultado', 'nota'];
-      const lines = [headers.join(',')];
+      const tests = definition.tests;
+      const headers = [
+        'alumno', 'email', 'momento', 'estado', 'completada',
+        'entrena', 'objetivo', 'molestia',
+        'percepcion_cuerpo', 'percepcion_movilidad', 'percepcion_fuerza', 'percepcion_autonomia',
+        ...tests.flatMap((test) => [test.name, `${test.name} nota`]),
+      ];
+      const lines = [headers.map(csv).join(',')];
       for (const row of rows) {
-        for (const moment of ['week_0', 'week_12'] as const) {
-          const attempt = moment === 'week_0' ? row.week0 : row.week12;
-          if (!attempt) continue;
-          const results = attempt.results?.length ? attempt.results : [{ testId: '', note: '', couldNotDo: false }];
-          for (const result of results) {
-            const test = definition.tests.find((item) => item.id === result.testId);
-            const value = result.couldNotDo
-              ? 'No la pude hacer'
-              : [result.level, result.variant, result.reps, result.secondsRight, result.secondsLeft].filter((item) => item != null && item !== '').join(' ');
-            lines.push([row.name, row.email, moment, attempt.status, test?.name || result.testId, value, result.note || ''].map(csv).join(','));
-          }
+        const moments = (['week_0', 'week_12'] as const).filter((moment) => (moment === 'week_0' ? row.week0 : row.week12));
+        const exported = moments.length ? moments : [null];
+        for (const moment of exported) {
+          const attempt = moment === 'week_0' ? row.week0 : moment === 'week_12' ? row.week12 : null;
+          const perception = attempt?.perception || {};
+          const context = attempt?.context || {};
+          lines.push([
+            row.name,
+            row.email,
+            moment || '',
+            attempt?.status || 'pendiente',
+            attempt?.completedAt ? new Date(attempt.completedAt).toISOString() : '',
+            context.trainsNow || '',
+            context.goal || '',
+            context.discomfort || '',
+            perception.awareness ?? '',
+            perception.mobility ?? '',
+            perception.strength ?? '',
+            perception.autonomy ?? '',
+            ...tests.flatMap((test) => {
+              const result = attempt?.results?.find((item: { testId?: string }) => item.testId === test.id);
+              return [resultText(test, result), result?.note || ''];
+            }),
+          ].map(csv).join(','));
         }
       }
       return new NextResponse(lines.join('\n'), {
@@ -146,6 +165,17 @@ function editorDefinition(definition: { enabled?: boolean; week12AfterDays?: num
       previewVideoKey: assessmentMediaKey(test.previewVideoKey),
     })),
   };
+}
+
+function resultText(test: { resultType?: string; options?: { value: string; label: string }[] }, result?: { couldNotDo?: boolean; level?: string; variant?: string; reps?: number | null; secondsRight?: number | null; secondsLeft?: number | null; optionsSnapshot?: { value: string; label: string }[] }) {
+  if (!result) return '';
+  if (result.couldNotDo) return 'No la pude hacer';
+  const options = result.optionsSnapshot?.length ? result.optionsSnapshot : test?.options || [];
+  const label = (value?: string) => options.find((option) => option.value === value)?.label || '';
+  if (test?.resultType === 'level') return label(result.level);
+  if (test?.resultType === 'reps') return result.reps == null ? '' : String(result.reps);
+  if (test?.resultType === 'variant_reps') return [label(result.variant), result.reps == null ? '' : String(result.reps)].filter(Boolean).join(' · ');
+  return [result.secondsRight == null ? '' : `${result.secondsRight} s derecha`, result.secondsLeft == null ? '' : `${result.secondsLeft} s izquierda`].filter(Boolean).join(' · ');
 }
 
 function csv(value: unknown) {

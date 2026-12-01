@@ -91,10 +91,15 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
             <AssessmentVideoField label="Video de introducción" kind="demo" videoKey={definition.introVideoKey} onChange={(introVideoKey) => setDefinition({ ...definition, introVideoKey })} />
             {definition.tests.map((test) => (
               <article key={test.id} className="space-y-3 border-t border-gray-200 pt-4">
-                <label className="flex items-center gap-2 text-sm text-gray-900">
-                  <input type="checkbox" className="bg-white text-gray-900" checked={test.active} onChange={(event) => patchTest(test.id, { active: event.target.checked })} />
-                  Activa
-                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="flex items-center gap-2 text-sm text-gray-900">
+                    <input type="checkbox" className="bg-white text-gray-900" checked={test.active} onChange={(event) => patchTest(test.id, { active: event.target.checked })} />
+                    Activa
+                  </label>
+                  <label className="text-sm text-gray-900">Orden
+                    <input className={`${field} ml-2 w-20`} inputMode="numeric" value={test.order} onChange={(event) => patchTest(test.id, { order: Number(event.target.value) })} />
+                  </label>
+                </div>
                 <input className={field} value={test.name} onChange={(event) => patchTest(test.id, { name: event.target.value })} />
                 <textarea className={field} rows={3} value={test.instruction} onChange={(event) => patchTest(test.id, { instruction: event.target.value })} />
                 <p className="text-xs text-gray-600">Tipo: {test.resultType}</p>

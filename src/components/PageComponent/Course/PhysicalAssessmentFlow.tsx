@@ -48,6 +48,20 @@ type Payload = {
 };
 
 const inputClass = 'w-full rounded-xl border border-palette-stone/40 bg-white px-3 py-3 text-base text-gray-900 placeholder:text-gray-500';
+function answerText(test: Test, saved?: Result) {
+  if (!saved) return 'Sin respuesta';
+  if (saved.couldNotDo) return saved.note ? `No la pude hacer. ${saved.note}` : 'No la pude hacer';
+  if (test.resultType === 'level') return test.options.find((option) => option.value === saved.level)?.label || 'Sin respuesta';
+  if (test.resultType === 'reps') return saved.reps == null ? 'Sin respuesta' : `${saved.reps} repeticiones`;
+  if (test.resultType === 'variant_reps') {
+    const variant = test.options.find((option) => option.value === saved.variant)?.label || '';
+    const reps = saved.reps == null ? '' : `${saved.reps} repeticiones`;
+    return [variant, reps].filter(Boolean).join(' · ') || 'Sin respuesta';
+  }
+  if (saved.secondsRight == null || saved.secondsLeft == null) return 'Sin respuesta';
+  return `${saved.secondsRight} s derecha · ${saved.secondsLeft} s izquierda`;
+}
+
 const emptyResult = (testId: string): Result => ({
   testId, level: '', reps: null, variant: '', secondsRight: null, secondsLeft: null, couldNotDo: false, note: '',
 });
@@ -292,15 +306,30 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
               {step === 'review' ? (
                 <div className="space-y-3">
                   <h1 className="text-2xl font-semibold">Revisá y confirmá</h1>
+                  <p className="text-sm text-palette-stone">Tocá una respuesta para cambiarla antes de confirmar.</p>
+                  {moment === 'week_0' ? (
+                    <button type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf('context'))}>
+                      <span className="block font-semibold">Contexto</span>
+                      <span className="mt-1 block text-sm text-palette-stone">{draft.context.trainsNow || 'Sin respuesta'}</span>
+                      <span className="mt-1 block text-sm text-palette-stone">{draft.context.goal || 'Sin objetivo'}</span>
+                      {draft.context.discomfort ? <span className="mt-1 block text-sm text-palette-stone">{draft.context.discomfort}</span> : null}
+                    </button>
+                  ) : null}
                   {tests.map((item, index) => {
                     const saved = draft.results.find((entry) => entry.testId === item.id);
                     return (
                       <button key={item.id} type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf(`test:${index}`))}>
                         <span className="block font-semibold">{item.name}</span>
-                        <span className="mt-1 block text-sm text-palette-stone">{saved?.couldNotDo ? 'No la pude hacer' : 'Tocá para editar'}</span>
+                        <span className="mt-1 block text-sm text-palette-stone">{answerText(item, saved)}</span>
                       </button>
                     );
                   })}
+                  <button type="button" className="block w-full rounded-2xl bg-white p-4 text-left" onClick={() => setCursor(steps.indexOf('perception'))}>
+                    <span className="block font-semibold">Percepción</span>
+                    {PERCEPTION.map((question) => (
+                      <span key={question.key} className="mt-1 block text-sm text-palette-stone">{question.label} {draft.perception[question.key] ?? '—'}/10</span>
+                    ))}
+                  </button>
                 </div>
               ) : null}
             </section>
