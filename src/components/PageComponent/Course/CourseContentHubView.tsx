@@ -81,6 +81,12 @@ export type CourseContentHubData = {
   invitacionGrupoWhatsapp: string | null;
   comunidad: CourseHubComunidad;
   modulos: CourseHubModulo[];
+  evaluacion?: {
+    href: string;
+    eyebrow: string;
+    title: string;
+    detail: string;
+  } | null;
   hub: {
     heroVideoId: string;
     heroHeadline: string;
@@ -324,6 +330,18 @@ export default function CourseContentHubView({ data }: Props) {
               </div>
             </div>
           </section>
+
+          {data.evaluacion ? (
+            <section className="bg-palette-cream px-5 pb-2 pt-8 text-palette-ink md:px-8">
+              <div className={contentMax}>
+                <Link href={data.evaluacion.href} className="block rounded-2xl border border-palette-ink/10 bg-white p-5 shadow-sm">
+                  <p className="text-xs uppercase tracking-[0.14em] text-palette-stone">{data.evaluacion.eyebrow}</p>
+                  <h2 className="mt-2 text-xl font-semibold">{data.evaluacion.title}</h2>
+                  <p className="mt-2 text-sm leading-relaxed text-palette-stone">{data.evaluacion.detail}</p>
+                </Link>
+              </div>
+            </section>
+          ) : null}
 
           <section className="relative border-t border-palette-ink/5 bg-palette-cream py-12 text-palette-ink md:py-16">
             <div className={contentPadding}>

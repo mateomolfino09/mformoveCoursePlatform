@@ -1,0 +1,168 @@
+import { PERCEPTION_QUESTIONS } from './catalog.mjs';
+
+export function addDays(date, days) {
+  const start = new Date(date);
+  if (Number.isNaN(start.getTime())) return null;
+  const next = new Date(start.getTime());
+  next.setUTCDate(next.getUTCDate() + Math.max(0, Number(days) || 0));
+  return next;
+}
+
+export function enrollmentStart(entries, productId) {
+  const target = String(productId);
+  const dates = (entries || [])
+    .filter((entry) => {
+      const id = entry?.productoId?._id || entry?.productoId;
+      if (!id || String(id) !== target) return false;
+      return (entry.status ?? 'active') === 'active';
+    })
+    .map((entry) => new Date(entry.fechaCompra || 0))
+    .filter((date) => !Number.isNaN(date.getTime()));
+  if (!dates.length) return null;
+  return new Date(Math.min(...dates.map((date) => date.getTime())));
+}
+
+export function week12OpensAt(start, days) {
+  if (!start) return null;
+  return addDays(start, days);
+}
+
+function optionLabel(options, value) {
+  const match = (options || []).find((option) => option.value === value);
+  return match?.label || '';
+}
+
+function numberDelta(before, after, unit) {
+  if (before == null || after == null) return '';
+  const diff = after - before;
+  if (diff > 0) return `+${diff} ${unit}`;
+  if (diff === 0) return `${after} ${unit}`;
+  return `${before} antes, ${after} ahora`;
+}
+
+export function describeResult(test, result) {
+  if (!result) return '';
+  if (result.couldNotDo) return 'No la pude hacer';
+  if (test.resultType === 'level') return optionLabel(result.optionsSnapshot || test.options, result.level) || '';
+  if (test.resultType === 'reps') return result.reps == null ? '' : `${result.reps} repeticiones`;
+  if (test.resultType === 'variant_reps') {
+    const variant = optionLabel(result.optionsSnapshot || test.options, result.variant);
+    const reps = result.reps == null ? '' : `${result.reps} repeticiones`;
+    return [variant, reps].filter(Boolean).join(' · ');
+  }
+  if (test.resultType === 'seconds_bilateral') {
+    const right = result.secondsRight == null ? '' : `${result.secondsRight} s derecha`;
+    const left = result.secondsLeft == null ? '' : `${result.secondsLeft} s izquierda`;
+    return [right, left].filter(Boolean).join(' · ');
+  }
+  return '';
+}
+
+export function describeChange(test, before, after) {
+  if (!before || !after) return '';
+  if (before.couldNotDo || after.couldNotDo) {
+    return `${describeResult(test, before)} → ${describeResult(test, after)}`;
+  }
+  if (test.resultType === 'level') {
+    const from = optionLabel(before.optionsSnapshot || test.options, before.level);
+    const to = optionLabel(after.optionsSnapshot || test.options, after.level);
+    if (!from || !to || from === to) return to || from;
+    return `de ${from} a ${to}`;
+  }
+  if (test.resultType === 'reps') return numberDelta(before.reps, after.reps, 'repeticiones');
+  if (test.resultType === 'variant_reps') {
+    const from = optionLabel(before.optionsSnapshot || test.options, before.variant);
+    const to = optionLabel(after.optionsSnapshot || test.options, after.variant);
+    const variant = !from || !to || from === to ? to || from : `de ${from} a ${to}`;
+    return [variant, numberDelta(before.reps, after.reps, 'repeticiones')].filter(Boolean).join(' · ');
+  }
+  if (test.resultType === 'seconds_bilateral') {
+    return [
+      `derecha ${numberDelta(before.secondsRight, after.secondsRight, 's')}`,
+      `izquierda ${numberDelta(before.secondsLeft, after.secondsLeft, 's')}`,
+    ].join(' · ');
+  }
+  return '';
+}
+
+export function describePerceptionChange(before, after) {
+  return PERCEPTION_QUESTIONS.map((question) => {
+    const from = before?.[question.key];
+    const to = after?.[question.key];
+    return {
+      key: question.key,
+      label: question.label,
+      change: numberDelta(from, to, ''),
+    };
+  });
+}
+
+export function normalizeAnswer(test, input) {
+  const couldNotDo = input?.couldNotDo === true;
+  const note = String(input?.note ?? '').trim().slice(0, 500);
+  const optionsSnapshot = (test.options || []).map((option) => ({ value: option.value, label: option.label }));
+  const base = {
+    testId: test.id,
+    level: '',
+    reps: null,
+    variant: '',
+    secondsRight: null,
+    secondsLeft: null,
+    couldNotDo,
+    note,
+    optionsSnapshot,
+  };
+  if (couldNotDo) return { ok: true, value: base };
+  const max = test.max || 100;
+  const integer = (value) => {
+    if (value === '' || value == null) return { ok: false };
+    const number = Number(value);
+    if (!Number.isInteger(number) || number < 0 || number > max) return { ok: false };
+    return { ok: true, number };
+  };
+  if (test.resultType === 'level') {
+    const level = String(input?.level ?? '');
+    if (!test.options.some((option) => option.value === level)) {
+      return { ok: false, error: `Elegí un nivel en ${test.name}.` };
+    }
+    return { ok: true, value: { ...base, level } };
+  }
+  if (test.resultType === 'reps') {
+    const reps = integer(input?.reps);
+    if (!reps.ok) return { ok: false, error: `Las repeticiones de ${test.name} van de 0 a ${max}.` };
+    return { ok: true, value: { ...base, reps: reps.number } };
+  }
+  if (test.resultType === 'variant_reps') {
+    const variant = String(input?.variant ?? '');
+    const reps = integer(input?.reps);
+    if (!test.options.some((option) => option.value === variant) || !reps.ok) {
+      return { ok: false, error: `Completá la variante y las repeticiones de ${test.name}.` };
+    }
+    return { ok: true, value: { ...base, variant, reps: reps.number } };
+  }
+  const right = integer(input?.secondsRight);
+  const left = integer(input?.secondsLeft);
+  if (!right.ok || !left.ok) return { ok: false, error: `Los segundos de ${test.name} van de 0 a ${max} en cada pierna.` };
+  return { ok: true, value: { ...base, secondsRight: right.number, secondsLeft: left.number } };
+}
+
+export function normalizePerception(input) {
+  const perception = {};
+  for (const question of PERCEPTION_QUESTIONS) {
+    const number = Number(input?.[question.key]);
+    if (!Number.isInteger(number) || number < 1 || number > 10) {
+      return { ok: false, error: 'Cada percepción va de 1 a 10.' };
+    }
+    perception[question.key] = number;
+  }
+  return { ok: true, value: perception };
+}
+
+export function normalizeContext(input, moment) {
+  if (moment !== 'week_0') return { trainsNow: '', goal: '', discomfort: '' };
+  return {
+    trainsNow: String(input?.trainsNow ?? '').trim().slice(0, 240),
+    goal: String(input?.goal ?? '').trim().slice(0, 800),
+    discomfort: String(input?.discomfort ?? '').trim().slice(0, 800),
+  };
+}
