@@ -69,6 +69,14 @@ export function cursoProgresoPath(slug: string): string {
   return `${cursoLandingPath(slug)}/progreso`
 }
 
+export function cursoEvaluacionPath(slug: string, moment?: string, sequence?: number): string {
+  const base = `${cursoLandingPath(slug)}/evaluacion`
+  if (!moment) return base
+  const params = new URLSearchParams({ moment })
+  if (sequence != null) params.set('sequence', String(sequence))
+  return `${base}?${params.toString()}`
+}
+
 export function cursoBibliotecaPath(slug: string): string {
   return `${cursoLandingPath(slug)}/biblioteca`
 }
@@ -85,7 +93,7 @@ export function cursoClasePath(slug: string, classId: string, moduloIndex?: numb
 
 export type CursoPublicPath = {
   slug: string
-  subpath: 'landing' | 'empezar' | 'contenido' | 'clase' | 'biblioteca'
+  subpath: 'landing' | 'empezar' | 'contenido' | 'clase' | 'biblioteca' | 'evaluacion' | 'progreso'
 }
 
 /** true si la URL corresponde a landing, checkout o hub de un curso */
@@ -100,6 +108,8 @@ export function parseCursoPublicPath(pathname: string): CursoPublicPath | null {
   if (rest.length === 0) return { slug, subpath: 'landing' }
   if (rest.length === 1 && rest[0] === 'empezar') return { slug, subpath: 'empezar' }
   if (rest.length === 1 && rest[0] === 'contenido') return { slug, subpath: 'contenido' }
+  if (rest.length === 1 && rest[0] === 'evaluacion') return { slug, subpath: 'evaluacion' }
+  if (rest.length === 1 && rest[0] === 'progreso') return { slug, subpath: 'progreso' }
   if (rest[0] === 'biblioteca') return { slug, subpath: 'biblioteca' }
   if (rest.length === 3 && rest[0] === 'contenido' && rest[1] === 'clase' && rest[2]) {
     return { slug, subpath: 'clase' }

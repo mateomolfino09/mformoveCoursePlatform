@@ -5,6 +5,7 @@ import PhysicalAssessmentWindow from '../../models/physicalAssessmentWindowModel
 import {
   DEFAULT_FOLLOW_UP_DAYS,
   DEFAULT_WEEK12_DAYS,
+  PHOTO_TEST_IDS,
   freshQuestions,
   freshTests,
   normalizeQuestions,
@@ -18,7 +19,7 @@ import {
   normalizeAnswer,
   normalizeAnswers,
 } from './compare.mjs';
-import { assessmentMediaKey } from './keys.mjs';
+import { assessmentMediaKey, assessmentPhotoKey } from './keys.mjs';
 import { currentWindow, listWindows, momentLabel } from './schedule.mjs';
 
 function productSlug(product) {
@@ -67,6 +68,16 @@ export async function ensureDefinition(product, { create = false } = {}) {
   let changed = false;
   if (!existing.tests?.length) {
     existing.tests = freshTests();
+    existing.photoFeatureVersion = 1;
+    changed = true;
+  } else if (Number(existing.photoFeatureVersion || 0) < 1) {
+    existing.tests = normalizeTests(existing.tests).map((test) => (
+      PHOTO_TEST_IDS.includes(test.id)
+        ? { ...test, photoEnabled: true }
+        : test
+    ));
+    existing.photoFeatureVersion = 1;
+    existing.markModified('tests');
     changed = true;
   }
   const ids = new Set((existing.questions || []).map((question) => question.id));
@@ -95,6 +106,8 @@ export function publicDefinition(definition) {
       ...test,
       demoVideoKey: assessmentMediaKey(test.demoVideoKey),
       previewVideoKey: assessmentMediaKey(test.previewVideoKey),
+      photoEnabled: test.photoEnabled === true,
+      angles: test.angles || [],
     })),
     questions,
   };
@@ -110,8 +123,20 @@ export function editorDefinition(definition) {
       ...test,
       demoVideoKey: assessmentMediaKey(test.demoVideoKey),
       previewVideoKey: assessmentMediaKey(test.previewVideoKey),
+      photoEnabled: test.photoEnabled === true,
+      angles: test.angles || [],
     })),
     questions: normalizeQuestions(definition?.questions),
+  };
+}
+
+export function consentForProduct(user, productId) {
+  const entry = (user?.assessmentPhotoConsents || []).find((item) => String(item.productId) === String(productId));
+  if (!entry) return { privacyAcceptedAt: null, researchAcceptedAt: null, declinedAt: null };
+  return {
+    privacyAcceptedAt: entry.privacyAcceptedAt || null,
+    researchAcceptedAt: entry.researchAcceptedAt || null,
+    declinedAt: entry.declinedAt || null,
   };
 }
 
@@ -215,6 +240,7 @@ export async function loadStudentState(user, product, now = new Date()) {
     notice: pending ? noticeCopy(current) : null,
     week0: attempts.find((attempt) => attempt.moment === 'week_0') || null,
     week12: attempts.find((attempt) => attempt.moment === 'week_12') || null,
+    photoConsent: consentForProduct(user, product._id),
     schedule: {
       week12OpensAt: week12?.opensAt || null,
       week12Open: Boolean(week12?.open),
@@ -262,12 +288,18 @@ export function progressSnapshot(definition, attempts) {
     id: test.id,
     name: test.name,
     resultType: test.resultType,
+    photoEnabled: test.photoEnabled === true,
     points: completed.map((attempt) => {
       const result = (attempt.results || []).find((item) => item.testId === test.id);
       return {
         label: momentLabel(attempt.moment, attempt.sequence),
         text: describeResult(test, result),
         number: numericPoint(test, result),
+        assessmentId: attempt.id,
+        completedAt: attempt.completedAt,
+        photoKey: assessmentPhotoKey(result?.photoKey),
+        photoMeta: result?.photoMeta || null,
+        angles: result?.angles || null,
       };
     }),
   }));
@@ -337,15 +369,30 @@ export function applyProgress(definition, current, body) {
   const incoming = Array.isArray(body?.results) ? body.results : current?.results || [];
   const byId = new Map(incoming.map((result) => [result.testId, result]));
   const results = [];
+  const previousById = new Map((current?.results || []).map((result) => [result.testId, result]));
   for (const test of tests) {
     const raw = byId.get(test.id);
     if (!raw) continue;
+    const previous = previousById.get(test.id);
     const empty = raw.couldNotDo !== true && raw.level == null && raw.reps == null && !raw.variant && raw.secondsRight == null && raw.secondsLeft == null;
-    if (empty && !raw.note) continue;
-    const checked = normalizeAnswer(test, raw);
+    if (empty && !raw.note && !raw.photoKey && !previous?.photoKey) continue;
+    const merged = {
+      ...raw,
+      photoKey: raw.photoKey != null ? raw.photoKey : previous?.photoKey,
+      photoMeta: raw.photoMeta != null ? raw.photoMeta : previous?.photoMeta,
+      angles: raw.angles != null ? raw.angles : previous?.angles,
+      landmarks: raw.landmarks != null ? raw.landmarks : previous?.landmarks,
+      angleSource: raw.angleSource != null ? raw.angleSource : previous?.angleSource,
+      modelVersion: raw.modelVersion != null ? raw.modelVersion : previous?.modelVersion,
+    };
+    const checked = normalizeAnswer(test, merged);
     if (!checked.ok) {
       if (completing) return checked;
       continue;
+    }
+    if (checked.value.photoKey && !assessmentPhotoKey(checked.value.photoKey)) {
+      checked.value.photoKey = assessmentPhotoKey(previous?.photoKey) || '';
+      if (!checked.value.photoKey) checked.value.photoMeta = {};
     }
     results.push(checked.value);
   }

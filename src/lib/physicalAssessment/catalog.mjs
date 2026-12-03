@@ -4,6 +4,53 @@ export const DEFAULT_WEEK12_DAYS = 84;
 export const DEFAULT_FOLLOW_UP_DAYS = 84;
 
 export const RESULT_TYPES = ['level', 'reps', 'variant_reps', 'seconds_bilateral'];
+export const ANGLE_UNITS = ['degrees', 'boolean'];
+export const BODY_POINTS = [
+  'nose', 'ear', 'shoulder', 'elbow', 'wrist', 'hip', 'knee', 'ankle', 'heel', 'toe',
+];
+
+/** Pruebas con foto de costado opcional (Parte A) y ángulos preparados para Parte B. */
+export const PHOTO_TEST_IDS = ['plegado', 'sentadilla', 'hombros'];
+
+/** Definiciones de ángulos de la Parte B (aún no se calculan). */
+export const DEFAULT_TEST_ANGLES = {
+  plegado: [
+    {
+      id: 'hip_flexion',
+      name: 'Flexión de cadera',
+      points: ['shoulder', 'hip', 'knee'],
+      unit: 'degrees',
+    },
+  ],
+  sentadilla: [
+    {
+      id: 'knee_angle',
+      name: 'Ángulo de rodilla',
+      points: ['hip', 'knee', 'ankle'],
+      unit: 'degrees',
+    },
+    {
+      id: 'hip_angle',
+      name: 'Ángulo de cadera',
+      points: ['shoulder', 'hip', 'knee'],
+      unit: 'degrees',
+    },
+    {
+      id: 'heel_raised',
+      name: 'Talón levantado',
+      points: ['heel', 'ankle', 'toe'],
+      unit: 'boolean',
+    },
+  ],
+  hombros: [
+    {
+      id: 'shoulder_flexion',
+      name: 'Flexión de hombro',
+      points: ['wrist', 'shoulder', 'hip'],
+      unit: 'degrees',
+    },
+  ],
+};
 
 export const DEFAULT_TESTS = [
   {
@@ -20,6 +67,8 @@ export const DEFAULT_TESTS = [
       { value: '4', label: 'Dedos de los pies' },
       { value: '5', label: 'Palmas en el piso' },
     ],
+    photoEnabled: true,
+    angles: DEFAULT_TEST_ANGLES.plegado,
   },
   {
     id: 'sentadilla',
@@ -34,6 +83,8 @@ export const DEFAULT_TESTS = [
       { value: '3', label: 'Abajo con talones apoyados pero necesito agarrarme' },
       { value: '4', label: 'Abajo con talones apoyados, sin ayuda, 30 s' },
     ],
+    photoEnabled: true,
+    angles: DEFAULT_TEST_ANGLES.sentadilla,
   },
   {
     id: 'flexiones',
@@ -48,6 +99,8 @@ export const DEFAULT_TESTS = [
       { value: 'rodillas', label: 'Con rodillas' },
       { value: 'completas', label: 'Completas' },
     ],
+    photoEnabled: false,
+    angles: [],
   },
   {
     id: 'silla',
@@ -57,6 +110,8 @@ export const DEFAULT_TESTS = [
     resultType: 'reps',
     max: 60,
     options: [],
+    photoEnabled: false,
+    angles: [],
   },
   {
     id: 'equilibrio',
@@ -66,6 +121,8 @@ export const DEFAULT_TESTS = [
     resultType: 'seconds_bilateral',
     max: 60,
     options: [],
+    photoEnabled: false,
+    angles: [],
   },
   {
     id: 'hombros',
@@ -80,6 +137,8 @@ export const DEFAULT_TESTS = [
       { value: '3', label: 'Toco la pared pero se despega la espalda baja' },
       { value: '4', label: 'Toco la pared con brazos estirados y espalda apoyada' },
     ],
+    photoEnabled: true,
+    angles: DEFAULT_TEST_ANGLES.hombros,
   },
 ];
 
@@ -108,10 +167,31 @@ function text(value, max) {
   return String(value ?? '').trim().slice(0, max);
 }
 
+export function normalizeAngles(angles, fallback = []) {
+  const source = Array.isArray(angles) && angles.length ? angles : fallback;
+  return source
+    .map((angle, index) => {
+      const unit = ANGLE_UNITS.includes(angle?.unit) ? angle.unit : 'degrees';
+      const points = Array.isArray(angle?.points)
+        ? angle.points.map((point) => text(point, 40)).filter((point) => BODY_POINTS.includes(point) || point).slice(0, 3)
+        : [];
+      return {
+        id: text(angle?.id || `angulo-${index + 1}`, 40),
+        name: text(angle?.name, 160),
+        points,
+        unit,
+      };
+    })
+    .filter((angle) => angle.id && angle.name)
+    .slice(0, 8);
+}
+
 export function freshTests() {
   return DEFAULT_TESTS.map((test) => ({
     ...test,
     options: test.options.map((option) => ({ ...option })),
+    angles: normalizeAngles(test.angles, DEFAULT_TEST_ANGLES[test.id] || []),
+    photoEnabled: test.photoEnabled === true,
     demoVideoKey: '',
     previewVideoKey: '',
     active: true,
@@ -144,8 +224,13 @@ export function normalizeTests(tests) {
       const fallback = DEFAULT_TESTS.find((item) => item.id === test?.id) || DEFAULT_TESTS[index];
       const resultType = RESULT_TYPES.includes(test?.resultType) ? test.resultType : fallback?.resultType || 'level';
       const max = Number(test?.max ?? fallback?.max ?? 100);
+      const id = text(test?.id || fallback?.id || `prueba-${index + 1}`, 40);
+      const defaultAngles = DEFAULT_TEST_ANGLES[fallback?.id || id] || [];
+      const photoEnabled = typeof test?.photoEnabled === 'boolean'
+        ? test.photoEnabled
+        : Boolean(fallback?.photoEnabled) || PHOTO_TEST_IDS.includes(id);
       return {
-        id: text(test?.id || fallback?.id || `prueba-${index + 1}`, 40),
+        id,
         order: Number.isFinite(Number(test?.order)) ? Number(test.order) : index + 1,
         name: text(test?.name || fallback?.name, 160),
         instruction: text(test?.instruction || fallback?.instruction, 800),
@@ -154,6 +239,11 @@ export function normalizeTests(tests) {
         options: normalizeOptions(test?.options?.length ? test.options : fallback?.options),
         demoVideoKey: text(test?.demoVideoKey, 180),
         previewVideoKey: text(test?.previewVideoKey, 180),
+        photoEnabled,
+        angles: normalizeAngles(
+          Array.isArray(test?.angles) && test.angles.length ? test.angles : fallback?.angles,
+          defaultAngles
+        ),
         active: test?.active !== false,
       };
     })

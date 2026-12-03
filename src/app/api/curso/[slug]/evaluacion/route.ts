@@ -28,7 +28,7 @@ async function openCourse(slug: string) {
   const userId = decoded?.userId || decoded?._id;
   if (!userId) return { error: 'Iniciá sesión para hacer la evaluación.', status: 401 };
   await connectDB();
-  const user = await Users.findById(userId).select('_id name email rol cursosAdquiridos').lean();
+  const user = await Users.findById(userId).select('_id name email rol cursosAdquiridos assessmentPhotoConsents').lean();
   const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug })
     .select('nombre cursoConfig')
     .lean();
@@ -68,6 +68,15 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
       } : null,
       attempt,
       notice: state.notice,
+      photoConsent: {
+        privacyAcceptedAt: state.photoConsent?.privacyAcceptedAt
+          ? iso(state.photoConsent.privacyAcceptedAt)
+          : null,
+        researchAcceptedAt: state.photoConsent?.researchAcceptedAt
+          ? iso(state.photoConsent.researchAcceptedAt)
+          : null,
+        declinedAt: state.photoConsent?.declinedAt ? iso(state.photoConsent.declinedAt) : null,
+      },
       schedule: {
         week12Open: state.schedule.week12Open,
         week12OpensAt: iso(state.schedule.week12OpensAt),

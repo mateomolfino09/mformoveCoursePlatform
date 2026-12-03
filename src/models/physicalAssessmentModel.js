@@ -1,5 +1,19 @@
 import mongoose from 'mongoose';
 
+const photoMetaSchema = new mongoose.Schema(
+  {
+    orientation: { type: String, enum: ['portrait', 'landscape', ''], default: '' },
+    width: { type: Number, default: null },
+    height: { type: Number, default: null },
+    capturedAt: { type: Date, default: null },
+    bodySide: { type: String, enum: ['left', 'right', ''], default: '' },
+    researchAllowed: { type: Boolean, default: false },
+    contentType: { type: String, default: 'image/jpeg' },
+    size: { type: Number, default: null },
+  },
+  { _id: false }
+);
+
 const resultSchema = new mongoose.Schema(
   {
     testId: { type: String, required: true },
@@ -14,6 +28,17 @@ const resultSchema = new mongoose.Schema(
       type: [{ value: String, label: String }],
       default: [],
     },
+    /** Parte A: clave R2 de la foto de costado (opcional). */
+    photoKey: { type: String, default: '' },
+    photoMeta: { type: photoMetaSchema, default: () => ({}) },
+    /**
+     * Parte B (goniómetro web): todavía no se calculan.
+     * angles: { [angleId]: number }, landmarks: JSON del pose, angleSource auto|manual.
+     */
+    angles: { type: mongoose.Schema.Types.Mixed, default: null },
+    landmarks: { type: mongoose.Schema.Types.Mixed, default: null },
+    angleSource: { type: String, enum: ['', 'auto', 'manual'], default: '' },
+    modelVersion: { type: String, default: '' },
   },
   { _id: false }
 );

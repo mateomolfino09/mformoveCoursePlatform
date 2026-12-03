@@ -4,11 +4,27 @@
  * de ejercicios (training/demo, training/preview, TrainingMedia) esté en
  * producción, hay que unificar el editor y la colección, aceptando ambos
  * prefijos y sin borrar los objetos ya subidos.
+ *
+ * Reemplazar un video solo cambia la clave de ese lugar. El objeto anterior
+ * queda en el bucket. Un video de prueba (placeholder) no se borra mientras
+ * la introducción o alguna prueba todavía lo referencie.
  */
 import { randomUUID } from 'node:crypto';
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  HeadObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { assessmentMediaKey, validateAssessmentUpload } from './keys.mjs';
+import {
+  assessmentMediaKey,
+  assessmentPhotoKey,
+  buildAssessmentPhotoKey,
+  validateAssessmentPhotoUpload,
+  validateAssessmentUpload,
+} from './keys.mjs';
 
 export function r2Config() {
   const accountId = String(process.env.R2_ACCOUNT_ID || '').trim();
@@ -61,14 +77,57 @@ export async function signAssessmentRead(key) {
 }
 
 export async function headAssessmentObject(key) {
-  const safe = assessmentMediaKey(key);
+  const safe = assessmentMediaKey(key) || assessmentPhotoKey(key);
   if (!safe) return null;
   const config = r2Config();
   if (!config) return null;
   try {
     const head = await clientFor(config).send(new HeadObjectCommand({ Bucket: config.bucket, Key: safe }));
-    return { size: Number(head.ContentLength) || 0 };
+    return {
+      size: Number(head.ContentLength) || 0,
+      contentType: String(head.ContentType || ''),
+    };
   } catch {
     return null;
+  }
+}
+
+export async function signAssessmentPhotoUpload({ userId, assessmentId, testId, size, contentType }) {
+  const check = validateAssessmentPhotoUpload({ size, contentType });
+  if (!check.ok) return check;
+  const key = buildAssessmentPhotoKey({ userId, assessmentId, testId });
+  if (!key) return { ok: false, error: 'No se pudo armar la clave de la foto.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  const command = new PutObjectCommand({
+    Bucket: config.bucket,
+    Key: key,
+    ContentType: 'image/jpeg',
+    ContentLength: check.size,
+  });
+  const uploadUrl = await getSignedUrl(clientFor(config), command, { expiresIn: 600 });
+  return { ok: true, key, uploadUrl, contentType: 'image/jpeg' };
+}
+
+export async function signAssessmentPhotoRead(key) {
+  const safe = assessmentPhotoKey(key);
+  if (!safe) return { ok: false, error: 'Esa foto no está disponible.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  const command = new GetObjectCommand({ Bucket: config.bucket, Key: safe });
+  const url = await getSignedUrl(clientFor(config), command, { expiresIn: 900 });
+  return { ok: true, url };
+}
+
+export async function deleteAssessmentPhoto(key) {
+  const safe = assessmentPhotoKey(key);
+  if (!safe) return { ok: false, error: 'Esa foto no está disponible.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  try {
+    await clientFor(config).send(new DeleteObjectCommand({ Bucket: config.bucket, Key: safe }));
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'No se pudo borrar la foto.' };
   }
 }

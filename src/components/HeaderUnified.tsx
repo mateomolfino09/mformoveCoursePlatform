@@ -71,8 +71,11 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
       path.startsWith(`${routes.navegation.mentorship}/exito`);
     const cursoPublicPath = parseCursoPublicPath(path);
     const isCursoLanding = isCursoPublicPath(path);
-    /** Hub de contenido del curso (fondo oscuro, header claro). */
+    /** Hub de contenido del curso (fondo cream). */
     const isCursoContenidoHub = cursoPublicPath?.subpath === 'contenido';
+    /** Evaluación / progreso: pantallas cream con header tinta. */
+    const isCursoCreamApp =
+      cursoPublicPath?.subpath === 'evaluacion' || cursoPublicPath?.subpath === 'progreso';
     const isCursoBiblioteca = cursoPublicPath?.subpath === 'biblioteca';
     /** Reproductor de clase del curso. */
     const isCursoClasePage = cursoPublicPath?.subpath === 'clase';
@@ -84,9 +87,9 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
     const isClasesGratisPage = path.startsWith('/clases-gratis');
     const isClasesGratisClasePage = /^\/clases-gratis\/[^/]+\/clase\//.test(path);
     const isDarkCoursePlayer = isCursoClasePage || isClasesGratisClasePage || isCursoRecursoPage;
-    /** Landing comercial: mentoría, landing y checkout de curso (no contenido/clase). */
+    /** Landing comercial: mentoría, landing y checkout de curso (no contenido/clase/app cream). */
     const isCursoCommercialLanding =
-      isCursoLanding && !isCursoContenidoHub && !isCursoClasePage && !isCursoBiblioteca;
+      isCursoLanding && !isCursoContenidoHub && !isCursoClasePage && !isCursoBiblioteca && !isCursoCreamApp;
 	const isMembershipLanding = isMentorship || isMentorshipCheckout || isCursoCommercialLanding;
 	const showHeaderSecondaryNav = !isCursoCommercialLanding;
     const isPaymentSuccess = path === routes.navegation.paymentSuccess;
@@ -350,11 +353,13 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
                 ? !scrolled
                 : (isDarkCoursePlayer
                     ? true
-                    : (isCursoContenidoHub
-                        ? !scrolled
-                        : (isLibraryArea
-                            ? (forceLight ? true : false)
-                            : (forceLight ? true : isLightTextBaseEffective))))));
+                    : (isCursoCreamApp
+                        ? Boolean(forceLight)
+                        : (isCursoContenidoHub
+                            ? !scrolled
+                            : (isLibraryArea
+                                ? (forceLight ? true : false)
+                                : (forceLight ? true : isLightTextBaseEffective)))))));
 
     // Si el texto es claro y hay scroll, aplicar fondo difuminado para contraste (no en etapa 1 index). Cuerpo autónomo no cambia.
     if (!isMembershipLanding && !isLibraryArea && scrolled && isLightText && !isIndexStage1) {
@@ -379,6 +384,10 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
     }
     if (isCursoContenidoHub && scrolled) {
         headerBgClass = 'bg-palette-cream';
+    }
+    // Evaluación y progreso: fondo cream desde el primer scroll (y sutil al inicio).
+    if (isCursoCreamApp && !(showNav || snap.weeklyPathNavOpen)) {
+        headerBgClass = scrolled ? 'bg-palette-cream' : 'bg-palette-cream/90 backdrop-blur-sm';
     }
     // Resto de library (/biblioteca, /biblioteca/clases-individuales...) al hacer scroll: fondo crema
     if (isLibraryArea && !isLibraryModulePage && !isCursoRecursoPage && scrolled) {
@@ -413,6 +422,8 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 		? !scrolled
 		: (isDarkCoursePlayer
 		? true
+		: (isCursoCreamApp
+		? false
 		: (isCursoContenidoHub
 		? !scrolled
 		: (isLibraryArea
@@ -425,7 +436,7 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 						? false
 							: (isAccount
 							? forceLight
-							: ((isAuth || isIndex) ? true : isLightText))))))))))) || forceLightByNav;
+							: ((isAuth || isIndex) ? true : isLightText)))))))))))) || forceLightByNav;
 
 	// En página de práctica (video) los botones del header con fondo opaco para que se vean
 	const headerButtonsOpaque = isLibraryPracticePage || isCursoClasePage || isCursoRecursoPage;

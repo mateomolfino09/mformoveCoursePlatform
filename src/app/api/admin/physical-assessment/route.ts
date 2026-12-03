@@ -8,6 +8,7 @@ import PhysicalAssessment from '../../../../models/physicalAssessmentModel';
 import PhysicalAssessmentMail from '../../../../models/physicalAssessmentMailModel';
 import PhysicalAssessmentNotice from '../../../../models/physicalAssessmentNoticeModel';
 import PhysicalAssessmentWindow from '../../../../models/physicalAssessmentWindowModel';
+import PhysicalAssessmentMedia from '../../../../models/physicalAssessmentMediaModel';
 import { normalizeQuestions, normalizeTests } from '../../../../lib/physicalAssessment/catalog.mjs';
 import { assessmentMediaKey } from '../../../../lib/physicalAssessment/keys.mjs';
 import { momentLabel, listWindows, studentStatus } from '../../../../lib/physicalAssessment/schedule.mjs';
@@ -53,13 +54,14 @@ export async function GET(req: Request) {
     if (!product || product.tipo !== 'curso') return NextResponse.json({ error: 'Curso no encontrado' }, { status: 404 });
     const definitionDoc = await ensureDefinition(product, { create: true });
     const definition = editorDefinition(definitionDoc);
-    const [attempts, mails, notices, manuals, students, pending] = await Promise.all([
+    const [attempts, mails, notices, manuals, students, pending, media] = await Promise.all([
       PhysicalAssessment.find({ productId: product._id }).lean(),
       PhysicalAssessmentMail.find({ productId: product._id }).sort({ sentAt: 1 }).lean(),
       PhysicalAssessmentNotice.find({ productId: product._id }).lean(),
       PhysicalAssessmentWindow.find({ productId: product._id }).lean(),
       Users.find({ 'cursosAdquiridos.productoId': product._id }).select('name email rol cursosAdquiridos').lean(),
       pendingInitialRecipients(product),
+      PhysicalAssessmentMedia.find().select('key placeholder').lean(),
     ]);
     const rows = students.map((student) => {
       const own = attempts.filter((item) => String(item.userId) === String(student._id));
@@ -92,8 +94,13 @@ export async function GET(req: Request) {
       return csvResponse(definition, rows);
     }
     return NextResponse.json({
-      product: { id: String(product._id), nombre: product.nombre },
+      product: {
+        id: String(product._id),
+        nombre: product.nombre,
+        slug: product.cursoConfig?.slug || '',
+      },
       definition,
+      videoSlots: videoSlots(definition, media),
       pendingInitial: pending.length,
       rows: rows.map((row) => ({
         ...row,
@@ -185,6 +192,25 @@ export async function POST(req: Request) {
     console.error('[physical-assessment]', error);
     return NextResponse.json({ error: 'No se pudo completar la acción' }, { status: 500 });
   }
+}
+
+function videoSlots(
+  definition: { introVideoKey?: string; tests?: { name?: string; demoVideoKey?: string; previewVideoKey?: string }[] },
+  media: { key?: string; placeholder?: boolean }[]
+) {
+  const placeholders = new Set(media.filter((item) => item.placeholder && item.key).map((item) => item.key));
+  const rows = [
+    { lugar: 'Introducción', key: definition.introVideoKey || '' },
+    ...(definition.tests || []).flatMap((test) => [
+      { lugar: `${test.name} · demo`, key: test.demoVideoKey || '' },
+      { lugar: `${test.name} · preview`, key: test.previewVideoKey || '' },
+    ]),
+  ];
+  return rows.map((row) => ({
+    lugar: row.lugar,
+    key: row.key,
+    estado: row.key ? (placeholders.has(row.key) ? 'prueba' : 'real') : 'vacío',
+  }));
 }
 
 function csvResponse(definition: { tests?: { id: string; name: string; resultType?: string; options?: { value: string; label: string }[] }[]; questions?: { id: string; prompt: string }[] }, rows: { name: string; email: string; attempts: Record<string, unknown>[] }[]) {

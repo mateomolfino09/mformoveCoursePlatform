@@ -154,11 +154,45 @@ export function legacyFromAnswers(answers) {
   };
 }
 
+function normalizePhotoMeta(meta) {
+  const source = meta && typeof meta === 'object' ? meta : {};
+  const orientation = source.orientation === 'landscape' || source.orientation === 'portrait' ? source.orientation : '';
+  const bodySide = source.bodySide === 'left' || source.bodySide === 'right' ? source.bodySide : '';
+  const width = Number(source.width);
+  const height = Number(source.height);
+  const size = Number(source.size);
+  const capturedAt = source.capturedAt ? new Date(source.capturedAt) : null;
+  return {
+    orientation,
+    width: Number.isFinite(width) && width > 0 ? Math.round(width) : null,
+    height: Number.isFinite(height) && height > 0 ? Math.round(height) : null,
+    capturedAt: capturedAt && !Number.isNaN(capturedAt.getTime()) ? capturedAt : null,
+    bodySide,
+    researchAllowed: source.researchAllowed === true,
+    contentType: 'image/jpeg',
+    size: Number.isFinite(size) && size > 0 ? Math.round(size) : null,
+  };
+}
+
+function attachPartBFields(base, input) {
+  const photoKey = String(input?.photoKey || '').trim().slice(0, 220);
+  const angleSource = input?.angleSource === 'auto' || input?.angleSource === 'manual' ? input.angleSource : '';
+  return {
+    ...base,
+    photoKey,
+    photoMeta: normalizePhotoMeta(input?.photoMeta),
+    angles: input?.angles && typeof input.angles === 'object' ? input.angles : null,
+    landmarks: input?.landmarks && typeof input.landmarks === 'object' ? input.landmarks : null,
+    angleSource,
+    modelVersion: String(input?.modelVersion || '').trim().slice(0, 80),
+  };
+}
+
 export function normalizeAnswer(test, input) {
   const couldNotDo = input?.couldNotDo === true;
   const note = String(input?.note ?? '').trim().slice(0, 500);
   const optionsSnapshot = (test.options || []).map((option) => ({ value: option.value, label: option.label }));
-  const base = {
+  const base = attachPartBFields({
     testId: test.id,
     level: '',
     reps: null,
@@ -168,7 +202,7 @@ export function normalizeAnswer(test, input) {
     couldNotDo,
     note,
     optionsSnapshot,
-  };
+  }, input);
   if (couldNotDo) return { ok: true, value: base };
   const max = test.max || 100;
   const integer = (value) => {
@@ -182,12 +216,12 @@ export function normalizeAnswer(test, input) {
     if (!test.options.some((option) => option.value === level)) {
       return { ok: false, error: `Elegí un nivel en ${test.name}.` };
     }
-    return { ok: true, value: { ...base, level } };
+    return { ok: true, value: attachPartBFields({ ...base, level }, input) };
   }
   if (test.resultType === 'reps') {
     const reps = integer(input?.reps);
     if (!reps.ok) return { ok: false, error: `Las repeticiones de ${test.name} van de 0 a ${max}.` };
-    return { ok: true, value: { ...base, reps: reps.number } };
+    return { ok: true, value: attachPartBFields({ ...base, reps: reps.number }, input) };
   }
   if (test.resultType === 'variant_reps') {
     const variant = String(input?.variant ?? '');
@@ -195,12 +229,12 @@ export function normalizeAnswer(test, input) {
     if (!test.options.some((option) => option.value === variant) || !reps.ok) {
       return { ok: false, error: `Completá la variante y las repeticiones de ${test.name}.` };
     }
-    return { ok: true, value: { ...base, variant, reps: reps.number } };
+    return { ok: true, value: attachPartBFields({ ...base, variant, reps: reps.number }, input) };
   }
   const right = integer(input?.secondsRight);
   const left = integer(input?.secondsLeft);
   if (!right.ok || !left.ok) return { ok: false, error: `Los segundos de ${test.name} van de 0 a ${max} en cada pierna.` };
-  return { ok: true, value: { ...base, secondsRight: right.number, secondsLeft: left.number } };
+  return { ok: true, value: attachPartBFields({ ...base, secondsRight: right.number, secondsLeft: left.number }, input) };
 }
 
 export function normalizePerception(input) {

@@ -5,6 +5,7 @@ import AdmimDashboardLayout from '../../AdmimDashboardLayout';
 import AssessmentVideoField from './AssessmentVideoField';
 
 type Option = { value: string; label: string };
+type AngleDef = { id: string; name: string; points: string[]; unit: string };
 type Test = {
   id: string;
   order: number;
@@ -14,6 +15,8 @@ type Test = {
   options: Option[];
   demoVideoKey: string;
   previewVideoKey: string;
+  photoEnabled?: boolean;
+  angles?: AngleDef[];
   active: boolean;
 };
 type Question = {
@@ -28,10 +31,24 @@ type Row = {
   name: string;
   email: string;
   status: string;
-  attempts: { label: string; completedAt?: string; context?: { trainsNow?: string; goal?: string; discomfort?: string }; reflection?: string; answers?: { promptSnapshot: string; value: string }[] }[];
+  attempts: {
+    id?: string;
+    label: string;
+    completedAt?: string;
+    context?: { trainsNow?: string; goal?: string; discomfort?: string };
+    reflection?: string;
+    answers?: { promptSnapshot: string; value: string }[];
+    results?: { testId: string; photoKey?: string; photoMeta?: { bodySide?: string } }[];
+  }[];
   mails: { kind: string; sentAt: string; email: string }[];
   progress: {
-    tests: { name: string; resultType: string; points: { label: string; text?: string; number: number | null }[] }[];
+    tests: {
+      id?: string;
+      name: string;
+      resultType: string;
+      photoEnabled?: boolean;
+      points: { label: string; text?: string; number: number | null; photoKey?: string; completedAt?: string | null }[];
+    }[];
     perception: { label: string; points: { label: string; number: number | null }[] }[];
   };
 };
@@ -58,10 +75,13 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
   const [definition, setDefinition] = useState<Definition | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [pendingInitial, setPendingInitial] = useState(0);
+  const [videoSlots, setVideoSlots] = useState<{ lugar: string; key: string; estado: string }[]>([]);
+  const [slug, setSlug] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [openId, setOpenId] = useState('');
   const [days, setDays] = useState<Record<string, string>>({});
+  const [photoUrls, setPhotoUrls] = useState<Record<string, string>>({});
 
   async function load() {
     const res = await fetch(`/api/admin/physical-assessment?productId=${encodeURIComponent(productId)}`, { credentials: 'include', cache: 'no-store' });
@@ -70,6 +90,18 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
     setDefinition(json.definition);
     setRows(json.rows || []);
     setPendingInitial(json.pendingInitial || 0);
+    setVideoSlots(json.videoSlots || []);
+    setSlug(json.product?.slug || '');
+  }
+
+  async function loadPhoto(key: string) {
+    if (!slug || !key || photoUrls[key]) return;
+    const res = await fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion/foto?key=${encodeURIComponent(key)}`, {
+      credentials: 'include',
+      cache: 'no-store',
+    });
+    const json = await res.json().catch(() => ({}));
+    if (res.ok && json.url) setPhotoUrls((current) => ({ ...current, [key]: json.url }));
   }
 
   useEffect(() => {
@@ -129,7 +161,29 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
     <AdmimDashboardLayout>
       <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-8 font-montserrat">
         <h1 className="text-2xl font-semibold text-gray-900">Evaluación física</h1>
-        <p className="text-sm text-gray-700">Inicial, semana 12 y seguimientos. No es un diagnóstico. Los videos quedan en el bucket privado, con prefijo assessment/, hasta unificarlos con el catálogo de ejercicios.</p>
+        <p className="text-sm text-gray-700">Inicial, semana 12 y seguimientos. No es un diagnóstico. Los videos quedan en el bucket privado, con prefijo assessment/, hasta unificarlos con el catálogo de ejercicios. Reemplazar un video cambia solo ese lugar. El archivo anterior sigue en el bucket mientras algún lugar lo use.</p>
+        {videoSlots.length ? (
+          <div className="overflow-x-auto rounded-2xl bg-white">
+            <table className="w-full text-left text-sm text-gray-900">
+              <thead>
+                <tr className="border-b border-gray-200">
+                  <th className="px-3 py-2 font-medium">Lugar</th>
+                  <th className="px-3 py-2 font-medium">Clave</th>
+                  <th className="px-3 py-2 font-medium">Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {videoSlots.map((slot) => (
+                  <tr key={slot.lugar} className="border-b border-gray-100">
+                    <td className="px-3 py-2">{slot.lugar}</td>
+                    <td className="px-3 py-2 font-mono text-xs">{slot.key || '—'}</td>
+                    <td className="px-3 py-2">{slot.estado}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
         {error ? <p className="text-sm text-red-700">{error}</p> : null}
         {notice ? <p className="text-sm text-gray-900">{notice}</p> : null}
         {definition ? (
@@ -187,6 +241,59 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
                   <AssessmentVideoField label="Video completo" kind="demo" videoKey={test.demoVideoKey || ''} onChange={(demoVideoKey) => patchTest(test.id, { demoVideoKey })} />
                   <AssessmentVideoField label="Preview" kind="preview" videoKey={test.previewVideoKey || ''} onChange={(previewVideoKey) => patchTest(test.id, { previewVideoKey })} />
                 </div>
+                <label className="flex items-center gap-2 text-sm text-gray-900">
+                  <input
+                    type="checkbox"
+                    className="bg-white text-gray-900"
+                    checked={test.photoEnabled === true}
+                    onChange={(event) => patchTest(test.id, { photoEnabled: event.target.checked })}
+                  />
+                  Foto de costado opcional
+                </label>
+                {(test.angles || []).length || test.photoEnabled ? (
+                  <div className="space-y-2 rounded-xl border border-gray-200 p-3">
+                    <p className="text-sm font-medium text-gray-900">Ángulos (Parte B, todavía no se calculan)</p>
+                    {(test.angles || []).map((angle, angleIndex) => (
+                      <div key={`${test.id}-${angle.id}-${angleIndex}`} className="grid gap-2 sm:grid-cols-2">
+                        <input
+                          className={field}
+                          value={angle.name}
+                          placeholder="Nombre del ángulo"
+                          onChange={(event) => {
+                            const angles = (test.angles || []).map((item, index) => (
+                              index === angleIndex ? { ...item, name: event.target.value } : item
+                            ));
+                            patchTest(test.id, { angles });
+                          }}
+                        />
+                        <input
+                          className={field}
+                          value={(angle.points || []).join('-')}
+                          placeholder="puntos: hombro-cadera-rodilla"
+                          onChange={(event) => {
+                            const points = event.target.value.split(/[-,\s]+/).map((item) => item.trim()).filter(Boolean);
+                            const angles = (test.angles || []).map((item, index) => (
+                              index === angleIndex ? { ...item, points } : item
+                            ));
+                            patchTest(test.id, { angles });
+                          }}
+                        />
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      className="text-sm text-gray-900 underline"
+                      onClick={() => patchTest(test.id, {
+                        angles: [
+                          ...(test.angles || []),
+                          { id: `angulo-${(test.angles || []).length + 1}`, name: '', points: [], unit: 'degrees' },
+                        ],
+                      })}
+                    >
+                      Agregar ángulo
+                    </button>
+                  </div>
+                ) : null}
               </article>
             ))}
             <button type="button" onClick={save} className="rounded-full bg-gray-900 px-4 py-2 text-sm text-white">Guardar</button>
@@ -215,7 +322,22 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
               {openId === row.userId ? (
                 <div className="mt-3 space-y-3 text-sm text-gray-900">
                   {row.progress.tests.map((test) => (
-                    <p key={test.name}>{test.name}: {test.resultType === 'level' ? test.points.map((point) => point.text).filter(Boolean).join(' → ') : test.points.map((point) => `${point.label} ${point.number ?? '—'}`).join(' · ')}</p>
+                    <div key={test.name} className="space-y-2">
+                      <p>{test.name}: {test.resultType === 'level' ? test.points.map((point) => point.text).filter(Boolean).join(' → ') : test.points.map((point) => `${point.label} ${point.number ?? '—'}`).join(' · ')}</p>
+                      {test.points.filter((point) => point.photoKey).map((point) => (
+                        <div key={`${test.name}-${point.photoKey}`} className="rounded-xl border border-gray-200 p-2">
+                          <p className="text-xs text-gray-600">{point.label} · foto</p>
+                          {photoUrls[point.photoKey || ''] ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={photoUrls[point.photoKey || '']} alt="" className="mt-2 max-h-48 rounded-lg object-contain" />
+                          ) : (
+                            <button type="button" className="mt-1 text-xs underline" onClick={() => point.photoKey && loadPhoto(point.photoKey)}>
+                              Ver foto
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   ))}
                   {row.progress.perception.map((item) => (
                     <p key={item.label}>{item.label}: {item.points.map((point) => `${point.label} ${point.number ?? '—'}`).join(' · ')}</p>

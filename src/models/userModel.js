@@ -72,6 +72,27 @@ const mentorshipSchema = new mongoose.Schema(
     moneda: {
       type: String,
     },
+    /** habitual en contratos viejos. personalizada_en_vivo cuando se contrata esa modalidad. */
+    modalidad: {
+      type: String,
+      enum: ['habitual', 'personalizada_en_vivo'],
+      default: 'habitual',
+    },
+    duracionMeses: {
+      type: Number,
+    },
+    endDate: {
+      type: Date,
+    },
+    llamadasSeguimientoContratadas: {
+      type: Number,
+    },
+    entrenamientosEnVivoContratados: {
+      type: Number,
+    },
+    duracionEntrenamientoMinutos: {
+      type: Number,
+    },
   },
   { _id: false },
 );
@@ -213,6 +234,13 @@ const userSchema = new mongoose.Schema(
     }],
     mentorship: mentorshipSchema,
     pendingMentorshipDlocal: pendingMentorshipDlocalSchema,
+    /** Consentimiento de fotos de la evaluación física, por producto. */
+    assessmentPhotoConsents: [{
+      productId: { type: mongoose.Types.ObjectId, ref: 'Product', required: true },
+      privacyAcceptedAt: { type: Date, default: null },
+      researchAcceptedAt: { type: Date, default: null },
+      declinedAt: { type: Date, default: null },
+    }],
   },
   { timestamps: true }
 );
