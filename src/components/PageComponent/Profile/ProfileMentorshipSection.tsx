@@ -34,8 +34,11 @@ function formatAmount(mentorship: UserMentorship) {
 
 export default function ProfileMentorshipSection({
   itemVariants,
+  embedded = false,
 }: {
   itemVariants: Variants;
+  /** Dentro de "Mis programas": sin tarjeta exterior ni título grande. */
+  embedded?: boolean;
 }) {
   const auth = useAuth();
   const mentorship = auth.user?.mentorship as UserMentorship | undefined;
@@ -48,7 +51,8 @@ export default function ProfileMentorshipSection({
   const active = hasActiveMentorship(auth.user);
   const showCancel = canCancelMentorshipStripe(mentorship);
   const showRenew = canRenewMentorship(mentorship);
-  const renewHref = mentorshipRenewPath(mentorship?.interval);
+  const renewHref = mentorshipRenewPath(mentorship?.interval, mentorship?.modalidad);
+  const isLive = mentorship?.modalidad === 'personalizada_en_vivo';
 
   const handleCancel = async () => {
     const confirmed = window.confirm(
@@ -75,27 +79,8 @@ export default function ProfileMentorshipSection({
     }
   };
 
-  return (
-    <motion.div
-      id="mentoria"
-      variants={itemVariants}
-      className="bg-palette-cream border border-palette-stone/25 rounded-2xl md:rounded-3xl p-6 md:p-8 shadow-[0_4px_24px_rgba(20,20,17,0.06)] transition-shadow duration-300 hover:border-palette-stone/40"
-    >
-      <div className="mb-6 flex items-center gap-3">
-        <div className="p-2.5 bg-palette-sage/15 border border-palette-stone/30 rounded-xl">
-          <SparklesIcon className="h-6 w-6 text-palette-sage" />
-        </div>
-        <div>
-          <h2 className="font-montserrat text-xl font-semibold tracking-tight text-palette-ink md:text-2xl">
-            Mentoría 1:1
-          </h2>
-          <p className="text-sm font-light text-palette-stone">
-            {active ? 'Acompañamiento activo' : 'Historial de mentoría'}
-          </p>
-        </div>
-      </div>
-
-      <div className="space-y-4">
+  const body = (
+      <div className={`space-y-4 ${embedded ? 'p-4 md:p-5' : ''}`}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Plan</p>
@@ -122,12 +107,43 @@ export default function ProfileMentorshipSection({
               {mentorship?.moneda ? ` · ${mentorshipProviderLabel(mentorship.provider)}` : ''}
             </p>
           </div>
+          {isLive ? (
+            <div className="sm:col-span-2">
+              <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Tipo</p>
+              <p className="mt-1 text-base font-light text-palette-ink">
+                Personalizada en vivo
+                {mentorship?.duracionMeses
+                  ? ` · ${mentorship.duracionMeses} ${mentorship.duracionMeses === 1 ? 'mes' : 'meses'}`
+                  : ''}
+              </p>
+              <p className="mt-2 text-sm font-light leading-relaxed text-palette-stone">
+                {mentorship?.entrenamientosEnVivoContratados
+                  ? `${mentorship.entrenamientosEnVivoContratados} entrenamientos personalizados en vivo${
+                      mentorship.duracionEntrenamientoMinutos
+                        ? ` de ${mentorship.duracionEntrenamientoMinutos} minutos`
+                        : ''
+                    }.`
+                  : 'Entrenamientos personalizados en vivo.'}{' '}
+                {mentorship?.llamadasSeguimientoContratadas
+                  ? `${mentorship.llamadasSeguimientoContratadas} llamadas de seguimiento.`
+                  : 'No incluye llamadas de seguimiento: los encuentros son los entrenamientos en vivo.'}
+              </p>
+            </div>
+          ) : null}
           <div>
             <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Inicio</p>
             <p className="mt-1 text-base font-light text-palette-ink">
               {formatDate(mentorship?.startDate)}
             </p>
           </div>
+          {mentorship?.endDate ? (
+            <div>
+              <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Fin del período</p>
+              <p className="mt-1 text-base font-light text-palette-ink">
+                {formatDate(mentorship.endDate)}
+              </p>
+            </div>
+          ) : null}
           <div>
             <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">
               Último cobro
@@ -157,7 +173,7 @@ export default function ProfileMentorshipSection({
               href={renewHref}
               className="inline-flex items-center justify-center rounded-full border-2 border-palette-sage bg-palette-sage px-6 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-palette-ink transition-colors hover:border-palette-steel hover:bg-palette-steel"
             >
-              {active ? 'Renovar plan' : 'Volver a contratar mentoría'}
+              {active ? 'Renovar plan' : isLive ? 'Volver a aplicar' : 'Volver a contratar mentoría'}
             </Link>
           ) : null}
 
@@ -180,6 +196,39 @@ export default function ProfileMentorshipSection({
           </Link>
         </div>
       </div>
+  );
+
+  if (embedded) {
+    return (
+      <div id="mentoria">
+        <p className="px-4 pt-1 text-sm font-light text-palette-stone md:px-5">
+          {active ? 'Acompañamiento activo' : 'Historial de mentoría'}
+        </p>
+        {body}
+      </div>
+    );
+  }
+
+  return (
+    <motion.div
+      id="mentoria"
+      variants={itemVariants}
+      className="rounded-2xl border border-palette-stone/25 bg-palette-cream p-6 shadow-[0_4px_24px_rgba(20,20,17,0.06)] transition-shadow duration-300 hover:border-palette-stone/40 md:rounded-3xl md:p-8"
+    >
+      <div className="mb-6 flex items-center gap-3">
+        <div className="rounded-xl border border-palette-stone/30 bg-palette-sage/15 p-2.5">
+          <SparklesIcon className="h-6 w-6 text-palette-sage" />
+        </div>
+        <div>
+          <h2 className="font-montserrat text-xl font-semibold tracking-tight text-palette-ink md:text-2xl">
+            Mentoría 1:1
+          </h2>
+          <p className="text-sm font-light text-palette-stone">
+            {active ? 'Acompañamiento activo' : 'Historial de mentoría'}
+          </p>
+        </div>
+      </div>
+      {body}
     </motion.div>
   );
 }

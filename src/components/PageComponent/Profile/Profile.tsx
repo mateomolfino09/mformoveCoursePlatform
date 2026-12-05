@@ -5,7 +5,6 @@ import React, { useEffect, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
 import Cookies from 'js-cookie';
 import FooterProfile from './FooterProfile';
-import UserCoursesSection from './UserCoursesSection';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import { motion } from 'framer-motion';
 import {
@@ -14,17 +13,20 @@ import {
 } from '@heroicons/react/24/outline';
 import ProfileSkeleton from '../../ProfileSkeleton';
 import ProfileCommunitySection from './ProfileCommunitySection';
-import ProfileMentorshipSection from './ProfileMentorshipSection';
+import AccountPendingSection, { type PendingItem } from './AccountPendingSection';
+import AccountProgramsSection, { type ProgramCard } from './AccountProgramsSection';
 import { useLogout } from '../../../hooks/useLogout';
 import { routes } from '../../../constants/routes';
+import { hasMentorshipRecord } from '../../../lib/mentorshipUser';
 
 function Profile() {
   const router = useRouter();
   const auth = useAuth()
   const { performLogout } = useLogout(routes.navegation.index);
   const [initialLoading, setInitialLoading] = useState(true)
-  const [hasCourses, setHasCourses] = useState(false)
-  const [firstCourseSlug, setFirstCourseSlug] = useState<string | null>(null)
+  const [pending, setPending] = useState<PendingItem[]>([])
+  const [programs, setPrograms] = useState<ProgramCard[]>([])
+  const [dashboardReady, setDashboardReady] = useState(false)
 
   useEffect(() => {
     const cookies: any = Cookies.get('userToken')
@@ -36,26 +38,41 @@ function Profile() {
     if(!auth.user) {
       auth.fetchUser()
     }
+  }, [auth.user, router]);
 
-    const fetchCourses = async () => {
+  useEffect(() => {
+    let cancelled = false;
+    const loadDashboard = async () => {
       try {
-        const response = await fetch('/api/user/cursos', {
+        const response = await fetch('/api/user/cuenta/programas', {
           credentials: 'include',
           cache: 'no-store',
         });
-        if (!response.ok) return;
+        if (!response.ok) {
+          if (!cancelled) {
+            setPending([]);
+            setPrograms([]);
+          }
+          return;
+        }
         const data = await response.json();
-        const cursos = Array.isArray(data.cursos) ? data.cursos : [];
-        setHasCourses(cursos.length > 0);
-        const firstSlug = cursos.find((c: { slug?: string }) => c?.slug?.trim())?.slug?.trim();
-        setFirstCourseSlug(firstSlug || null);
+        if (cancelled) return;
+        setPending(Array.isArray(data.pending) ? data.pending : []);
+        setPrograms(Array.isArray(data.programs) ? data.programs : []);
       } catch {
-        setHasCourses(false);
-        setFirstCourseSlug(null);
+        if (!cancelled) {
+          setPending([]);
+          setPrograms([]);
+        }
+      } finally {
+        if (!cancelled) setDashboardReady(true);
       }
     };
-    fetchCourses();
-  }, [auth.user, router]);
+    loadDashboard();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -89,7 +106,11 @@ function Profile() {
     }
   };
 
-  if (initialLoading) {
+  const firstCourseSlug = programs.find((program) => program.slug?.trim())?.slug?.trim() || null;
+  const hasCourses = programs.length > 0;
+  const showMentorship = hasMentorshipRecord(auth.user);
+
+  if (initialLoading || !dashboardReady) {
     return <ProfileSkeleton />;
   }
 
@@ -109,7 +130,7 @@ function Profile() {
               Mi Cuenta
             </h1>
             <p className='font-raleway italic text-palette-stone text-base md:text-lg max-w-2xl mx-auto md:mx-0 leading-relaxed'>
-              Gestioná tu información y tus cursos
+              Tu recorrido, lo pendiente y tus datos
             </p>
           </motion.div>
 
@@ -119,6 +140,25 @@ function Profile() {
             animate="visible"
             className='space-y-6'
           >
+            <AccountPendingSection items={pending} itemVariants={itemVariants} />
+
+            <AccountProgramsSection
+              programs={programs}
+              hasMentorship={showMentorship}
+              itemVariants={itemVariants}
+            />
+
+            {!hasCourses && !showMentorship ? (
+              <motion.p variants={itemVariants} className='text-sm text-palette-stone'>
+                <Link
+                  href='/cuerpo-autonomo'
+                  className='underline underline-offset-4 transition-colors hover:text-palette-ink'
+                >
+                  Conocer Cuerpo Autónomo
+                </Link>
+              </motion.p>
+            ) : null}
+
             <motion.div
               variants={itemVariants}
               className='bg-palette-cream border border-palette-stone/25 rounded-2xl md:rounded-3xl p-6 md:p-8 shadow-[0_4px_24px_rgba(20,20,17,0.06)] transition-shadow duration-300 hover:border-palette-stone/40'
@@ -173,7 +213,7 @@ function Profile() {
                   </p>
                   <p className='text-base text-palette-stone font-light'>
                     {auth.user?.createdAt &&
-                      new Date(auth.user?.createdAt).toLocaleDateString('es-ES', {
+                      new Date(auth.user?.createdAt).toLocaleDateString('es-AR', {
                         year: 'numeric',
                         month: 'long',
                         day: 'numeric'
@@ -183,10 +223,6 @@ function Profile() {
                 </div>
               </div>
             </motion.div>
-
-            <ProfileMentorshipSection itemVariants={itemVariants} />
-
-            <UserCoursesSection />
 
             {(hasCourses || auth?.user?.isVip) ? (
               <ProfileCommunitySection itemVariants={itemVariants} preferredSlug={firstCourseSlug} />
