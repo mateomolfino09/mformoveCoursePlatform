@@ -410,17 +410,15 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
         headerBgClass = 'bg-transparent';
     }
 
-	// Nav del programa: transparente al inicio; al scrollear toma el color del sidebar (no crema/blanco genérico).
+	// Nav del programa: transparente al inicio; al scrollear toma el color del sidebar (no crema genérico).
 	const appNavMenusOpen = showNav || snap.weeklyPathNavOpen;
 	if (snap.cursoAppNavActive && !appNavMenusOpen) {
 		const appNavDark = snap.cursoAppNavTheme === 'dark';
-		if (scrolled) {
-			headerBgClass = appNavDark ? 'bg-palette-ink' : 'bg-white';
-			isLightText = appNavDark;
-		} else {
-			headerBgClass = 'bg-transparent';
-			isLightText = appNavDark;
-		}
+		headerBgClass = scrolled
+			? (appNavDark ? 'bg-palette-ink' : 'bg-white')
+			: 'bg-transparent';
+		// Dark rail / hero: texto claro. Light rail: texto oscuro.
+		isLightText = appNavDark;
 	}
 
 	const textColorMain = isIndexStage1 ? 'text-black' : (isLightText ? 'text-white' : (isAuth || isIndex ? 'text-gray-200' : 'text-gray-800'));
@@ -452,11 +450,7 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 							? forceLight
 							: ((isAuth || isIndex) ? true : isLightText)))))))))))) || forceLightByNav;
 	if (snap.cursoAppNavActive && !appNavMenusOpen) {
-		// Texto claro sobre hero oscuro (o rail dark); en rail light con scroll, texto oscuro.
-		headerTitleLight = snap.cursoAppNavTheme === 'dark' || !scrolled;
-		if (snap.cursoAppNavTheme === 'light' && scrolled) {
-			headerTitleLight = false;
-		}
+		headerTitleLight = snap.cursoAppNavTheme === 'dark';
 	}
 
 	// En página de práctica (video) los botones del header con fondo opaco para que se vean
