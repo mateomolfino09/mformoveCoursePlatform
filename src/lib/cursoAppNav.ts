@@ -49,14 +49,8 @@ export function isCursoAppSurface(pathname: string, slug?: string | null): boole
 
 export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
   const parsed = parseCursoPublicPath(pathname);
-  if (
-    parsed?.subpath === 'landing' ||
-    parsed?.subpath === 'empezar' ||
-    parsed?.subpath === 'contenido' ||
-    parsed?.subpath === 'clase'
-  ) {
-    return 'dark';
-  }
+  // Landing cream/blanca; hub de contenido y clase (oscuro) usan rail dark.
+  if (parsed?.subpath === 'contenido' || parsed?.subpath === 'clase') return 'dark';
   return 'light';
 }
 

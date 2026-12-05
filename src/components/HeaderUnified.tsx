@@ -477,7 +477,11 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 	const cursoTitleClass = `font-montserrat font-medium tracking-tight truncate max-w-[42vw] sm:max-w-[280px] md:max-w-[360px] ${logoLight ? 'text-white' : 'text-palette-ink'}`;
 
 	const brandBlock = (logoSizeClass: string, hideLogoOnMobileSidebar?: boolean) => (
-		<div className="flex items-center gap-2 md:gap-3 min-w-0">
+		<div
+			className={`flex items-center gap-2 md:gap-3 min-w-0 ${
+				snap.cursoAppNavActive ? 'md:hidden' : ''
+			}`}
+		>
 			<Link
 				href={logoHref}
 				className={`${logoTitleClass} ${logoSizeClass} ${hideLogoOnMobileSidebar && sidebarOpen && isMobile ? 'opacity-0' : 'opacity-100'}`}
@@ -485,7 +489,7 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 			>
 				MMOVE
 			</Link>
-			{cursoTitleInHeader ? (
+			{cursoTitleInHeader && !snap.cursoAppNavActive ? (
 				<>
 					<span className={`hidden sm:inline shrink-0 ${logoLight ? 'text-white/50' : 'text-palette-stone/50'}`} aria-hidden>
 						|

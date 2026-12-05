@@ -185,7 +185,7 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
     >
       <MainSideBar where={'membership'}>
         {hasAccess ? (
-          <CursoAppShell slug={slug} theme="dark">
+          <CursoAppShell slug={slug} theme="light">
             {landingBody}
           </CursoAppShell>
         ) : (

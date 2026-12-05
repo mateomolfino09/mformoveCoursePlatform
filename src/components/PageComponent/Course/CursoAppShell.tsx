@@ -10,6 +10,7 @@ import {
   HomeIcon,
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../../hooks/useAuth';
+import { routes } from '../../../constants/routes';
 import state from '../../../valtio';
 import {
   activeCursoAppNavId,
@@ -36,7 +37,7 @@ type Props = {
   /** Durante la evaluación activa, ocultar el dock móvil para no tapar CTAs. */
   hideMobileDock?: boolean;
   programName?: string;
-  /** Forzar tema; por defecto se infiere de la ruta (home/contenido = dark). */
+  /** Forzar tema; por defecto se infiere de la ruta. */
   theme?: CursoAppNavTheme;
 };
 
@@ -76,10 +77,8 @@ export default function CursoAppShell({
 
   const asideClass = dark
     ? 'border-white/10 bg-palette-ink'
-    : 'border-black/10 bg-palette-cream';
-  const brandClass = dark
-    ? 'text-white'
-    : 'text-black';
+    : 'border-black/10 bg-white';
+  const brandClass = dark ? 'text-white' : 'text-black';
   const linkIdle = dark
     ? 'font-medium text-white/65 hover:bg-white/[0.06] hover:text-white'
     : 'font-medium text-black/70 hover:bg-black/[0.04] hover:text-black';
@@ -92,7 +91,7 @@ export default function CursoAppShell({
     : 'border-black/20 bg-white text-black';
   const dockShell = dark
     ? 'border-white/15 bg-palette-ink/95 shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
-    : 'border-black/10 bg-palette-cream/95 shadow-[0_8px_32px_rgba(0,0,0,0.12)]';
+    : 'border-black/10 bg-white/95 shadow-[0_8px_32px_rgba(0,0,0,0.12)]';
   const dockActive = dark ? 'bg-white/[0.1]' : 'bg-black/[0.06]';
   const dockLabelIdle = dark ? 'font-medium text-white/65' : 'font-medium text-black/65';
   const dockLabelActive = dark ? 'font-semibold text-white' : 'font-semibold text-black';
@@ -100,47 +99,62 @@ export default function CursoAppShell({
   return (
     <div className="relative min-h-screen">
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden w-[13.5rem] flex-col border-r px-3 pb-4 pt-16 md:flex ${asideClass}`}
+        className={`fixed inset-y-0 left-0 z-30 hidden w-[13.5rem] flex-col border-r md:flex ${asideClass}`}
         aria-label={`Navegación de ${title}`}
       >
-        <p className={`mb-5 px-3 font-montserrat text-[11px] font-semibold uppercase tracking-[0.16em] ${dark ? 'text-white/45' : 'text-black/45'}`}>
-          {title}
-        </p>
-
-        <nav className="flex flex-1 flex-col gap-1">
-          {items.map((item) => {
-            const Icon = ICONS[item.id];
-            const active = activeId === item.id;
-            return (
-              <Link
-                key={item.id}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-montserrat text-[14px] transition ${
-                  active ? linkActive : linkIdle
-                }`}
-              >
-                <Icon className={`h-5 w-5 shrink-0 ${iconClass}`} aria-hidden />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-
-        <Link
-          href="/cuenta"
-          className={`mt-4 flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${
-            dark ? 'hover:bg-white/[0.06]' : 'hover:bg-black/[0.04]'
-          }`}
-        >
-          <span
-            className={`flex h-8 w-8 items-center justify-center rounded-full border text-[12px] font-semibold ${avatarClass}`}
+        <div className="flex h-16 shrink-0 items-center px-5">
+          <Link
+            href={routes.navegation.index}
+            className={`font-montserrat text-sm font-semibold uppercase tracking-[0.15em] transition hover:opacity-80 ${brandClass}`}
           >
-            {initial}
-          </span>
-          <span className={`truncate font-montserrat text-[13px] font-medium ${brandClass}`}>
-            {auth.user?.name?.split(' ')[0] || 'Cuenta'}
-          </span>
-        </Link>
+            MMOVE
+          </Link>
+        </div>
+
+        <div className="flex flex-1 flex-col px-3 pb-4">
+          <p
+            className={`mb-4 px-3 font-montserrat text-[11px] font-semibold uppercase tracking-[0.16em] ${
+              dark ? 'text-white/45' : 'text-black/45'
+            }`}
+          >
+            {title}
+          </p>
+
+          <nav className="flex flex-1 flex-col gap-1">
+            {items.map((item) => {
+              const Icon = ICONS[item.id];
+              const active = activeId === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  href={item.href}
+                  className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-montserrat text-[14px] transition ${
+                    active ? linkActive : linkIdle
+                  }`}
+                >
+                  <Icon className={`h-5 w-5 shrink-0 ${iconClass}`} aria-hidden />
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <Link
+            href="/cuenta"
+            className={`mt-4 flex items-center gap-3 rounded-xl px-3 py-2.5 transition ${
+              dark ? 'hover:bg-white/[0.06]' : 'hover:bg-black/[0.04]'
+            }`}
+          >
+            <span
+              className={`flex h-8 w-8 items-center justify-center rounded-full border text-[12px] font-semibold ${avatarClass}`}
+            >
+              {initial}
+            </span>
+            <span className={`truncate font-montserrat text-[13px] font-medium ${brandClass}`}>
+              {auth.user?.name?.split(' ')[0] || 'Cuenta'}
+            </span>
+          </Link>
+        </div>
       </aside>
 
       <div className={CURSO_APP_NAV_WIDTH_CLASS}>
