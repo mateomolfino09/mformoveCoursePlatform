@@ -5,6 +5,10 @@ import { coursePaymentDebug, coursePaymentWarn } from '../../../../lib/coursePay
 import { grantAnnualMentorshipProductGifts } from '../../../../lib/grantAnnualMentorshipProductGifts';
 import { EmailService } from '../../../../services/email/emailService';
 import { resolveMentorshipBookingUrl } from '../../../../constants/mentorshipBooking';
+import {
+  contractSnapshotFromPlan,
+  isPersonalizadaEnVivoPlan,
+} from '../../../../lib/mentorshipLiveOffer';
 
 export type FulfillMentorshipPurchaseInput = {
   planId: string;
@@ -32,8 +36,10 @@ const hasMentorshipForTransaction = (user: any, transactionId: string) => {
 async function maybeGrantAnnualGifts(
   user: any,
   interval: string,
-  transactionId: string
+  transactionId: string,
+  plan?: { modalidad?: string | null } | null,
 ) {
+  if (isPersonalizadaEnVivoPlan(plan)) return;
   if (interval !== 'anual') return;
   try {
     await grantAnnualMentorshipProductGifts(user, transactionId);
@@ -95,7 +101,7 @@ export async function fulfillMentorshipPurchase({
       planId,
       transactionId,
     });
-    await maybeGrantAnnualGifts(duplicateUser, interval, transactionId);
+    await maybeGrantAnnualGifts(duplicateUser, interval, transactionId, plan);
     return {
       alreadyProcessed: true,
       userId: duplicateUser._id.toString(),
@@ -175,7 +181,7 @@ export async function fulfillMentorshipPurchase({
   }
 
   if (hasMentorshipForTransaction(user, transactionId)) {
-    await maybeGrantAnnualGifts(user, interval, transactionId);
+    await maybeGrantAnnualGifts(user, interval, transactionId, plan);
     return {
       alreadyProcessed: true,
       userId: user._id.toString(),
@@ -183,6 +189,9 @@ export async function fulfillMentorshipPurchase({
       user,
     };
   }
+
+  const startDate = user.mentorship?.startDate || new Date();
+  const contract = contractSnapshotFromPlan(plan, interval, startDate);
 
   user.mentorship = {
     active: true,
@@ -192,11 +201,23 @@ export async function fulfillMentorshipPurchase({
     interval,
     provider,
     subscriptionId: transactionId,
-    startDate: user.mentorship?.startDate || new Date(),
+    startDate,
     lastPaymentDate: new Date(),
     status: 'active',
     amount: amount ?? priceEntry.price,
     moneda: moneda || priceEntry.currency || 'USD',
+    modalidad: contract.modalidad,
+    ...(contract.duracionMeses ? { duracionMeses: contract.duracionMeses } : {}),
+    ...(contract.endDate ? { endDate: contract.endDate } : {}),
+    ...(contract.llamadasSeguimientoContratadas != null && isPersonalizadaEnVivoPlan(plan)
+      ? { llamadasSeguimientoContratadas: contract.llamadasSeguimientoContratadas }
+      : {}),
+    ...(contract.entrenamientosEnVivoContratados != null && isPersonalizadaEnVivoPlan(plan)
+      ? { entrenamientosEnVivoContratados: contract.entrenamientosEnVivoContratados }
+      : {}),
+    ...(contract.duracionEntrenamientoMinutos
+      ? { duracionEntrenamientoMinutos: contract.duracionEntrenamientoMinutos }
+      : {}),
   };
 
   if (user.pendingMentorshipDlocal?.orderId === orderId) {
@@ -205,7 +226,7 @@ export async function fulfillMentorshipPurchase({
 
   await user.save();
 
-  await maybeGrantAnnualGifts(user, interval, transactionId);
+  await maybeGrantAnnualGifts(user, interval, transactionId, plan);
 
   try {
     if (user.email) {

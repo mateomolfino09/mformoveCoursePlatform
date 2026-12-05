@@ -6,6 +6,10 @@ import {
   mentorshipPricesHaveStaleLinks,
   resolveMentorshipPaymentOrigin,
 } from '../../../../../lib/resolveMentorshipPaymentOrigin';
+import {
+  isPersonalizadaEnVivoPlan,
+  LIVE_MENTORSHIP_CHECKOUT_ERROR,
+} from '../../../../../lib/mentorshipLiveOffer';
 
 export async function POST(request: NextRequest) {
   try {
@@ -20,6 +24,10 @@ export async function POST(request: NextRequest) {
     const plan = await MentorshipPlan.findById(planId);
     if (!plan) {
       return NextResponse.json({ error: 'Plan de mentoría no encontrado' }, { status: 404 });
+    }
+
+    if (isPersonalizadaEnVivoPlan(plan)) {
+      return NextResponse.json({ error: LIVE_MENTORSHIP_CHECKOUT_ERROR }, { status: 400 });
     }
 
     const origin = resolveMentorshipPaymentOrigin(request);

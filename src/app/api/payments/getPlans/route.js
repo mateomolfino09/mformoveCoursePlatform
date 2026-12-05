@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../config/connectDB';
 import Plan from '../../../../models/planModel';
 import MentorshipPlan from '../../../../models/mentorshipPlanModel';
+import { habitualMentorshipQuery } from '../../../../lib/mentorshipLiveOffer';
 import Promocion from '../../../../models/promocionModel';
 import { revalidateTag } from 'next/cache';
 
@@ -27,7 +28,10 @@ export async function GET(request) {
         plans = await MentorshipPlan.find({}).sort({ createdAt: -1 });
       } else {
         // Si no hay ID y no es admin, obtener solo el plan activo más reciente (el último creado)
-        const activePlan = await MentorshipPlan.findOne({ active: true }).sort({ createdAt: -1 });
+        const activePlan = await MentorshipPlan.findOne({
+          active: true,
+          ...habitualMentorshipQuery(),
+        }).sort({ createdAt: -1 });
         plans = activePlan ? [activePlan] : [];
       }
     } else {

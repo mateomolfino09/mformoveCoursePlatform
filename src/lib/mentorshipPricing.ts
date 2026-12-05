@@ -25,6 +25,8 @@ export type MentorshipBudgetOption = {
   monthlyEquivalent: number | null;
   discountPercent: number;
   interval: MentorshipBillingInterval;
+  /** Ausente en las opciones de la mentoría habitual. */
+  modalidad?: 'habitual' | 'personalizada_en_vivo';
 };
 
 /** Intervalo corto disponible: trimestral (3 meses) si existe; si no, mensual (legacy). */

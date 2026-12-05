@@ -14,6 +14,7 @@ import { MentorshipProps } from '../../../types/mentorship'
 const MentorshipPlans = dynamic(() => import('./MentorshipPlans'), { ssr: false })
 const MentorshipProcess = dynamic(() => import('./MentorshipProcess'), { ssr: false })
 const MentorshipFAQ = dynamic(() => import('./MentorshipFAQ'), { ssr: false })
+const MentorshipLiveOffer = dynamic(() => import('./MentorshipLiveOffer'), { ssr: false })
 const MentorshipCTA = dynamic(() => import('./MentorshipCTA'), { ssr: false })
 const MentorshipTestimonials = dynamic(() => import('./MentorshipTestimonials'), { ssr: false })
 const MentorshipIsForYou = dynamic(() => import('./MentorshipIsForYou'), { ssr: false })
@@ -82,6 +83,7 @@ const Mentorship = ({ plans, origin, plansLoading = false, plansError = null }: 
             plansError={plansError}
           />
         </Suspense>
+        <MentorshipLiveOffer />
         <MentorshipFAQ />
         <MentorshipCTA />
         

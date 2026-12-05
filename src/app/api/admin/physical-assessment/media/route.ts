@@ -30,10 +30,18 @@ export async function GET(req: Request) {
     const admin = await requireAdmin();
     if (!admin) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
     const kind = new URL(req.url).searchParams.get('kind') || '';
-    const filter = kind === 'demo' || kind === 'preview' ? { kind } : {};
+    const filter = kind === 'demo' || kind === 'preview'
+      ? { $or: [{ kind }, { placeholder: true }] }
+      : {};
     const items = await PhysicalAssessmentMedia.find(filter).sort({ createdAt: -1 }).limit(80).lean();
     return NextResponse.json({
-      items: items.map((item) => ({ key: item.key, kind: item.kind, fileName: item.fileName || '', size: item.size || 0 })),
+      items: items.map((item) => ({
+        key: item.key,
+        kind: item.kind,
+        fileName: item.fileName || '',
+        size: item.size || 0,
+        placeholder: item.placeholder === true,
+      })),
     });
   } catch (error) {
     console.error('[assessment-media]', error);
@@ -75,7 +83,7 @@ export async function POST(req: Request) {
       const fileName = String(body?.fileName || '').trim().slice(0, 180);
       await PhysicalAssessmentMedia.updateOne(
         { key },
-        { $setOnInsert: { key, kind: check.kind, fileName, size: stored.size, contentType: 'video/mp4', createdBy: admin._id } },
+        { $setOnInsert: { key, kind: check.kind, fileName, size: stored.size, contentType: 'video/mp4', placeholder: false, createdBy: admin._id } },
         { upsert: true }
       );
       return NextResponse.json({ key, kind: check.kind, fileName, size: stored.size });

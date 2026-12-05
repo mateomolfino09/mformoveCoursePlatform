@@ -32,6 +32,7 @@ interface MentorshipPlan {
   description: string;
   features: string[];
   level: string;
+  modalidad?: 'habitual' | 'personalizada_en_vivo';
   stripePriceId: string;
   active: boolean;
   prices?: Array<{
@@ -39,6 +40,10 @@ interface MentorshipPlan {
     price: number;
     currency: string;
     stripePriceId: string;
+    duracionMeses?: number;
+    llamadasSeguimiento?: number;
+    entrenamientosEnVivo?: number;
+    duracionEntrenamientoMinutos?: number;
     opcionesPago?: MentorshipPlanPagoOption[];
   }>;
 }
@@ -272,6 +277,9 @@ export default function AdminMentorshipPlansPage() {
                           >
                             {plan.name}
                           </button>
+                          {plan.modalidad === 'personalizada_en_vivo' ? (
+                            <p className="mt-1 text-xs font-medium text-gray-600">Personalizada en vivo</p>
+                          ) : null}
                         </td>
                         <td className="whitespace-nowrap px-6 py-4 text-[#6B7280]">{plan._id}</td>
                         <td className="whitespace-nowrap px-6 py-4 text-[#1A1A1A]">
@@ -279,7 +287,15 @@ export default function AdminMentorshipPlansPage() {
                             <div className="space-y-1">
                               {plan.prices.map((price, index) => (
                                 <div key={index} className="text-sm">
-                                  ${price.price} {price.currency} ({price.interval})
+                                  ${price.price} {price.currency} ({price.interval}
+                                  {price.duracionMeses ? ` · ${price.duracionMeses} meses` : ''}
+                                  {price.entrenamientosEnVivo
+                                    ? ` · ${price.entrenamientosEnVivo} entrenamientos${price.duracionEntrenamientoMinutos ? ` de ${price.duracionEntrenamientoMinutos} min` : ''}`
+                                    : ''}
+                                  {price.llamadasSeguimiento
+                                    ? ` · ${price.llamadasSeguimiento} llamadas de seguimiento`
+                                    : ''}
+                                  )
                                 </div>
                               ))}
                             </div>
@@ -365,6 +381,13 @@ export default function AdminMentorshipPlansPage() {
                                     </p>
                                     <p className="text-sm text-gray-600 capitalize">
                                       {price.interval}
+                                      {price.duracionMeses ? ` · ${price.duracionMeses} meses` : ''}
+                                      {price.entrenamientosEnVivo
+                                        ? ` · ${price.entrenamientosEnVivo} entrenamientos en vivo`
+                                        : ''}
+                                      {price.llamadasSeguimiento
+                                        ? ` · ${price.llamadasSeguimiento} llamadas de seguimiento`
+                                        : ''}
                                     </p>
                                   </div>
                                 ))}

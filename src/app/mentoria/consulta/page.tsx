@@ -1,8 +1,9 @@
 "use client";
-import React, { useState, useEffect } from "react";
+import React, { useCallback, useState, useEffect } from "react";
 import { CldImage } from 'next-cloudinary';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import MainSideBar from '../../../components/MainSidebar/MainSideBar';
 import Footer from '../../../components/Footer';
 import MentorshipConsultaSkeleton from '../../../components/PageComponent/Mentorship/MentorshipConsultaSkeleton';
@@ -10,6 +11,12 @@ import imageLoader from '../../../../imageLoader';
 import { useAppDispatch } from '../../../hooks/useTypeSelector';
 import { toggleScroll } from '../../../redux/features/headerLibrarySlice';
 import { buildMentorshipBudgetOptions, type MentorshipBudgetOption } from '../../../lib/mentorshipPricing';
+import {
+  findLiveMentorshipBudgetOption,
+  isPersonalizadaEnVivoPlan,
+  MENTORSHIP_MODALIDAD_PERSONALIZADA_EN_VIVO,
+  withLiveMentorshipBudgetOptions,
+} from '../../../lib/mentorshipLiveOffer';
 import MentorshipConsultaBudgetOptions from '../../../components/PageComponent/Mentorship/MentorshipConsultaBudgetOptions';
 
 const CONSULTA_BG = 'my_uploads/plaza/DSC03350_vgjrrh';
@@ -415,6 +422,9 @@ const validators = {
 
 export default function MentorshipConsultaPage() {
   const dispatch = useAppDispatch();
+  const searchParams = useSearchParams();
+  const ofertaParam = searchParams.get('oferta');
+  const intervaloParam = searchParams.get('intervalo');
   const [form, setForm] = useState<FormState>(initialState);
   const [step, setStep] = useState(0);
   const [enviado, setEnviado] = useState(false);
@@ -435,34 +445,38 @@ export default function MentorshipConsultaPage() {
     };
   }, [dispatch]);
 
-  const loadMentorshipPlans = async () => {
+  const loadMentorshipPlans = useCallback(async () => {
+    let options: MentorshipBudgetOption[] = [];
     try {
       const response = await fetch('/api/payments/getPlans?type=mentorship');
       if (!response.ok) {
         console.error('Error en la respuesta:', response.status, response.statusText);
-        setBudgetOptions([]);
-        return;
+      } else {
+        const plans = (await response.json()) as MentorshipPlan[];
+        const activePlans = plans.filter((plan) => plan.active);
+        const plan = activePlans.find((item) => !isPersonalizadaEnVivoPlan(item));
+        options = plan ? buildMentorshipBudgetOptions(plan.prices) : [];
       }
-
-      const plans = (await response.json()) as MentorshipPlan[];
-      const activePlans = plans.filter((plan) => plan.active);
-      const plan = activePlans[0];
-
-      const options: MentorshipBudgetOption[] = plan ? buildMentorshipBudgetOptions(plan.prices) : [];
-
-      setBudgetOptions(options);
     } catch (error) {
       console.error('Error cargando planes de mentoría:', error);
-      setBudgetOptions([]);
     } finally {
+      const withLive = withLiveMentorshipBudgetOptions(options);
+      setBudgetOptions(withLive);
+      if (ofertaParam === MENTORSHIP_MODALIDAD_PERSONALIZADA_EN_VIVO) {
+        const selected =
+          findLiveMentorshipBudgetOption(intervaloParam) ??
+          findLiveMentorshipBudgetOption('mensual');
+        if (selected) {
+          setForm((prev) => (prev.presupuesto ? prev : { ...prev, presupuesto: selected.value }));
+        }
+      }
       setPlansLoaded(true);
     }
-  };
+  }, [intervaloParam, ofertaParam]);
 
-  // Cargar planes al montar el componente
   useEffect(() => {
     loadMentorshipPlans();
-  }, []);
+  }, [loadMentorshipPlans]);
 
   // Función para validar un campo específico
   const validateField = (name: string, value: any): string => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-type Item = { key: string; kind: string; fileName: string };
+type Item = { key: string; kind: string; fileName: string; placeholder?: boolean };
 
 const field = 'w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder:text-gray-500';
 
@@ -153,7 +153,7 @@ export default function AssessmentVideoField({
           {library.map((item) => (
             <li key={item.key}>
               <button type="button" className={`${field} text-left`} onClick={() => { onChange(item.key); setLibrary(null); }}>
-                {item.fileName || item.key}
+                {item.fileName || item.key}{item.placeholder ? ' · prueba' : ''}
               </button>
             </li>
           ))}

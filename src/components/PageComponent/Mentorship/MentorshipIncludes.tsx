@@ -91,10 +91,16 @@ const MentorshipIncludes = () => {
           viewport={{ once: true, margin: '-40px' }}
         >
           <p className="border-l-2 border-palette-sage pl-5 font-semibold leading-[1.2] tracking-tight text-palette-cream/65 text-[1.25rem] md:pl-6 md:text-[1.75rem]">
-            No se trata solo de desarrollar formas.
-            <span className="mt-2 block text-palette-cream">
-              Se trata de construir una práctica{' '}
-              <span className="text-palette-sage">propia, sostenible y con sentido</span>.
+            Las llamadas de este acompañamiento son de seguimiento.
+            <span className="mt-2 block text-palette-cream/80">
+              Si preferís entrenar junto al profesor, más abajo está la mentoría personalizada en vivo.
+            </span>
+            <span className="mt-4 block text-palette-cream">
+              No se trata solo de desarrollar formas.
+              <span className="mt-2 block">
+                Se trata de construir una práctica{' '}
+                <span className="text-palette-sage">propia, sostenible y con sentido</span>.
+              </span>
             </span>
           </p>
         </motion.div>

@@ -7,6 +7,7 @@ const mediaSchema = new mongoose.Schema(
     fileName: { type: String, default: '' },
     size: { type: Number, default: 0 },
     contentType: { type: String, default: 'video/mp4' },
+    placeholder: { type: Boolean, default: false },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
   },
   { timestamps: true }
