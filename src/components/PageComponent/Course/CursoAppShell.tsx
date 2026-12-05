@@ -99,13 +99,13 @@ export default function CursoAppShell({
   return (
     <div className="relative min-h-screen">
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden w-[13.5rem] flex-col border-r md:flex ${asideClass}`}
+        className={`fixed inset-y-0 left-0 z-[260] hidden w-[13.5rem] flex-col border-r md:flex ${asideClass}`}
         aria-label={`Navegación de ${title}`}
       >
         <div className="flex h-16 shrink-0 items-center px-5">
           <Link
             href={routes.navegation.index}
-            className={`font-montserrat text-sm font-semibold uppercase tracking-[0.15em] transition hover:opacity-80 ${brandClass}`}
+            className={`font-montserrat text-sm font-semibold uppercase tracking-[0.15em] transition hover:opacity-80 md:text-xl ${brandClass}`}
           >
             MMOVE
           </Link>

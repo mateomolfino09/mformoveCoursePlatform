@@ -502,15 +502,16 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 		</div>
 	);
 
-	const appNavHeaderPad = snap.cursoAppNavActive
-		? 'md:pl-[calc(13.5rem+2rem)] md:pr-8'
-		: 'md:px-8';
+	// Con nav del programa: el header no tapa el rail; MMOVE vive en el sidebar (desktop).
+	const appNavHeaderLayout = snap.cursoAppNavActive
+		? 'left-0 w-full md:left-[13.5rem] md:w-[calc(100%-13.5rem)] md:px-8'
+		: 'left-0 w-full md:px-8';
 
 	const headerContent = domLoaded ? (
 				<m.div
 					initial={{ y: 0, opacity: 1 }}
 					animate={{ y: 0, opacity: 1 }}
-					className={`fixed w-full h-16 min-h-14 px-4 py-3 ${isDarkCoursePlayer && sidebarOpen ? 'md:py-4' : 'md:py-12'} ${appNavHeaderPad} transition-all duration-500 ease-in-out ${(snap.weeklyPathNavOpen || snap.bitacoraNavOpen) ? 'z-[300]' : 'z-[250]'} ${headerBgClass}`}
+					className={`fixed h-16 min-h-14 px-4 py-3 ${isDarkCoursePlayer && sidebarOpen ? 'md:py-4' : 'md:py-12'} ${appNavHeaderLayout} transition-all duration-500 ease-in-out ${(snap.weeklyPathNavOpen || snap.bitacoraNavOpen) ? 'z-[300]' : 'z-[250]'} ${headerBgClass}`}
 				>
 					{isWeeklyPath ? (
 						// Distribución especial para camino: flex en 3 zonas; más espacio a la derecha del logo solo aquí
