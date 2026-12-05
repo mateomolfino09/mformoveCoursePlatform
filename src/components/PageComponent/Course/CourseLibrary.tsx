@@ -19,6 +19,7 @@ import { cloudinaryAttachmentUrl } from '../../../lib/cloudinaryFiles';
 import { cursoBibliotecaPath, cursoClasePath, cursoContenidoPath, cursoRecursoPath } from '../../../lib/cursoPaths';
 import { extractVimeoId, resolveCloudinaryOrHttpUrl } from '../../../lib/resolveMediaImageUrl';
 import type { CursoRecursoAdicional } from '../../../types/cursoLanding';
+import CursoAppShell from './CursoAppShell';
 
 type Modulo = {
   timelineIndex: number;
@@ -225,6 +226,7 @@ export default function CourseLibrary({ slug }: { slug: string }) {
   return (
     <div className="min-h-screen bg-palette-cream font-montserrat text-palette-ink">
       <MainSideBar where="library">
+        <CursoAppShell slug={slug} programName={data.nombre}>
         <section className="bg-palette-cream px-6 pb-10 pt-28 md:px-12 md:pt-32 lg:px-16">
           <div className="mx-auto grid max-w-7xl items-center gap-8 lg:grid-cols-[0.42fr_0.58fr] lg:gap-12">
             <motion.div
@@ -480,6 +482,7 @@ export default function CourseLibrary({ slug }: { slug: string }) {
           </div>
         </section>
         <Footer />
+        </CursoAppShell>
       </MainSideBar>
     </div>
   );

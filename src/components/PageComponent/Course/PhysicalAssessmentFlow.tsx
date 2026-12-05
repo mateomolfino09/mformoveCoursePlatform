@@ -18,6 +18,7 @@ import {
   hubEyebrowOnLight,
   hubSectionTitleOnLight,
 } from './courseHubTypography';
+import CursoAppShell from './CursoAppShell';
 
 type Option = { value: string; label: string };
 type AngleDef = { id: string; name: string; points: string[]; unit: string };
@@ -274,6 +275,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
 
   return (
     <MainSideBar where="membership" flowLayout>
+      <CursoAppShell slug={slug} hideMobileDock={active}>
       <div className="min-h-screen bg-palette-cream pb-32 pt-20 font-montserrat text-palette-ink">
         <div className="mx-auto w-full max-w-lg px-4">
           <div className="flex items-center gap-4 text-[13px]">
@@ -684,6 +686,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
         ) : null}
         <Footer />
       </div>
+      </CursoAppShell>
     </MainSideBar>
   );
 }

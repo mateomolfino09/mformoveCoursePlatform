@@ -55,8 +55,8 @@ export default function AccountProgramsSection({
       className="rounded-2xl border border-palette-stone/25 bg-palette-cream p-5 shadow-[0_4px_24px_rgba(20,20,17,0.06)] md:rounded-3xl md:p-7"
     >
       <div className="mb-5 flex items-center gap-3">
-        <div className="rounded-xl border border-palette-stone/30 bg-palette-sage/15 p-2.5">
-          <AcademicCapIcon className="h-6 w-6 text-palette-sage" />
+        <div className="rounded-xl border border-black/15 bg-white p-2.5">
+          <AcademicCapIcon className="h-6 w-6 text-black" />
         </div>
         <h2 className="font-montserrat text-xl font-semibold tracking-tight text-palette-ink md:text-2xl">
           Mis programas
@@ -166,7 +166,7 @@ export default function AccountProgramsSection({
           {hasMentorship ? (
             <div className="rounded-2xl border border-palette-stone/20 bg-white/80 p-1">
               <div className="flex items-center gap-2 px-4 pt-4">
-                <SparklesIcon className="h-5 w-5 text-palette-sage" />
+                <SparklesIcon className="h-5 w-5 text-black" />
                 <p className="font-montserrat text-[11px] uppercase tracking-[0.18em] text-palette-stone">
                   Mentoría
                 </p>

@@ -9,6 +9,7 @@ import { cursoContenidoPath } from '../../../lib/cursoPaths';
 import { saveRedirectUrl } from '../../../utils/redirectQueue';
 import AssessmentNotice from './AssessmentNotice';
 import AssessmentPhotoThumb from './AssessmentPhotoThumb';
+import CursoAppShell from './CursoAppShell';
 
 type Point = {
   label: string;
@@ -104,6 +105,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
 
   return (
     <MainSideBar where="membership" flowLayout>
+      <CursoAppShell slug={slug}>
       <div className="min-h-screen bg-palette-cream px-4 pb-16 pt-20 font-montserrat text-palette-ink">
         <div className="mx-auto w-full max-w-lg">
           <Link href={cursoContenidoPath(slug)} className="text-sm text-palette-stone underline">Volver al programa</Link>
@@ -203,6 +205,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
         <AssessmentNotice slug={slug} notice={data?.notice || null} />
         <Footer />
       </div>
+      </CursoAppShell>
     </MainSideBar>
   );
 }

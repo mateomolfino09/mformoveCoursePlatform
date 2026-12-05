@@ -26,8 +26,8 @@ export default function AccountPendingSection({
       className="rounded-2xl border border-palette-ink/15 bg-white p-5 shadow-[0_4px_24px_rgba(20,20,17,0.06)] md:rounded-3xl md:p-7"
     >
       <div className="mb-4 flex items-center gap-3">
-        <div className="rounded-xl border border-palette-stone/30 bg-palette-sage/15 p-2.5">
-          <BellAlertIcon className="h-5 w-5 text-palette-ink" />
+        <div className="rounded-xl border border-black/15 bg-white p-2.5">
+          <BellAlertIcon className="h-5 w-5 text-black" />
         </div>
         <h2 className="font-montserrat text-lg font-semibold tracking-tight text-palette-ink md:text-xl">
           Pendientes

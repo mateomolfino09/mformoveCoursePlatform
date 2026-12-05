@@ -8,6 +8,7 @@ import { CldImage } from 'next-cloudinary';
 import Head from 'next/head';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import Footer from '../../Footer';
+import CursoAppShell from './CursoAppShell';
 import { useAppDispatch } from '../../../redux/hooks';
 import { toggleScroll } from '../../../redux/features/headerLibrarySlice';
 import { cursoBibliotecaPath, cursoClasePath } from '../../../lib/cursoPaths';
@@ -263,6 +264,7 @@ export default function CourseContentHubView({ data }: Props) {
   return (
     <div className="relative isolate min-h-screen overflow-x-hidden bg-palette-ink font-montserrat">
       <MainSideBar where="membership" flowLayout>
+        <CursoAppShell slug={slug} programName={nombre}>
         <Head>
           <title>Contenido — {nombre}</title>
           <meta name="description" content={hub.aboutDescription || `Contenido del curso ${nombre}`} />
@@ -428,7 +430,10 @@ export default function CourseContentHubView({ data }: Props) {
           </section>
 
           {comunidad ? (
-            <section className="relative isolate overflow-hidden border-t border-white/10 bg-palette-ink py-12 text-palette-cream md:py-16">
+            <section
+              id="comunidad"
+              className="relative isolate scroll-mt-24 overflow-hidden border-t border-white/10 bg-palette-ink py-12 text-palette-cream md:py-16"
+            >
               <CourseDarkSectionBackground />
               <div className={`relative z-20 ${contentPadding}`}>
                 <div className={contentMax}>
@@ -442,6 +447,7 @@ export default function CourseContentHubView({ data }: Props) {
         <section className="w-full">
           <Footer />
         </section>
+        </CursoAppShell>
       </MainSideBar>
     </div>
   );
