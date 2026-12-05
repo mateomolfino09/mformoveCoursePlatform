@@ -1,6 +1,7 @@
 import {
   cursoBibliotecaPath,
   cursoContenidoPath,
+  cursoLandingPath,
   cursoProgresoPath,
   parseCursoPublicPath,
 } from './cursoPaths';
@@ -37,6 +38,8 @@ export function isCursoAppSurface(pathname: string, slug?: string | null): boole
   if (!parsed) return false;
   if (slug && parsed.slug !== slug) return false;
   return (
+    parsed.subpath === 'landing' ||
+    parsed.subpath === 'empezar' ||
     parsed.subpath === 'contenido' ||
     parsed.subpath === 'progreso' ||
     parsed.subpath === 'evaluacion' ||
@@ -46,15 +49,22 @@ export function isCursoAppSurface(pathname: string, slug?: string | null): boole
 
 export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
   const parsed = parseCursoPublicPath(pathname);
-  if (parsed?.subpath === 'contenido' || parsed?.subpath === 'clase') return 'dark';
+  if (
+    parsed?.subpath === 'landing' ||
+    parsed?.subpath === 'empezar' ||
+    parsed?.subpath === 'contenido' ||
+    parsed?.subpath === 'clase'
+  ) {
+    return 'dark';
+  }
   return 'light';
 }
 
 export function buildCursoAppNavItems(slug: string): CursoAppNavItem[] {
   const contenido = cursoContenidoPath(slug);
   return [
-    { id: 'inicio', label: 'Inicio', href: contenido },
-    { id: 'practica', label: 'Práctica', href: cursoBibliotecaPath(slug) },
+    { id: 'inicio', label: 'Inicio', href: cursoLandingPath(slug) },
+    { id: 'practica', label: 'Práctica', href: contenido },
     { id: 'progreso', label: 'Progreso', href: cursoProgresoPath(slug) },
     { id: 'comunidad', label: 'Comunidad', href: `${contenido}#comunidad` },
   ];
@@ -64,11 +74,12 @@ export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId 
   if (pathname === '/cuenta' || pathname.startsWith('/cuenta/')) return null;
   const parsed = parseCursoPublicPath(pathname);
   if (!parsed) return null;
+  if (parsed.subpath === 'landing' || parsed.subpath === 'empezar') return 'inicio';
   if (parsed.subpath === 'progreso' || parsed.subpath === 'evaluacion') return 'progreso';
   if (parsed.subpath === 'biblioteca' || parsed.subpath === 'clase') return 'practica';
   if (parsed.subpath === 'contenido') {
     if (hash === '#comunidad' || hash === 'comunidad') return 'comunidad';
-    return 'inicio';
+    return 'practica';
   }
   return null;
 }
