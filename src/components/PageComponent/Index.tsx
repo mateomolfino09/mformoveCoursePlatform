@@ -21,14 +21,11 @@ import NewsletterForm from './Index/NewsletterForm';
 import IndexMovementSection from './Index/IndexMovementSection';
 import { routes } from '../../constants/routes';
 import IndexSkeleton from '../IndexSkeleton';
-import CursoAppShell from './Course/CursoAppShell';
-import { resolvePreferredCursoSlug } from '../../lib/cursoAppNav';
 
 const Index = () => {
   const auth = useAuth()
   const router = useRouter()
   const [videoLoaded, setVideoLoaded] = useState(false)
-  const appSlug = resolvePreferredCursoSlug(auth.user)
 
   useEffect(() => {
     const cookies: any = Cookies.get('userToken')
@@ -54,28 +51,19 @@ const Index = () => {
     setVideoLoaded(true)
   };
 
-  const homeBody = (
-    <>
-      <main className='relative'>
-        <Banner onVideoLoaded={handleVideoLoaded} />
-        <IndexMovementSection />
-      </main>
-      <div className='absolute right-0 bottom-0 h-12 w-12' />
-      <Footer />
-    </>
-  );
-
   return (
     <AnimatePresence>
         <div className='min-h-screen bg-gradient-to-bl font-montserrat'>
         <MainSideBar where={"index"}>
-          {appSlug ? (
-            <CursoAppShell slug={appSlug} theme="dark">
-              {homeBody}
-            </CursoAppShell>
-          ) : (
-            homeBody
-          )}
+          <main className='relative'>
+            <Banner onVideoLoaded={handleVideoLoaded} />
+            <IndexMovementSection />
+          </main>
+          <div className='absolute right-0 bottom-0 h-12 w-12'>
+          </div>
+
+          <Footer />
+
         </MainSideBar>
         </div>
 

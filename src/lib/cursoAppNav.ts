@@ -31,12 +31,8 @@ export function resolvePreferredCursoSlug(user: any): string | null {
   return fallback;
 }
 
-/** Rutas cream del programa donde vive el ecosistema de navegación. */
+/** Rutas del programa donde vive el ecosistema de navegación. */
 export function isCursoAppSurface(pathname: string, slug?: string | null): boolean {
-  if (pathname === '/' || pathname === '') return Boolean(slug);
-  if (pathname === '/cuenta' || pathname.startsWith('/cuenta/')) {
-    return Boolean(slug);
-  }
   const parsed = parseCursoPublicPath(pathname);
   if (!parsed) return false;
   if (slug && parsed.slug !== slug) return false;
@@ -49,7 +45,6 @@ export function isCursoAppSurface(pathname: string, slug?: string | null): boole
 }
 
 export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
-  if (!pathname || pathname === '/') return 'dark';
   const parsed = parseCursoPublicPath(pathname);
   if (parsed?.subpath === 'contenido' || parsed?.subpath === 'clase') return 'dark';
   return 'light';
@@ -58,15 +53,14 @@ export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
 export function buildCursoAppNavItems(slug: string): CursoAppNavItem[] {
   const contenido = cursoContenidoPath(slug);
   return [
-    { id: 'inicio', label: 'Inicio', href: '/' },
-    { id: 'practica', label: 'Práctica', href: contenido },
+    { id: 'inicio', label: 'Inicio', href: contenido },
+    { id: 'practica', label: 'Práctica', href: cursoBibliotecaPath(slug) },
     { id: 'progreso', label: 'Progreso', href: cursoProgresoPath(slug) },
     { id: 'comunidad', label: 'Comunidad', href: `${contenido}#comunidad` },
   ];
 }
 
 export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId | null {
-  if (!pathname || pathname === '/') return 'inicio';
   if (pathname === '/cuenta' || pathname.startsWith('/cuenta/')) return null;
   const parsed = parseCursoPublicPath(pathname);
   if (!parsed) return null;
@@ -74,7 +68,7 @@ export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId 
   if (parsed.subpath === 'biblioteca' || parsed.subpath === 'clase') return 'practica';
   if (parsed.subpath === 'contenido') {
     if (hash === '#comunidad' || hash === 'comunidad') return 'comunidad';
-    return 'practica';
+    return 'inicio';
   }
   return null;
 }
