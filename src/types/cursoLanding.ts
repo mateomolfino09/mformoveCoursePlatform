@@ -378,6 +378,11 @@ export type CursoLandingConfig = {
     /** @deprecated usar invitacionGrupoWhatsapp */
     grupoWhatsapp?: string;
   };
+  /** Nota de Mateo en /cuenta. Si mensaje está vacío, no se muestra nada. */
+  cuentaNota: {
+    mensaje: string;
+    fotoPublicId: string;
+  };
   faq: {
     anclaId: string;
     titulo: string;
@@ -826,6 +831,10 @@ export const createDefaultCursoLandingConfig = (nombreProducto = 'Cuerpo autóno
       'https://wa.me/59898964142?text=Hola%20Mateo!%20Quiero%20recuperar%20mi%20autonom%C3%ADa%20f%C3%ADsica%20con%20tu%20m%C3%A9todo.%20Tengo%20una%20duda%20sobre%20el%20programa%20antes%20de%20inscribirme.%20Mi%20nombre%20es:',
     invitacionGrupoWhatsapp: '',
   },
+  cuentaNota: {
+    mensaje: '',
+    fotoPublicId: '',
+  },
   faq: {
     anclaId: 'membership-faq',
     titulo: 'Preguntas frecuentes',
@@ -1058,6 +1067,10 @@ export const normalizeCursoLandingConfig = (
       );
       return { ...merged, ...bannerIds };
     })(),
+    cuentaNota: {
+      mensaje: (partial.cuentaNota?.mensaje || '').trim(),
+      fotoPublicId: normalizeCloudinaryAssetId(partial.cuentaNota?.fotoPublicId || ''),
+    },
     faq: {
       ...defaults.faq,
       ...partial.faq,

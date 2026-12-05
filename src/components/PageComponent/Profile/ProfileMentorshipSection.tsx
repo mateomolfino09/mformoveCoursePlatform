@@ -79,44 +79,45 @@ export default function ProfileMentorshipSection({
     }
   };
 
+  const fieldLabel = 'font-montserrat text-[14px] text-palette-granite';
   const body = (
-      <div className={`space-y-4 ${embedded ? 'p-4 md:p-5' : ''}`}>
+      <div className={`space-y-4 ${embedded ? '' : ''}`}>
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Plan</p>
-            <p className="mt-1 text-base font-medium text-palette-ink">
+            <p className={fieldLabel}>Plan</p>
+            <p className="mt-1 text-[16px] font-medium text-palette-ink">
               {mentorship?.planName || 'Mentoría'}
             </p>
           </div>
           <div>
-            <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Estado</p>
-            <p className="mt-1 text-base font-medium text-palette-ink">
+            <p className={fieldLabel}>Estado</p>
+            <p className="mt-1 text-[16px] font-medium text-palette-ink">
               {mentorshipStatusLabel(mentorship?.status)}
             </p>
           </div>
           <div>
-            <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Modalidad</p>
-            <p className="mt-1 text-base font-light text-palette-ink">
+            <p className={fieldLabel}>Modalidad</p>
+            <p className="mt-1 text-[16px] font-normal text-palette-ink">
               {mentorshipIntervalDisplay(mentorship?.interval)}
             </p>
           </div>
           <div>
-            <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Pago</p>
-            <p className="mt-1 text-base font-light text-palette-ink">
+            <p className={fieldLabel}>Pago</p>
+            <p className="mt-1 text-[16px] font-normal text-palette-ink">
               {formatAmount(mentorship || {})}
               {mentorship?.moneda ? ` · ${mentorshipProviderLabel(mentorship.provider)}` : ''}
             </p>
           </div>
           {isLive ? (
             <div className="sm:col-span-2">
-              <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Tipo</p>
-              <p className="mt-1 text-base font-light text-palette-ink">
+              <p className={fieldLabel}>Tipo</p>
+              <p className="mt-1 text-[16px] font-normal text-palette-ink">
                 Personalizada en vivo
                 {mentorship?.duracionMeses
                   ? ` · ${mentorship.duracionMeses} ${mentorship.duracionMeses === 1 ? 'mes' : 'meses'}`
                   : ''}
               </p>
-              <p className="mt-2 text-sm font-light leading-relaxed text-palette-stone">
+              <p className="mt-2 text-[15px] font-normal leading-relaxed text-palette-granite">
                 {mentorship?.entrenamientosEnVivoContratados
                   ? `${mentorship.entrenamientosEnVivoContratados} entrenamientos personalizados en vivo${
                       mentorship.duracionEntrenamientoMinutos
@@ -131,24 +132,22 @@ export default function ProfileMentorshipSection({
             </div>
           ) : null}
           <div>
-            <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Inicio</p>
-            <p className="mt-1 text-base font-light text-palette-ink">
+            <p className={fieldLabel}>Inicio</p>
+            <p className="mt-1 text-[16px] font-normal text-palette-ink">
               {formatDate(mentorship?.startDate)}
             </p>
           </div>
           {mentorship?.endDate ? (
             <div>
-              <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">Fin del período</p>
-              <p className="mt-1 text-base font-light text-palette-ink">
+              <p className={fieldLabel}>Fin del período</p>
+              <p className="mt-1 text-[16px] font-normal text-palette-ink">
                 {formatDate(mentorship.endDate)}
               </p>
             </div>
           ) : null}
           <div>
-            <p className="font-montserrat text-xs uppercase tracking-[0.2em] text-palette-stone">
-              Último cobro
-            </p>
-            <p className="mt-1 text-base font-light text-palette-ink">
+            <p className={fieldLabel}>Último cobro</p>
+            <p className="mt-1 text-[16px] font-normal text-palette-ink">
               {formatDate(mentorship?.lastPaymentDate)}
             </p>
           </div>
@@ -201,7 +200,7 @@ export default function ProfileMentorshipSection({
   if (embedded) {
     return (
       <div id="mentoria">
-        <p className="px-4 pt-1 text-sm font-light text-palette-stone md:px-5">
+        <p className="pt-1 text-[15px] font-normal text-palette-granite">
           {active ? 'Acompañamiento activo' : 'Historial de mentoría'}
         </p>
         {body}

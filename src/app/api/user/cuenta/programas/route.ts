@@ -39,7 +39,8 @@ export async function GET() {
       .populate({
         path: 'cursosAdquiridos.productoId',
         model: Product,
-        select: 'nombre descripcion tipo cursoConfig.slug',
+        select:
+          'nombre descripcion tipo cursoConfig.slug cursoConfig.cuentaNota cursoConfig.fundador.imagenPublicId',
       })
       .lean();
     if (!user) return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 });

@@ -2,14 +2,16 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ArrowRightIcon } from '@heroicons/react/24/outline';
+import { ArrowRightIcon, CheckIcon } from '@heroicons/react/24/outline';
 import ProfileMentorshipSection from './ProfileMentorshipSection';
+import AssessmentPhotoThumb from '../Course/AssessmentPhotoThumb';
 import {
   hubBodyMutedOnLight,
   hubBodyOnLight,
   hubEyebrowOnLight,
   hubMetaOnLight,
-  hubMicroLabelOnLight,
+  hubPrimaryCtaOnLight,
+  hubSecondaryCtaOnLight,
   hubSectionTitleOnLight,
 } from '../Course/courseHubTypography';
 
@@ -40,10 +42,175 @@ export type ProgramCard = {
     cta: string | null;
   } | null;
   highlights?: string[];
+  photos?: { beforeKey: string | null; afterKey: string | null } | null;
+  mateoNote?: { mensaje: string; fotoUrl: string } | null;
   hrefContenido?: string | null;
   hrefProgreso?: string | null;
   assessmentEnabled?: boolean;
 };
+
+function ProgressBar({ progress }: { progress: number }) {
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-palette-ink/10">
+      <div
+        className="h-full rounded-full bg-palette-olive transition-all"
+        style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+      />
+    </div>
+  );
+}
+
+function HeroProgramCard({ program }: { program: ProgramCard }) {
+  const showWeek =
+    program.week && program.week.phase !== 'need_initial' && program.statusLabel;
+  const showHighlights = Boolean(program.highlights?.length);
+  const showPhotos = Boolean(program.photos?.beforeKey || program.photos?.afterKey);
+  const primaryHref = program.nextAssessment?.href;
+  const primaryCta = program.nextAssessment?.cta;
+  const primaryIsAction =
+    primaryHref &&
+    primaryCta &&
+    (program.nextAssessment?.status === 'pending' ||
+      program.nextAssessment?.status === 'continue' ||
+      program.nextAssessment?.status === 'available');
+
+  return (
+    <article className="bg-white px-6 py-8 md:px-10 md:py-10">
+      <h3 className="font-montserrat text-[18px] font-medium tracking-tight text-palette-ink md:text-[20px]">
+        {program.name}
+      </h3>
+
+      {showWeek ? (
+        <div className="mt-6 space-y-4">
+          <p className="font-montserrat text-[clamp(2rem,7vw,2.75rem)] font-medium leading-[1.05] tracking-tight text-palette-ink">
+            {program.statusLabel}
+          </p>
+          {program.week ? <ProgressBar progress={program.week.progress} /> : null}
+        </div>
+      ) : null}
+
+      {!showWeek && program.nextAssessment?.text ? (
+        <p className={`mt-5 ${hubBodyOnLight}`}>{program.nextAssessment.text}</p>
+      ) : null}
+
+      {program.mateoNote?.mensaje ? (
+        <div className="mt-7 flex items-start gap-3">
+          {program.mateoNote.fotoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={program.mateoNote.fotoUrl}
+              alt="Mateo"
+              className="mt-0.5 h-10 w-10 shrink-0 rounded-full object-cover"
+            />
+          ) : null}
+          <p className={`${hubBodyOnLight} text-[15px] md:text-[16px]`}>
+            {program.mateoNote.mensaje}
+          </p>
+        </div>
+      ) : null}
+
+      {showHighlights ? (
+        <div className="mt-8 space-y-4">
+          <ul className="space-y-3">
+            {program.highlights!.map((line) => (
+              <li key={line} className="flex items-start gap-3">
+                <CheckIcon className="mt-1 h-5 w-5 shrink-0 text-palette-olive" aria-hidden />
+                <span className="font-montserrat text-[17px] font-medium leading-snug text-palette-ink md:text-[18px]">
+                  {line}
+                </span>
+              </li>
+            ))}
+          </ul>
+          {showPhotos && program.slug ? (
+            <div className="grid grid-cols-2 gap-3 pt-2">
+              {program.photos?.beforeKey ? (
+                <div className="overflow-hidden rounded-md bg-palette-ink/5">
+                  <AssessmentPhotoThumb
+                    slug={program.slug}
+                    photoKey={program.photos.beforeKey}
+                    className="!max-h-40 object-cover"
+                  />
+                  <p className={`px-2 py-1.5 ${hubMetaOnLight}`}>Antes</p>
+                </div>
+              ) : null}
+              {program.photos?.afterKey ? (
+                <div className="overflow-hidden rounded-md bg-palette-ink/5">
+                  <AssessmentPhotoThumb
+                    slug={program.slug}
+                    photoKey={program.photos.afterKey}
+                    className="!max-h-40 object-cover"
+                  />
+                  <p className={`px-2 py-1.5 ${hubMetaOnLight}`}>Ahora</p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {showWeek && program.nextAssessment?.text && program.nextAssessment.status === 'scheduled' ? (
+        <p className={`mt-5 ${hubBodyMutedOnLight}`}>{program.nextAssessment.text}</p>
+      ) : null}
+
+      {showWeek &&
+      program.nextAssessment?.status === 'completed' &&
+      program.nextAssessment.text ? (
+        <p className={`mt-5 flex items-center gap-2 ${hubBodyMutedOnLight}`}>
+          <CheckIcon className="h-5 w-5 text-palette-olive" aria-hidden />
+          {program.nextAssessment.text}
+        </p>
+      ) : null}
+
+      <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+        {primaryIsAction ? (
+          <Link href={primaryHref!} className={`${hubPrimaryCtaOnLight} flex-1`}>
+            {primaryCta}
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+        ) : null}
+        {program.hrefContenido ? (
+          <Link
+            href={program.hrefContenido}
+            className={`${primaryIsAction ? hubSecondaryCtaOnLight : hubPrimaryCtaOnLight} flex-1`}
+          >
+            Entrar a {program.isCuerpoAutonomo ? 'Cuerpo Autónomo' : 'curso'}
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+        ) : null}
+        {program.hrefProgreso ? (
+          <Link href={program.hrefProgreso} className={`${hubSecondaryCtaOnLight} flex-1`}>
+            Ver mi progreso
+          </Link>
+        ) : null}
+      </div>
+    </article>
+  );
+}
+
+function CompactProgramCard({ program }: { program: ProgramCard }) {
+  return (
+    <article className="border-t border-palette-ink/10 py-5 first:border-t-0 first:pt-0">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="font-montserrat text-[16px] font-medium text-palette-ink">
+            {program.name}
+          </h3>
+          {program.fechaCompra ? (
+            <p className={`mt-1 ${hubMetaOnLight}`}>
+              Acceso desde el {formatAccountDate(program.fechaCompra)}
+            </p>
+          ) : null}
+        </div>
+        {program.hrefContenido ? (
+          <Link href={program.hrefContenido} className={`${hubSecondaryCtaOnLight} shrink-0`}>
+            Entrar
+            <ArrowRightIcon className="h-4 w-4" />
+          </Link>
+        ) : null}
+      </div>
+    </article>
+  );
+}
 
 export default function AccountProgramsSection({
   programs,
@@ -57,118 +224,37 @@ export default function AccountProgramsSection({
   const empty = !programs.length && !hasMentorship;
   if (empty) return null;
 
+  const hero = programs.find((p) => p.isCuerpoAutonomo && p.assessmentEnabled) || null;
+  const rest = programs.filter((p) => p.productId !== hero?.productId);
+
   return (
-    <motion.section variants={itemVariants} className="space-y-5">
+    <motion.section variants={itemVariants} className="space-y-6">
       <div>
         <p className={`${hubEyebrowOnLight} mb-2`}>Programas</p>
         <h2 className={hubSectionTitleOnLight}>Mis programas</h2>
       </div>
 
-      <div className="space-y-4">
-        {programs.map((program) => (
-          <article
-            key={program.productId}
-            className="rounded-lg border border-palette-stone/20 bg-white/60 p-5 md:p-6"
-          >
-            <p className={hubMicroLabelOnLight}>
-              {program.isCuerpoAutonomo ? 'Programa' : 'Curso'}
-            </p>
-            <h3 className="mt-1 font-montserrat text-[17px] font-medium tracking-tight text-palette-ink md:text-xl">
-              {program.name}
-            </h3>
+      <div className="space-y-6">
+        {hero ? <HeroProgramCard program={hero} /> : null}
 
-            {program.assessmentEnabled ? (
-              <div className="mt-4 space-y-3">
-                <p className={hubBodyOnLight}>{program.statusLabel}</p>
-                {program.week && program.week.phase !== 'need_initial' ? (
-                  <div>
-                    <div className="h-1 overflow-hidden rounded-full bg-palette-stone/15">
-                      <div
-                        className="h-full rounded-full bg-palette-ink/80 transition-all"
-                        style={{ width: `${program.week.progress}%` }}
-                      />
-                    </div>
-                    <p className={`mt-1.5 ${hubMetaOnLight}`}>
-                      {program.week.phase === 'completed_initial'
-                        ? '12 de 12 semanas'
-                        : `${program.week.week} de ${program.week.total} semanas`}
-                    </p>
-                  </div>
-                ) : null}
-
-                {program.nextAssessment ? (
-                  <div className="border-t border-palette-stone/15 pt-3">
-                    <p className={hubMicroLabelOnLight}>
-                      Próxima evaluación · {program.nextAssessment.label}
-                    </p>
-                    <p className={`mt-1 ${hubBodyOnLight}`}>{program.nextAssessment.text}</p>
-                    {program.nextAssessment.href && program.nextAssessment.cta ? (
-                      <Link
-                        href={program.nextAssessment.href}
-                        className="mt-2 inline-flex text-[13px] font-medium text-palette-ink underline underline-offset-4"
-                      >
-                        {program.nextAssessment.cta}
-                      </Link>
-                    ) : null}
-                  </div>
-                ) : null}
-
-                {program.highlights && program.highlights.length > 0 ? (
-                  <ul className="space-y-1 border-t border-palette-stone/15 pt-3">
-                    {program.highlights.map((line) => (
-                      <li key={line} className={hubBodyMutedOnLight}>
-                        {line}
-                      </li>
-                    ))}
-                  </ul>
-                ) : null}
-
-                <div className="flex flex-col gap-2 pt-1 sm:flex-row">
-                  {program.hrefContenido ? (
-                    <Link
-                      href={program.hrefContenido}
-                      className="inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-full border-2 border-palette-ink bg-palette-ink px-4 font-montserrat text-[12px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink"
-                    >
-                      Entrar a {program.isCuerpoAutonomo ? 'Cuerpo Autónomo' : 'curso'}
-                      <ArrowRightIcon className="h-4 w-4" />
-                    </Link>
-                  ) : null}
-                  {program.hrefProgreso ? (
-                    <Link
-                      href={program.hrefProgreso}
-                      className="inline-flex h-11 flex-1 items-center justify-center rounded-full border-2 border-palette-ink/25 px-4 font-montserrat text-[12px] font-semibold uppercase tracking-[0.12em] text-palette-ink transition hover:border-palette-ink"
-                    >
-                      Ver mi progreso
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <p className={hubBodyMutedOnLight}>
-                  {program.fechaCompra
-                    ? `Acceso desde el ${formatAccountDate(program.fechaCompra)}`
-                    : 'Acceso activo'}
-                </p>
-                {program.hrefContenido ? (
-                  <Link
-                    href={program.hrefContenido}
-                    className="inline-flex h-11 items-center justify-center gap-2 rounded-full border-2 border-palette-ink bg-palette-ink px-5 font-montserrat text-[12px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink"
-                  >
-                    Entrar
-                    <ArrowRightIcon className="h-4 w-4" />
-                  </Link>
-                ) : null}
-              </div>
+        {rest.length > 0 || hasMentorship ? (
+          <div className={hero ? 'space-y-1 pt-2' : 'space-y-1'}>
+            {rest.map((program) =>
+              program.assessmentEnabled ? (
+                <HeroProgramCard key={program.productId} program={program} />
+              ) : (
+                <CompactProgramCard key={program.productId} program={program} />
+              )
             )}
-          </article>
-        ))}
-
-        {hasMentorship ? (
-          <article className="rounded-lg border border-palette-stone/20 bg-white/60 p-5 md:p-6">
-            <p className={hubMicroLabelOnLight}>Mentoría</p>
-            <ProfileMentorshipSection itemVariants={{}} embedded />
-          </article>
+            {hasMentorship ? (
+              <div className="border-t border-palette-ink/10 py-5">
+                <h3 className="mb-3 font-montserrat text-[16px] font-medium text-palette-ink">
+                  Mentoría
+                </h3>
+                <ProfileMentorshipSection itemVariants={{}} embedded />
+              </div>
+            ) : null}
+          </div>
         ) : null}
       </div>
     </motion.section>

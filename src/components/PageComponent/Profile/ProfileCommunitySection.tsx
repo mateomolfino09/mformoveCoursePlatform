@@ -47,7 +47,7 @@ export default function ProfileCommunitySection({ itemVariants, preferredSlug }:
     return (
       <motion.div
         variants={itemVariants}
-        className="h-36 animate-pulse rounded-lg border border-palette-stone/20 bg-white/40"
+        className="h-28 animate-pulse bg-white/70"
       />
     );
   }
@@ -62,13 +62,13 @@ export default function ProfileCommunitySection({ itemVariants, preferredSlug }:
         <p className={`${hubEyebrowOnLight} mb-2`}>Comunidad</p>
         <h2 className={hubSectionTitleOnLight}>{snippet.titulo}</h2>
       </div>
-      <div className="rounded-lg border border-palette-stone/20 bg-white/60 p-5 md:p-6">
-        <p className={`${hubBodyMutedOnLight} mb-4`}>{snippet.descripcion}</p>
+      <div className="space-y-4">
+        <p className={hubBodyMutedOnLight}>{snippet.descripcion}</p>
         <a
           href={href}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-11 w-full items-center justify-center rounded-full border-2 border-palette-ink bg-palette-ink px-5 font-montserrat text-[12px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink md:w-auto"
+          className="inline-flex min-h-[44px] w-full items-center justify-center rounded-full border border-palette-ink/25 px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:border-palette-ink md:w-auto"
         >
           {snippet.ctaTexto}
         </a>

@@ -4,9 +4,11 @@
  */
 import { cursoContenidoPath, cursoEvaluacionPath, cursoProgresoPath } from './cursoPaths';
 import { formatTitleCaseWords } from './formatDisplayTitle';
+import { resolveCloudinaryOrHttpUrl } from './resolveMediaImageUrl';
 import PhysicalAssessmentNotice from '../models/physicalAssessmentNoticeModel.js';
 import {
   buildComparison,
+  consentForProduct,
   hasActiveAccess,
   loadStudentState,
 } from './physicalAssessment/store.mjs';
@@ -57,7 +59,6 @@ function meaningfulChanges(definition: any, before: any, after: any) {
       const change = String(item.change || '').trim();
       if (!change) return '';
       if (change === item.name) return '';
-      // Prefijo con el nombre si el change no lo incluye
       if (change.startsWith(item.name)) return change;
       return `${item.name}: ${change}`;
     })
@@ -66,6 +67,26 @@ function meaningfulChanges(definition: any, before: any, after: any) {
       return change.includes('→') || change.includes('+') || change.includes('de ') || change.includes('antes');
     })
     .slice(0, 3);
+}
+
+function firstPhotoKey(attempt: any): string | null {
+  for (const result of attempt?.results || []) {
+    const key = String(result?.photoKey || '').trim();
+    if (key) return key;
+  }
+  return null;
+}
+
+function mateoNoteFromProduct(product: any) {
+  const mensaje = String(product?.cursoConfig?.cuentaNota?.mensaje || '').trim();
+  if (!mensaje) return null;
+  const fotoPublicId =
+    String(product?.cursoConfig?.cuentaNota?.fotoPublicId || '').trim() ||
+    String(product?.cursoConfig?.fundador?.imagenPublicId || '').trim();
+  return {
+    mensaje,
+    fotoUrl: fotoPublicId ? resolveCloudinaryOrHttpUrl(fotoPublicId) : '',
+  };
 }
 
 function pendingForProduct({
@@ -95,7 +116,7 @@ function pendingForProduct({
         kind: 'continue',
         moment: 'week_0',
         sequence: 0,
-        title: `Tu evaluación inicial de ${name} está a medio hacer`,
+        title: 'Seguí con tu evaluación inicial, te queda poco',
         cta: 'Continuar evaluación',
         href,
       });
@@ -108,7 +129,7 @@ function pendingForProduct({
         kind: 'start',
         moment: 'week_0',
         sequence: 0,
-        title: `Tu evaluación inicial de ${name} está pendiente`,
+        title: 'Empezá por tu evaluación inicial, son 15 minutos',
         cta: 'Hacer evaluación',
         href,
       });
@@ -132,7 +153,7 @@ function pendingForProduct({
       kind: 'continue',
       moment: current.moment,
       sequence: current.sequence || 0,
-      title: `Tu evaluación de ${name} está a medio hacer`,
+      title: 'Tu evaluación quedó a medio hacer, retomala cuando puedas',
       cta: 'Continuar evaluación',
       href,
     });
@@ -161,7 +182,7 @@ function pendingForProduct({
       kind: 'open',
       moment: 'follow_up',
       sequence: current.sequence || 1,
-      title: 'Tu evaluación de seguimiento está disponible',
+      title: 'Ya podés hacer tu evaluación de seguimiento',
       cta: 'Hacer evaluación',
       href,
     });
@@ -174,14 +195,18 @@ function nextAssessmentCard(state: any, slug: string) {
   const week12Window = (state.windows || []).find((window: any) => window.moment === 'week_12');
   const week12Attempt = state.week12;
   const week0Done = state.week0?.status === 'completed';
+  const inProgress = (state.attempts || []).find((attempt: any) => attempt.status === 'in_progress');
 
   if (!week0Done) {
+    const continuing = inProgress && inProgress.moment === 'week_0';
     return {
       label: 'Evaluación inicial',
-      status: 'pending',
-      text: 'Empezá con tu evaluación inicial',
+      status: continuing ? 'continue' : 'pending',
+      text: continuing
+        ? 'Seguí con tu evaluación inicial, te queda poco'
+        : 'Empezá por tu evaluación inicial, son 15 minutos',
       href: cursoEvaluacionPath(slug, 'week_0', 0),
-      cta: 'Hacer evaluación',
+      cta: continuing ? 'Continuar evaluación' : 'Hacer evaluación',
     };
   }
 
@@ -189,7 +214,7 @@ function nextAssessmentCard(state: any, slug: string) {
     return {
       label: 'Semana 12',
       status: 'completed',
-      text: `Completada el ${formatAccountDate(week12Attempt.completedAt)}`,
+      text: `La completaste el ${formatAccountDate(week12Attempt.completedAt)}`,
       href: null,
       cta: null,
     };
@@ -199,7 +224,7 @@ function nextAssessmentCard(state: any, slug: string) {
     return {
       label: 'Semana 12',
       status: 'available',
-      text: 'Disponible ahora',
+      text: 'Ya podés hacer tu evaluación de la semana 12',
       href: cursoEvaluacionPath(slug, 'week_12', 0),
       cta: 'Hacer evaluación',
     };
@@ -209,7 +234,7 @@ function nextAssessmentCard(state: any, slug: string) {
     return {
       label: 'Semana 12',
       status: 'scheduled',
-      text: `Semana 12 · disponible el ${formatAccountDate(week12Window.opensAt)}`,
+      text: `La de la semana 12 abre el ${formatAccountDate(week12Window.opensAt)}`,
       href: null,
       cta: null,
     };
@@ -218,7 +243,7 @@ function nextAssessmentCard(state: any, slug: string) {
   return null;
 }
 
-function assessmentProgramCard({ product, entry, state, now }: any) {
+function assessmentProgramCard({ product, entry, state, user, now }: any) {
   const slug = product?.cursoConfig?.slug || '';
   const name = formatTitleCaseWords(product?.nombre || 'Curso');
   const week0Done = state?.week0?.status === 'completed' ? state.week0 : null;
@@ -234,9 +259,21 @@ function assessmentProgramCard({ product, entry, state, now }: any) {
     ? meaningfulChanges(state.definition, completed[0], completed[completed.length - 1])
     : [];
 
-  let statusLabel = 'Empezá con tu evaluación inicial';
-  if (weekInfo.phase === 'in_progress') statusLabel = `Semana ${weekInfo.week} de ${weekInfo.total}`;
-  if (weekInfo.phase === 'completed_initial') statusLabel = 'Completaste el proceso inicial';
+  const consent = consentForProduct(user, product._id);
+  const canShowPhotos = Boolean(consent.privacyAcceptedAt) && !consent.declinedAt;
+  const photoBeforeKey = canShowPhotos && completed.length >= 2 ? firstPhotoKey(completed[0]) : null;
+  const photoAfterKey = canShowPhotos && completed.length >= 2
+    ? firstPhotoKey(completed[completed.length - 1])
+    : null;
+
+  let statusLabel: string | null = null;
+  if (weekInfo.phase === 'need_initial') {
+    statusLabel = null;
+  } else if (weekInfo.phase === 'in_progress') {
+    statusLabel = `Semana ${weekInfo.week} de ${weekInfo.total}`;
+  } else if (weekInfo.phase === 'completed_initial') {
+    statusLabel = 'Completaste el ciclo de 12 semanas';
+  }
 
   return {
     kind: 'course',
@@ -251,6 +288,11 @@ function assessmentProgramCard({ product, entry, state, now }: any) {
     statusLabel,
     nextAssessment: nextAssessmentCard(state, slug),
     highlights,
+    photos:
+      photoBeforeKey || photoAfterKey
+        ? { beforeKey: photoBeforeKey, afterKey: photoAfterKey }
+        : null,
+    mateoNote: mateoNoteFromProduct(product),
     hrefContenido: slug ? cursoContenidoPath(slug) : null,
     hrefProgreso: slug ? cursoProgresoPath(slug) : null,
     assessmentEnabled: Boolean(state?.definition?.enabled),
@@ -272,6 +314,8 @@ function simpleCourseCard(product: any, entry: any) {
     statusLabel: null,
     nextAssessment: null,
     highlights: [],
+    photos: null,
+    mateoNote: null,
     hrefContenido: slug ? cursoContenidoPath(slug) : null,
     hrefProgreso: null,
     assessmentEnabled: false,
@@ -314,7 +358,7 @@ export async function buildAccountProgramsPayload(user: any, now = new Date()) {
         }
       }
       pending.push(...pendingForProduct({ product, slug, name, state }));
-      programs.push(assessmentProgramCard({ product, entry, state, now }));
+      programs.push(assessmentProgramCard({ product, entry, state, user, now }));
     } else {
       programs.push(simpleCourseCard(product, entry));
     }
