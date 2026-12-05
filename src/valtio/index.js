@@ -26,6 +26,9 @@ const state = proxy({
   bitacoraTutorialHighlightButton: false, // paso 0 onboarding Bitacora: resaltar botón Menú
   /** Nombre del curso activo (landing / checkout); lo setea CursoLandingProvider */
   cursoHeaderTitle: null,
+  /** Nav del ecosistema (sidebar + dock): el header se alinea con el offset */
+  cursoAppNavActive: false,
+  cursoAppNavTheme: 'light', // 'light' | 'dark'
 });
 
 export default state;

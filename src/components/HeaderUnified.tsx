@@ -498,11 +498,15 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 		</div>
 	);
 
+	const appNavHeaderPad = snap.cursoAppNavActive
+		? 'md:pl-[calc(13.5rem+2rem)] md:pr-8'
+		: 'md:px-8';
+
 	const headerContent = domLoaded ? (
 				<m.div
 					initial={{ y: 0, opacity: 1 }}
 					animate={{ y: 0, opacity: 1 }}
-					className={`fixed w-full h-16 min-h-14 px-4 py-3 ${isDarkCoursePlayer && sidebarOpen ? 'md:py-4' : 'md:py-12'} md:px-8 transition-all duration-500 ease-in-out ${(snap.weeklyPathNavOpen || snap.bitacoraNavOpen) ? 'z-[300]' : 'z-[250]'} ${headerBgClass}`}
+					className={`fixed w-full h-16 min-h-14 px-4 py-3 ${isDarkCoursePlayer && sidebarOpen ? 'md:py-4' : 'md:py-12'} ${appNavHeaderPad} transition-all duration-500 ease-in-out ${(snap.weeklyPathNavOpen || snap.bitacoraNavOpen) ? 'z-[300]' : 'z-[250]'} ${headerBgClass}`}
 				>
 					{isWeeklyPath ? (
 						// Distribución especial para camino: flex en 3 zonas; más espacio a la derecha del logo solo aquí
