@@ -122,7 +122,7 @@ function Profile() {
     <div className='w-full min-h-screen bg-palette-cream font-montserrat'>
       <MainSideBar where={"index"} flowLayout>
         <div className='w-full min-h-screen bg-palette-cream'>
-          <main className='mx-auto w-full max-w-2xl px-5 pb-16 pt-24 md:px-8 md:pb-20 md:pt-28'>
+          <main className='mx-auto w-full max-w-6xl px-5 pb-16 pt-24 md:px-8 md:pb-20 md:pt-28 lg:px-12'>
             <motion.div
               initial={{ opacity: 0, y: -12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -142,90 +142,94 @@ function Profile() {
               variants={containerVariants}
               initial="hidden"
               animate="visible"
-              className='space-y-10 md:space-y-12'
+              className='grid grid-cols-1 gap-10 md:gap-12 lg:grid-cols-12 lg:gap-x-10 lg:gap-y-12'
             >
-              <AccountPendingSection items={pending} itemVariants={itemVariants} />
+              <div className='space-y-10 md:space-y-12 lg:col-span-7'>
+                <AccountPendingSection items={pending} itemVariants={itemVariants} />
 
-              <AccountProgramsSection
-                programs={programs}
-                hasMentorship={showMentorship}
-                itemVariants={itemVariants}
-              />
+                <AccountProgramsSection
+                  programs={programs}
+                  hasMentorship={showMentorship}
+                  itemVariants={itemVariants}
+                />
 
-              {!hasCourses && !showMentorship ? (
-                <motion.p variants={itemVariants} className={hubBodyMutedOnLight}>
-                  <Link
-                    href='/cuerpo-autonomo'
-                    className='font-medium text-palette-ink underline underline-offset-4 transition-colors hover:text-palette-ink/75'
-                  >
-                    Conocer Cuerpo Autónomo
-                  </Link>
-                </motion.p>
-              ) : null}
+                {!hasCourses && !showMentorship ? (
+                  <motion.p variants={itemVariants} className={hubBodyMutedOnLight}>
+                    <Link
+                      href='/cuerpo-autonomo'
+                      className='font-medium text-palette-ink underline underline-offset-4 transition-colors hover:text-palette-ink/75'
+                    >
+                      Conocer Cuerpo Autónomo
+                    </Link>
+                  </motion.p>
+                ) : null}
+              </div>
 
-              <motion.section variants={itemVariants} className='space-y-4'>
-                <div>
-                  <p className={`${hubEyebrowOnLight} mb-2`}>Datos</p>
-                  <h2 className={hubSectionTitleOnLight}>Información general</h2>
-                </div>
-                <div className='rounded-lg border border-palette-stone/20 bg-white/60 p-5 md:p-6'>
-                  <div className='space-y-4'>
-                    <div className='flex flex-col gap-2 border-b border-palette-stone/15 pb-4 sm:flex-row sm:items-center sm:justify-between'>
-                      <div>
-                        <p className={hubMicroLabelOnLight}>Email</p>
-                        <p className='mt-1 text-[15px] text-palette-ink'>{auth.user?.email}</p>
+              <div className='space-y-10 md:space-y-12 lg:col-span-5'>
+                <motion.section variants={itemVariants} className='space-y-4'>
+                  <div>
+                    <p className={`${hubEyebrowOnLight} mb-2`}>Datos</p>
+                    <h2 className={hubSectionTitleOnLight}>Información general</h2>
+                  </div>
+                  <div className='rounded-lg border border-palette-stone/20 bg-white/60 p-5 md:p-6'>
+                    <div className='space-y-4'>
+                      <div className='flex flex-col gap-2 border-b border-palette-stone/15 pb-4 sm:flex-row sm:items-center sm:justify-between'>
+                        <div>
+                          <p className={hubMicroLabelOnLight}>Email</p>
+                          <p className='mt-1 text-[15px] text-palette-ink'>{auth.user?.email}</p>
+                        </div>
+                        <Link
+                          href='/restablecer-correo'
+                          className='text-[13px] font-medium text-palette-ink underline underline-offset-4'
+                        >
+                          Cambiar email
+                        </Link>
                       </div>
-                      <Link
-                        href='/restablecer-correo'
-                        className='text-[13px] font-medium text-palette-ink underline underline-offset-4'
-                      >
-                        Cambiar email
-                      </Link>
-                    </div>
 
-                    <div className='flex flex-col gap-2 border-b border-palette-stone/15 pb-4 sm:flex-row sm:items-center sm:justify-between'>
-                      <div>
-                        <p className={hubMicroLabelOnLight}>Contraseña</p>
-                        <p className='mt-1 text-[15px] text-palette-ink'>••••••••••••</p>
+                      <div className='flex flex-col gap-2 border-b border-palette-stone/15 pb-4 sm:flex-row sm:items-center sm:justify-between'>
+                        <div>
+                          <p className={hubMicroLabelOnLight}>Contraseña</p>
+                          <p className='mt-1 text-[15px] text-palette-ink'>••••••••••••</p>
+                        </div>
+                        <Link
+                          href='/olvide-contrasena'
+                          className='text-[13px] font-medium text-palette-ink underline underline-offset-4'
+                        >
+                          Cambiar contraseña
+                        </Link>
                       </div>
-                      <Link
-                        href='/olvide-contrasena'
-                        className='text-[13px] font-medium text-palette-ink underline underline-offset-4'
-                      >
-                        Cambiar contraseña
-                      </Link>
-                    </div>
 
-                    <div>
-                      <p className={hubMicroLabelOnLight}>Cuenta creada</p>
-                      <p className={`mt-1 ${hubMetaOnLight}`}>
-                        {auth.user?.createdAt &&
-                          new Date(auth.user?.createdAt).toLocaleDateString('es-UY', {
-                            year: 'numeric',
-                            month: 'long',
-                            day: 'numeric',
-                            timeZone: 'America/Montevideo',
-                          })
-                        }
-                      </p>
+                      <div>
+                        <p className={hubMicroLabelOnLight}>Cuenta creada</p>
+                        <p className={`mt-1 ${hubMetaOnLight}`}>
+                          {auth.user?.createdAt &&
+                            new Date(auth.user?.createdAt).toLocaleDateString('es-UY', {
+                              year: 'numeric',
+                              month: 'long',
+                              day: 'numeric',
+                              timeZone: 'America/Montevideo',
+                            })
+                          }
+                        </p>
+                      </div>
                     </div>
                   </div>
-                </div>
-              </motion.section>
+                </motion.section>
 
-              {(hasCourses || auth?.user?.isVip) ? (
-                <ProfileCommunitySection itemVariants={itemVariants} preferredSlug={firstCourseSlug} />
-              ) : null}
+                {(hasCourses || auth?.user?.isVip) ? (
+                  <ProfileCommunitySection itemVariants={itemVariants} preferredSlug={firstCourseSlug} />
+                ) : null}
 
-              <motion.section variants={itemVariants} className='space-y-3 border-t border-palette-stone/20 pt-8'>
-                <p className={hubMicroLabelOnLight}>Sesión</p>
-                <button
-                  onClick={(e) => logoutHandler(e)}
-                  className='text-[14px] font-medium text-palette-ink underline underline-offset-4 transition-colors hover:text-palette-ink/70'
-                >
-                  Salir de todos los dispositivos
-                </button>
-              </motion.section>
+                <motion.section variants={itemVariants} className='space-y-3 border-t border-palette-stone/20 pt-8'>
+                  <p className={hubMicroLabelOnLight}>Sesión</p>
+                  <button
+                    onClick={(e) => logoutHandler(e)}
+                    className='text-[14px] font-medium text-palette-ink underline underline-offset-4 transition-colors hover:text-palette-ink/70'
+                  >
+                    Salir de todos los dispositivos
+                  </button>
+                </motion.section>
+              </div>
             </motion.div>
           </main>
 
