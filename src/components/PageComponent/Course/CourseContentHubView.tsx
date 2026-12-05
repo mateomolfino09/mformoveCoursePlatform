@@ -262,9 +262,10 @@ export default function CourseContentHubView({ data }: Props) {
   }
 
   return (
-    <div className="relative isolate min-h-screen overflow-x-hidden bg-palette-ink font-montserrat">
+    <div className="relative isolate min-h-screen overflow-x-hidden font-montserrat">
       <MainSideBar where="membership" flowLayout>
         <CursoAppShell slug={slug} programName={nombre}>
+        <div className="relative min-h-screen overflow-x-hidden bg-palette-ink">
         <Head>
           <title>Contenido — {nombre}</title>
           <meta name="description" content={hub.aboutDescription || `Contenido del curso ${nombre}`} />
@@ -447,6 +448,7 @@ export default function CourseContentHubView({ data }: Props) {
         <section className="w-full">
           <Footer />
         </section>
+        </div>
         </CursoAppShell>
       </MainSideBar>
     </div>

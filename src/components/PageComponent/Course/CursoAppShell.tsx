@@ -76,7 +76,7 @@ export default function CursoAppShell({
   }, [theme]);
 
   const asideClass = dark
-    ? 'border-white/10 bg-palette-ink'
+    ? 'border-transparent bg-palette-ink'
     : 'border-black/10 bg-white';
   const brandClass = dark ? 'text-white' : 'text-black';
   const linkIdle = dark
@@ -102,18 +102,19 @@ export default function CursoAppShell({
         className={`fixed inset-y-0 left-0 z-[260] hidden w-[13.5rem] flex-col border-r md:flex ${asideClass}`}
         aria-label={`Navegación de ${title}`}
       >
-        <div className="flex h-16 shrink-0 items-center px-5">
+        {/* Misma altura/padding que el header (h-16 + py-3) para alinear MMOVE con Mentoría */}
+        <div className="flex h-16 shrink-0 items-center px-4 md:px-5">
           <Link
             href={routes.navegation.index}
-            className={`font-montserrat text-sm font-semibold uppercase tracking-[0.15em] transition hover:opacity-80 md:text-xl ${brandClass}`}
+            className={`font-montserrat text-sm font-semibold uppercase tracking-[0.15em] transition hover:opacity-80 md:text-xl md:tracking-[0.2em] ${brandClass}`}
           >
             MMOVE
           </Link>
         </div>
 
-        <div className="flex flex-1 flex-col px-3 pb-4">
+        <div className="flex flex-1 flex-col px-3 pb-4 pt-1">
           <p
-            className={`mb-4 px-3 font-montserrat text-[11px] font-semibold uppercase tracking-[0.16em] ${
+            className={`mb-3 px-3 font-montserrat text-[11px] font-semibold uppercase tracking-[0.16em] ${
               dark ? 'text-white/45' : 'text-black/45'
             }`}
           >
