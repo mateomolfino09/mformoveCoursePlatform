@@ -181,12 +181,14 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
   return (
     <div
       ref={scrollContainerRef}
-      className="relative lg:h-full min-h-screen overflow-scroll overflow-x-hidden bg-palette-cream"
+      className={`relative lg:h-full min-h-screen overflow-scroll overflow-x-hidden ${
+        hasAccess ? '' : 'bg-palette-cream'
+      }`}
     >
       <MainSideBar where={'membership'}>
         {hasAccess ? (
           <CursoAppShell slug={slug} theme="light">
-            {landingBody}
+            <div className="min-h-screen bg-palette-cream">{landingBody}</div>
           </CursoAppShell>
         ) : (
           landingBody
