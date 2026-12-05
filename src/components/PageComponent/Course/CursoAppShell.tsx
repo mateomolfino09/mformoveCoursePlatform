@@ -75,9 +75,8 @@ export default function CursoAppShell({
     };
   }, [theme]);
 
-  const asideClass = dark
-    ? 'border-transparent bg-palette-ink'
-    : 'border-black/10 bg-white';
+  // Sin borde: el header se empalma al mismo color y no debe verse un separador.
+  const asideClass = dark ? 'bg-palette-ink' : 'bg-white';
   const brandClass = dark ? 'text-white' : 'text-black';
   const linkIdle = dark
     ? 'font-medium text-white/65 hover:bg-white/[0.06] hover:text-white'
@@ -99,7 +98,7 @@ export default function CursoAppShell({
   return (
     <div className="relative min-h-screen">
       <aside
-        className={`fixed inset-y-0 left-0 z-[260] hidden w-[13.5rem] flex-col border-r md:flex ${asideClass}`}
+        className={`fixed inset-y-0 left-0 z-[260] hidden w-[13.5rem] flex-col md:flex ${asideClass}`}
         aria-label={`Navegación de ${title}`}
       >
         {/* Misma altura/padding que el header (h-16 + py-3) para alinear MMOVE con Mentoría */}
