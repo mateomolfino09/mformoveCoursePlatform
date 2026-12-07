@@ -20,6 +20,19 @@ type Point = {
   photoKey?: string;
   photoMeta?: { bodySide?: string; orientation?: string } | null;
 };
+type ActivityStats = {
+  practiceMinutesTotal: number;
+  practiceMinutesThisWeek: number;
+  activeDaysThisWeek: number;
+  weeklyGoalDays: number;
+  activeWeeksTotal: number;
+  classesCompleted: number;
+  livesAttended: number;
+  processWeek: number;
+  moduleProgress: Record<string, number>;
+  practiceDaysByProcessWeek: Record<string, string[]>;
+};
+
 type Payload = {
   enabled: boolean;
   notice: { href: string; title: string; detail: string; moment: string; sequence: number } | null;
@@ -31,6 +44,13 @@ type Payload = {
   perceptionComparison: { key: string; label: string; change: string }[];
   options: { id: string; label: string }[];
   selected: { from: string; to: string };
+  activityStats?: ActivityStats | null;
+};
+
+const MODULE_LABELS: Record<string, string> = {
+  percibir: 'Percibir',
+  ordenar: 'Ordenar',
+  construir: 'Construir',
 };
 
 function Bars({ points }: { points: Point[] }) {
@@ -113,6 +133,101 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
           <p className="mt-2 text-sm text-palette-stone">Los cambios se muestran sin un juicio. Si algo no subió, queda registrado igual.</p>
           {error ? <p className="mt-4 text-sm text-red-700">{error}</p> : null}
           {!data ? <p className="mt-6 text-sm">Cargando…</p> : null}
+
+          {data?.activityStats ? (
+            <section className="mt-6 space-y-4">
+              <div>
+                <h2 className="text-lg font-semibold">Constancia</h2>
+                <p className="mt-1 text-sm text-palette-stone">
+                  Semanas del proceso con días practicados. Sin marcar en rojo los días sin
+                  práctica.
+                </p>
+              </div>
+              <div className="space-y-2 rounded-2xl bg-white p-4">
+                {Array.from({ length: 12 }, (_, i) => i + 1).map((week) => {
+                  const days =
+                    data.activityStats?.practiceDaysByProcessWeek?.[String(week)] || [];
+                  const current = data.activityStats?.processWeek === week;
+                  return (
+                    <div key={week} className="flex items-center gap-3">
+                      <span
+                        className={`w-16 shrink-0 text-[12px] ${
+                          current ? 'font-semibold text-palette-ink' : 'text-palette-stone'
+                        }`}
+                      >
+                        Sem. {week}
+                      </span>
+                      <div className="flex flex-1 flex-wrap gap-1">
+                        {days.length === 0 ? (
+                          <span className="h-2 w-2 rounded-full bg-palette-stone/15" />
+                        ) : (
+                          days.map((dk) => (
+                            <span
+                              key={dk}
+                              className="h-2.5 w-2.5 rounded-full bg-palette-sage"
+                              title={dk}
+                            />
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                {[
+                  {
+                    label: 'Minutos de práctica',
+                    value: data.activityStats.practiceMinutesTotal,
+                  },
+                  {
+                    label: 'Clases hechas',
+                    value: data.activityStats.classesCompleted,
+                  },
+                  {
+                    label: 'Encuentros en vivo',
+                    value: data.activityStats.livesAttended,
+                  },
+                  {
+                    label: 'Semanas activas',
+                    value: data.activityStats.activeWeeksTotal,
+                  },
+                ].map((item) => (
+                  <div key={item.label} className="rounded-2xl bg-white p-4">
+                    <p className="text-[12px] text-palette-stone">{item.label}</p>
+                    <p className="mt-1 text-2xl font-semibold text-palette-ink">{item.value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="rounded-2xl bg-white p-4">
+                <h3 className="text-sm font-semibold">Módulos</h3>
+                <ul className="mt-3 space-y-3">
+                  {(['percibir', 'ordenar', 'construir'] as const).map((key) => {
+                    const pct = Number(data.activityStats?.moduleProgress?.[key]) || 0;
+                    return (
+                      <li key={key}>
+                        <div className="flex items-center justify-between text-[13px]">
+                          <span>{MODULE_LABELS[key]}</span>
+                          <span className="text-palette-stone">{pct}%</span>
+                        </div>
+                        <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-palette-stone/15">
+                          <div
+                            className="h-full rounded-full bg-palette-sage"
+                            style={{ width: `${Math.min(100, pct)}%` }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+
+              <h2 className="pt-2 text-lg font-semibold">Evaluación</h2>
+            </section>
+          ) : null}
+
           {data?.current ? (
             <Link href={data.current.href} className="mt-5 block rounded-2xl bg-white p-4">
               <span className="text-xs uppercase tracking-wide text-palette-stone">Pendiente</span>

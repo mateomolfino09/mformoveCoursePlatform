@@ -26,6 +26,7 @@ import {
   signAssessmentPhotoRead,
   signAssessmentPhotoUpload,
 } from '../../../../../../../lib/physicalAssessment/r2.mjs';
+import { recordActivity } from '../../../../../../lib/activity/recordActivity';
 
 export const dynamic = 'force-dynamic';
 
@@ -233,6 +234,17 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       attempt.results = results;
       attempt.markModified('results');
       await attempt.save();
+      try {
+        await recordActivity({
+          userId: opened.user._id,
+          productId: opened.product._id,
+          type: 'assessment_photo_added',
+          refId: String(attempt._id),
+          metadata: { testId, photoKey: key },
+        });
+      } catch (activityErr) {
+        console.error('[evaluacion foto activity]', activityErr);
+      }
       return NextResponse.json({
         photoKey: key,
         photoMeta,

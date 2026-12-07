@@ -12,6 +12,11 @@ import { parseCursoPublicationDate } from '../../../../../lib/cursoLandingPublic
 import { normalizeCursoLandingConfig } from '../../../../../types/cursoLanding';
 import { buildComparison, loadStudentState, perceptionComparison, progressSnapshot } from '../../../../../lib/physicalAssessment/store.mjs';
 import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
+import UserProductStats from '../../../../../models/userProductStatsModel';
+import {
+  recomputeUserProductStats,
+  serializeStats,
+} from '../../../../../lib/activity/recordActivity';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,6 +47,17 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     const after = completed.find((attempt) => attempt.id === toId) || completed[completed.length - 1] || null;
     const same = !before || !after || before.id === after.id;
     const snapshot = progressSnapshot(state.definition, state.attempts);
+
+    let activityStats = serializeStats(
+      await UserProductStats.findOne({
+        userId: user._id,
+        productId: product._id,
+      }).lean()
+    );
+    if (!activityStats) {
+      activityStats = await recomputeUserProductStats(user._id, product._id);
+    }
+
     return NextResponse.json({
       enabled: true,
       notice: state.notice,
@@ -61,6 +77,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
         label: momentLabel(attempt.moment, attempt.sequence),
       })),
       selected: { from: before?.id || '', to: after?.id || '' },
+      activityStats,
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[progreso]', error);

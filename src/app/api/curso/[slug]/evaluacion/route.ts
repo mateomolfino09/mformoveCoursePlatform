@@ -13,6 +13,7 @@ import { parseCursoPublicationDate } from '../../../../../lib/cursoLandingPublic
 import { normalizeCursoLandingConfig } from '../../../../../types/cursoLanding';
 import { applyProgress, loadStudentState } from '../../../../../lib/physicalAssessment/store.mjs';
 import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
+import { recordActivity } from '../../../../../lib/activity/recordActivity';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,6 +110,7 @@ export async function PUT(req: Request, { params }: { params: { slug: string } }
     }
     const progress = applyProgress(state.definition, existing, { ...body, moment: current.moment, sequence: current.sequence });
     if (!progress.ok) return NextResponse.json({ error: progress.error }, { status: 400 });
+    const wasNew = !existing;
     const saved = await PhysicalAssessment.findOneAndUpdate(
       { userId: opened.user._id, productId: opened.product._id, moment: current.moment, sequence: current.sequence },
       {
@@ -117,6 +119,31 @@ export async function PUT(req: Request, { params }: { params: { slug: string } }
       },
       { upsert: true, new: true }
     ).lean();
+
+    const refId = `${current.moment}:${current.sequence}`;
+    try {
+      if (wasNew) {
+        await recordActivity({
+          userId: opened.user._id,
+          productId: opened.product._id,
+          type: 'assessment_started',
+          refId,
+          metadata: { moment: current.moment, sequence: current.sequence },
+        });
+      }
+      if (saved.status === 'completed' && existing?.status !== 'completed') {
+        await recordActivity({
+          userId: opened.user._id,
+          productId: opened.product._id,
+          type: 'assessment_completed',
+          refId,
+          metadata: { moment: current.moment, sequence: current.sequence },
+        });
+      }
+    } catch (activityErr) {
+      console.error('[evaluacion activity]', activityErr);
+    }
+
     return NextResponse.json({
       attempt: {
         moment: saved.moment,

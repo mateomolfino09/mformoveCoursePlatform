@@ -39,6 +39,13 @@ type PendingItem = {
   href: string;
 };
 
+type ActivityStats = {
+  activeDaysThisWeek: number;
+  weeklyGoalDays: number;
+  activeDayKeysThisWeek: string[];
+  weekDayKeys: string[];
+};
+
 function greetingForName(firstName: string | null, now = new Date()) {
   const hour = Number(
     new Intl.DateTimeFormat('es-UY', {
@@ -63,6 +70,8 @@ export default function CursoHome({ slug }: { slug: string }) {
   const [programName, setProgramName] = useState(cursoAppDisplayName(slug));
   const [hasCourseAccess, setHasCourseAccess] = useState(true);
   const [nextGroupLabel, setNextGroupLabel] = useState<string | null>(null);
+  const [activityStats, setActivityStats] = useState<ActivityStats | null>(null);
+  const [savingGoal, setSavingGoal] = useState(false);
 
   const firstName = formatDisplayFirstName(auth.user?.name) || null;
 
@@ -103,6 +112,7 @@ export default function CursoHome({ slug }: { slug: string }) {
             ? data.nextGroupLabel.trim()
             : null
         );
+        setActivityStats(data.activityStats || null);
         if (data.programName) setProgramName(data.programName);
       } catch (err) {
         if (!cancelled) {
@@ -122,6 +132,23 @@ export default function CursoHome({ slug }: { slug: string }) {
     continueClass?.durationMin ? `${continueClass.durationMin} min` : null,
     continueClass?.programName || programName,
   ].filter(Boolean);
+
+  const updateWeeklyGoal = async (days: number) => {
+    if (savingGoal || !activityStats) return;
+    setSavingGoal(true);
+    try {
+      const res = await fetch(`/api/curso/${encodeURIComponent(slug)}/stats`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weeklyGoalDays: days }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.stats) setActivityStats(data.stats);
+    } finally {
+      setSavingGoal(false);
+    }
+  };
 
   return (
     <MainSideBar where="membership" flowLayout>
@@ -144,6 +171,54 @@ export default function CursoHome({ slug }: { slug: string }) {
 
             {loading ? (
               <div className="mt-10 h-56 animate-pulse rounded-3xl bg-white/5" />
+            ) : null}
+
+            {!loading && hasCourseAccess && activityStats ? (
+              <motion.section
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.04 }}
+                className="mt-8"
+              >
+                <div className="flex flex-wrap items-end justify-between gap-3">
+                  <div>
+                    <p className="font-montserrat text-[14px] text-white/55">Esta semana</p>
+                    <p className="mt-1 font-montserrat text-[22px] font-medium text-white">
+                      {activityStats.activeDaysThisWeek} de {activityStats.weeklyGoalDays}{' '}
+                      días
+                    </p>
+                  </div>
+                  <label className="flex items-center gap-2 text-[13px] text-white/65">
+                    Meta
+                    <select
+                      value={activityStats.weeklyGoalDays}
+                      disabled={savingGoal}
+                      onChange={(e) => updateWeeklyGoal(Number(e.target.value))}
+                      className="min-h-[44px] rounded-xl border border-white/20 bg-white px-3 text-gray-900"
+                      aria-label="Días de práctica por semana"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7].map((n) => (
+                        <option key={n} value={n}>
+                          {n}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+                <div className="mt-4 flex gap-2" aria-hidden>
+                  {(activityStats.weekDayKeys || []).map((key) => {
+                    const active = (activityStats.activeDayKeysThisWeek || []).includes(key);
+                    return (
+                      <span
+                        key={key}
+                        className={`h-2.5 w-2.5 rounded-full ${
+                          active ? 'bg-palette-sage' : 'bg-white/20'
+                        }`}
+                      />
+                    );
+                  })}
+                </div>
+              </motion.section>
             ) : null}
 
             {!loading && continueClass ? (

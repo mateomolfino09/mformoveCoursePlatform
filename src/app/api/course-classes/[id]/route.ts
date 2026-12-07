@@ -95,10 +95,17 @@ export async function GET(
     }
 
     // Marca última clase vista para /cuenta (no bloquea la respuesta si falla).
+    let progress: {
+      status: string;
+      lastPositionSec: number;
+      watchedSeconds: number;
+      completedAt: string | null;
+    } | null = null;
+
     if (user?._id) {
       try {
         const now = new Date();
-        await CourseClassProgress.findOneAndUpdate(
+        const prog = await CourseClassProgress.findOneAndUpdate(
           { userId: user._id, courseClassId: doc._id },
           {
             $set: { updatedAt: now },
@@ -108,17 +115,30 @@ export async function GET(
               startedAt: now,
             },
           },
-          { upsert: true }
-        );
+          { upsert: true, new: true }
+        ).lean();
+        if (prog) {
+          progress = {
+            status: String(prog.status || 'started'),
+            lastPositionSec: Number(prog.lastPositionSec) || 0,
+            watchedSeconds: Number(prog.watchedSeconds) || 0,
+            completedAt: prog.completedAt
+              ? new Date(prog.completedAt).toISOString()
+              : null,
+          };
+        }
       } catch {
         // ignore
       }
     }
 
-    return NextResponse.json(doc, {
-      status: 200,
-      headers: { 'Cache-Control': 'no-store' },
-    });
+    return NextResponse.json(
+      { ...doc, progress },
+      {
+        status: 200,
+        headers: { 'Cache-Control': 'no-store' },
+      }
+    );
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : 'Error' },

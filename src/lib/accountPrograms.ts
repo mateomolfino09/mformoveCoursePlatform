@@ -25,6 +25,11 @@ import {
   hasActiveAccess,
   loadStudentState,
 } from './physicalAssessment/store.mjs';
+import UserProductStats from '../models/userProductStatsModel.js';
+import {
+  recomputeUserProductStats,
+  serializeStats,
+} from './activity/recordActivity';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -569,6 +574,21 @@ export async function buildCursoHomePayload(
     }
   }
 
+  let activityStats = null;
+  if (hasCourseAccess && user?._id) {
+    try {
+      const existing = await UserProductStats.findOne({
+        userId: user._id,
+        productId,
+      }).lean();
+      activityStats = existing
+        ? serializeStats(existing)
+        : await recomputeUserProductStats(user._id, productId);
+    } catch {
+      activityStats = null;
+    }
+  }
+
   const fechaPub = product?.cursoConfig?.fechaPublicacion
     ? String(product.cursoConfig.fechaPublicacion)
     : null;
@@ -585,5 +605,6 @@ export async function buildCursoHomePayload(
     pending,
     nextGroupLabel,
     fechaPublicacion: fechaPub,
+    activityStats,
   };
 }
