@@ -64,3 +64,10 @@ export const hubPrimaryCtaOnLight =
 
 export const hubSecondaryCtaOnLight =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-palette-ink/25 px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:border-palette-ink';
+
+/** CTAs sobre fondo ink (área Cuerpo Autónomo). */
+export const hubPrimaryCta =
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-palette-sage px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:bg-palette-sage-soft';
+
+export const hubSecondaryCta =
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-palette-cream/35 px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-cream transition hover:border-palette-cream/60 hover:bg-palette-cream/10';

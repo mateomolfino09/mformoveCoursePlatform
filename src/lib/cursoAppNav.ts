@@ -12,11 +12,15 @@ import {
 export type CursoAppNavId = 'inicio' | 'practica' | 'progreso' | 'comunidad' | 'mentoria';
 export type CursoAppNavTheme = 'light' | 'dark';
 
+export type CursoAppNavGroup = 'program' | 'mentorship';
+
 export type CursoAppNavItem = {
   id: CursoAppNavId;
   label: string;
   href: string;
   locked?: boolean;
+  /** program = Cuerpo Autónomo; mentorship = apartado aparte. */
+  group?: CursoAppNavGroup;
 };
 
 const DEFAULT_SLUG = CUERPO_AUTONOMO_COURSE_SLUG;
@@ -92,16 +96,21 @@ export function isCursoAppSurface(pathname: string, slug?: string | null): boole
 
 export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
   const parsed = parseCursoPublicPath(pathname);
-  // Home del alumno, hub de contenido, clase y desbloquea usan rail dark.
+  // Área Cuerpo Autónomo: mismo tema oscuro que Inicio (Inicio, Práctica, Progreso, Comunidad).
   if (
     parsed?.subpath === 'inicio' ||
     parsed?.subpath === 'contenido' ||
     parsed?.subpath === 'clase' ||
+    parsed?.subpath === 'biblioteca' ||
+    parsed?.subpath === 'progreso' ||
+    parsed?.subpath === 'evaluacion' ||
     parsed?.subpath === 'desbloquea'
   ) {
     return 'dark';
   }
-  if (pathname === '/mentoria/espacio') return 'light';
+  if (pathname === '/mentoria/espacio' || pathname.startsWith('/mentoria/espacio/')) {
+    return 'dark';
+  }
   return 'light';
 }
 
@@ -115,32 +124,42 @@ export function buildCursoAppNavItems(
   const inicio = cursoInicioPath(slug);
 
   return [
-    { id: 'inicio', label: 'Inicio', href: inicio, locked: false },
+    { id: 'inicio', label: 'Inicio', href: inicio, locked: false, group: 'program' },
     {
       id: 'practica',
       label: 'Práctica',
       href: hasCourse ? contenido : cursoDesbloqueaPath(slug, 'practica'),
       locked: !hasCourse,
+      group: 'program',
     },
     {
       id: 'progreso',
       label: 'Progreso',
       href: hasCourse ? cursoProgresoPath(slug) : cursoDesbloqueaPath(slug, 'progreso'),
       locked: !hasCourse,
+      group: 'program',
     },
     {
       id: 'comunidad',
       label: 'Comunidad',
       href: hasCourse ? `${contenido}#comunidad` : cursoDesbloqueaPath(slug, 'comunidad'),
       locked: !hasCourse,
+      group: 'program',
     },
     {
       id: 'mentoria',
       label: 'Mentoría',
       href: '/mentoria/espacio',
       locked: !hasMentorship,
+      group: 'mentorship',
     },
   ];
+}
+
+export function splitCursoAppNavItems(items: CursoAppNavItem[]) {
+  const program = items.filter((item) => (item.group || 'program') === 'program');
+  const mentorship = items.filter((item) => item.group === 'mentorship');
+  return { program, mentorship };
 }
 
 export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId | null {

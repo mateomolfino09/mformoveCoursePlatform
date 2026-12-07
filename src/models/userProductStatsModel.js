@@ -31,6 +31,8 @@ const userProductStatsSchema = new mongoose.Schema(
      * Clave: "1"…"12" → array de dayKeys YYYY-MM-DD.
      */
     practiceDaysByProcessWeek: { type: Map, of: [String], default: () => ({}) },
+    /** Minutos de práctica por dayKey (YYYY-MM-DD) — tonos del calendario. */
+    practiceMinutesByDayKey: { type: Map, of: Number, default: () => ({}) },
     /** dayKeys de la semana civil actual (Montevideo) con práctica. */
     activeDayKeysThisWeek: { type: [String], default: () => [] },
     /** Última semana ISO (YYYY-Www en Montevideo) que ya contó para activeWeeksTotal. */

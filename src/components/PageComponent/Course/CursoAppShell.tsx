@@ -20,6 +20,7 @@ import {
 } from '@heroicons/react/24/outline';
 import { useAuth } from '../../../hooks/useAuth';
 import { routes } from '../../../constants/routes';
+import { formatDisplayFirstName } from '../../../lib/formatDisplayTitle';
 import state from '../../../valtio';
 import {
   activeCursoAppNavId,
@@ -28,6 +29,7 @@ import {
   resolveAppNavAccess,
   resolveAppNavSlug,
   resolveCursoAppTheme,
+  splitCursoAppNavItems,
   type CursoAppNavId,
   type CursoAppNavTheme,
 } from '../../../lib/cursoAppNav';
@@ -85,6 +87,8 @@ export default function CursoAppShell({
     hasCourseAccess,
     hasMentorshipAccess,
   });
+  const { program: programItems, mentorship: mentorshipItems } =
+    splitCursoAppNavItems(items);
   const activeId = activeCursoAppNavId(pathname, hash);
   const onCuenta = pathname === '/cuenta' || pathname.startsWith('/cuenta/');
   const title = programName || cursoAppDisplayName(slug);
@@ -230,28 +234,51 @@ export default function CursoAppShell({
               {title}
             </p>
 
-            <nav className="flex flex-1 flex-col gap-1">{items.map((item) => renderNavLink(item))}</nav>
+            <nav className="flex flex-col gap-1">
+              {programItems.map((item) => renderNavLink(item))}
+            </nav>
 
-            <Link
-              href="/cuenta"
-              aria-current={onCuenta ? 'page' : undefined}
-              className={`mt-4 flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 transition ${
-                onCuenta
-                  ? linkActive
-                  : dark
-                    ? 'hover:bg-white/[0.06]'
-                    : 'hover:bg-black/[0.04]'
-              }`}
-            >
-              <span
-                className={`flex h-8 w-8 items-center justify-center rounded-full border text-[12px] font-semibold ${avatarClass}`}
+            <div className="mt-auto">
+              {mentorshipItems.length ? (
+                <div
+                  className={`mb-3 rounded-2xl px-1 py-3 ${
+                    dark ? 'bg-white/[0.04]' : 'bg-black/[0.03]'
+                  }`}
+                >
+                  <p
+                    className={`mb-2 px-3 font-montserrat text-[10px] font-semibold uppercase tracking-[0.16em] ${
+                      dark ? 'text-white/40' : 'text-black/40'
+                    }`}
+                  >
+                    Mentoría
+                  </p>
+                  <nav className="flex flex-col gap-1">
+                    {mentorshipItems.map((item) => renderNavLink(item))}
+                  </nav>
+                </div>
+              ) : null}
+
+              <Link
+                href="/cuenta"
+                aria-current={onCuenta ? 'page' : undefined}
+                className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 transition ${
+                  onCuenta
+                    ? linkActive
+                    : dark
+                      ? 'hover:bg-white/[0.06]'
+                      : 'hover:bg-black/[0.04]'
+                }`}
               >
-                {initial}
-              </span>
-              <span className={`truncate font-montserrat text-[13px] font-medium ${brandClass}`}>
-                {auth.user?.name?.split(' ')[0] || 'Cuenta'}
-              </span>
-            </Link>
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border text-[12px] font-semibold ${avatarClass}`}
+                >
+                  {initial}
+                </span>
+                <span className={`truncate font-montserrat text-[13px] font-medium ${brandClass}`}>
+                  {formatDisplayFirstName(auth.user?.name) || 'Cuenta'}
+                </span>
+              </Link>
+            </div>
           </div>
         </aside>
 
@@ -267,7 +294,19 @@ export default function CursoAppShell({
             <div
               className={`mx-auto flex max-w-md items-stretch justify-between gap-1 rounded-[1.35rem] border px-2 py-2 backdrop-blur-md ${dockShell}`}
             >
-              {items.map((item) => renderNavLink(item, true))}
+              {/* Dock: programa primero; mentoría al final como apartado aparte. */}
+              {programItems.map((item) => renderNavLink(item, true))}
+              {mentorshipItems.length ? (
+                <>
+                  <span
+                    className={`mx-0.5 my-1 w-px shrink-0 self-stretch ${
+                      dark ? 'bg-white/20' : 'bg-black/15'
+                    }`}
+                    aria-hidden
+                  />
+                  {mentorshipItems.map((item) => renderNavLink(item, true))}
+                </>
+              ) : null}
             </div>
           </nav>
         ) : null}

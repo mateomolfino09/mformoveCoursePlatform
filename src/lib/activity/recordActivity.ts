@@ -198,6 +198,7 @@ export async function recomputeUserProductStats(
   let practiceSecondsThisWeek = 0;
   const practiceDayKeys = new Set<string>();
   const activeDayKeysThisWeek = new Set<string>();
+  const practiceSecondsByDayKey = new Map<string, number>();
   const completedClassIds = new Set<string>();
   let livesAttended = 0;
   let lastActivityAt: Date | null = null;
@@ -225,6 +226,12 @@ export async function recomputeUserProductStats(
       if (delta > 0) {
         practiceSecondsTotal += delta;
         if (dk && weekKeySet.has(dk)) practiceSecondsThisWeek += delta;
+        if (dk) {
+          practiceSecondsByDayKey.set(
+            dk,
+            (practiceSecondsByDayKey.get(dk) || 0) + delta
+          );
+        }
       }
     }
 
@@ -300,6 +307,15 @@ export async function recomputeUserProductStats(
     }
   }
 
+  const practiceMinutesByDayKey: Record<string, number> = {};
+  for (const [dk, secs] of practiceSecondsByDayKey) {
+    practiceMinutesByDayKey[dk] = Math.round(secs / 60);
+  }
+  // Días con práctica sin minutos de video (p. ej. en vivo): marcar al menos 1 min
+  for (const dk of practiceDayKeys) {
+    if (!practiceMinutesByDayKey[dk]) practiceMinutesByDayKey[dk] = 1;
+  }
+
   const doc = await UserProductStats.findOneAndUpdate(
     { userId: uid, productId: pid },
     {
@@ -315,6 +331,7 @@ export async function recomputeUserProductStats(
         processWeek,
         lastActivityAt,
         practiceDaysByProcessWeek,
+        practiceMinutesByDayKey,
         activeDayKeysThisWeek: [...activeDayKeysThisWeek].sort(),
         lastCountedActiveWeekKey:
           lastCountedActiveWeekKey || existing?.lastCountedActiveWeekKey || '',
@@ -340,6 +357,12 @@ export function serializeStats(doc: any) {
       : doc.practiceDaysByProcessWeek && typeof doc.practiceDaysByProcessWeek === 'object'
         ? { ...doc.practiceDaysByProcessWeek }
         : {};
+  const practiceMinutesByDayKey =
+    doc.practiceMinutesByDayKey instanceof Map
+      ? Object.fromEntries(doc.practiceMinutesByDayKey)
+      : doc.practiceMinutesByDayKey && typeof doc.practiceMinutesByDayKey === 'object'
+        ? { ...doc.practiceMinutesByDayKey }
+        : {};
 
   return {
     practiceMinutesTotal: Number(doc.practiceMinutesTotal) || 0,
@@ -355,6 +378,7 @@ export function serializeStats(doc: any) {
       ? new Date(doc.lastActivityAt).toISOString()
       : null,
     practiceDaysByProcessWeek,
+    practiceMinutesByDayKey,
     activeDayKeysThisWeek: Array.isArray(doc.activeDayKeysThisWeek)
       ? doc.activeDayKeysThisWeek
       : [],
