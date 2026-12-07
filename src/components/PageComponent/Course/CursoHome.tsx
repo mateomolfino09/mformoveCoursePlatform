@@ -3,15 +3,23 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRightIcon, ChevronUpIcon, PlayIcon } from '@heroicons/react/24/outline';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import { useAuth } from '../../../hooks/useAuth';
 import { saveRedirectUrl } from '../../../utils/redirectQueue';
-import { cursoAppDisplayName } from '../../../lib/cursoAppNav';
+import { CURSO_APP_CONTENT_CLASS, cursoAppDisplayName } from '../../../lib/cursoAppNav';
 import { formatDisplayFirstName } from '../../../lib/formatDisplayTitle';
 import { cursoContenidoPath, cursoProgresoPath } from '../../../lib/cursoPaths';
 import CursoAppShell from './CursoAppShell';
+import {
+  AchievementGlow,
+  CursoAmbientGlow,
+  Reveal,
+} from './cursoAppViz';
+import WeekTracker from './stats/WeekTracker';
+import { capturePostHog } from '../../../lib/analytics/posthogClient';
+import { PH } from '../../../lib/analytics/events';
 
 type ContinueClass = {
   classId: string;
@@ -78,6 +86,7 @@ function greetingForName(firstName: string | null, now = new Date()) {
 export default function CursoHome({ slug }: { slug: string }) {
   const router = useRouter();
   const auth = useAuth();
+  const reduce = useReducedMotion();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [continueClass, setContinueClass] = useState<ContinueClass | null>(null);
@@ -163,26 +172,34 @@ export default function CursoHome({ slug }: { slug: string }) {
         body: JSON.stringify({ weeklyGoalDays: days }),
       });
       const data = await res.json().catch(() => ({}));
-      if (res.ok && data.stats) setActivityStats(data.stats);
+      if (res.ok && data.stats) {
+        setActivityStats(data.stats);
+        capturePostHog(PH.weeklyGoalChanged, { weeklyGoalDays: days, slug });
+      }
     } finally {
       setSavingGoal(false);
     }
   };
 
+  const weekDone = activityStats?.activeDaysThisWeek || 0;
+  const weekGoal = activityStats?.weeklyGoalDays || 2;
+  const weekMet = weekDone >= weekGoal;
+
   return (
     <MainSideBar where="membership" flowLayout>
       <CursoAppShell slug={slug} theme="dark" programName={programName}>
-        <div className="min-h-screen bg-palette-ink font-montserrat text-palette-cream">
-          <main className="mx-auto w-full max-w-5xl px-5 pb-36 pt-24 md:px-8 md:pb-28 md:pt-28">
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4 }}
-            >
-              <h1 className="font-montserrat text-[clamp(2rem,5vw,2.75rem)] font-medium leading-[1.1] tracking-tight text-white">
+        <div className="relative min-h-screen overflow-hidden bg-palette-ink font-montserrat text-palette-cream">
+          <CursoAmbientGlow />
+
+          <main className={`relative ${CURSO_APP_CONTENT_CLASS} pb-36 pt-24 md:pb-28 md:pt-28`}>
+            <Reveal>
+              <p className="font-montserrat text-[12px] font-medium uppercase tracking-[0.18em] text-palette-sage/80">
+                {programName}
+              </p>
+              <h1 className="mt-2 font-montserrat text-[clamp(2.6rem,7vw,4rem)] font-semibold leading-[1.02] tracking-tight text-white">
                 {greetingForName(firstName)}
               </h1>
-            </motion.div>
+            </Reveal>
 
             {error ? (
               <p className="mt-6 text-[16px] text-red-300">{error}</p>
@@ -192,132 +209,14 @@ export default function CursoHome({ slug }: { slug: string }) {
               <div className="mt-10 h-56 animate-pulse rounded-3xl bg-white/5" />
             ) : null}
 
-            {!loading && hasCourseAccess && activityStats ? (
-              <motion.section
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.04 }}
-                className="mt-8"
-              >
-                <div className="flex flex-wrap items-end justify-between gap-3">
-                  <div>
-                    <p className="font-montserrat text-[14px] text-white/55">Esta semana</p>
-                    <p className="mt-1 font-montserrat text-[22px] font-medium text-white">
-                      {activityStats.activeDaysThisWeek} de {activityStats.weeklyGoalDays}{' '}
-                      días
-                    </p>
-                  </div>
-                  <label className="flex items-center gap-2 text-[13px] text-white/65">
-                    Meta
-                    <select
-                      value={activityStats.weeklyGoalDays}
-                      disabled={savingGoal}
-                      onChange={(e) => updateWeeklyGoal(Number(e.target.value))}
-                      className="min-h-[44px] rounded-xl border border-white/20 bg-white px-3 text-gray-900"
-                      aria-label="Días de práctica por semana"
-                    >
-                      {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                        <option key={n} value={n}>
-                          {n}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                </div>
-                <div className="mt-4 flex gap-2" aria-hidden>
-                  {(activityStats.weekDayKeys || []).map((key) => {
-                    const active = (activityStats.activeDayKeysThisWeek || []).includes(key);
-                    return (
-                      <span
-                        key={key}
-                        className={`h-2.5 w-2.5 rounded-full ${
-                          active ? 'bg-palette-sage' : 'bg-white/20'
-                        }`}
-                      />
-                    );
-                  })}
-                </div>
-              </motion.section>
-            ) : null}
-
-            {!loading &&
-            quests?.justCompleted &&
-            !quests.justCompleted.completionSeen &&
-            !dismissedCompletion ? (
-              <motion.div
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="mt-6 rounded-2xl border border-palette-sage/40 bg-palette-sage/15 px-5 py-4"
-              >
-                <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-sage">
-                  Logrado
-                </p>
-                <p className="mt-1 text-[16px] font-medium text-white">
-                  {quests.justCompleted.title}
-                </p>
-                {quests.justCompleted.completionMessage ? (
-                  <p className="mt-2 text-[15px] leading-relaxed text-white/80">
-                    {quests.justCompleted.completionMessage}
-                  </p>
-                ) : null}
-                <button
-                  type="button"
-                  className="mt-3 text-[13px] font-semibold text-white/70 underline-offset-2 hover:underline"
-                  onClick={async () => {
-                    setDismissedCompletion(true);
-                    if (quests.justCompleted?.id) {
-                      await fetch(`/api/curso/${encodeURIComponent(slug)}/quests`, {
-                        method: 'PATCH',
-                        credentials: 'include',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                          userQuestId: quests.justCompleted.id,
-                          completionSeen: true,
-                        }),
-                      }).catch(() => null);
-                    }
-                  }}
-                >
-                  Entendido
-                </button>
-              </motion.div>
-            ) : null}
-
-            {!loading && quests?.next ? (
-              <motion.section
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.06 }}
-                className="mt-6 rounded-2xl bg-white/[0.06] px-5 py-4"
-              >
-                <p className="text-[13px] text-white/55">Próximo desafío</p>
-                <p className="mt-1 text-[17px] font-medium text-white">{quests.next.title}</p>
-                {quests.next.description ? (
-                  <p className="mt-1 text-[14px] text-white/65">{quests.next.description}</p>
-                ) : null}
-                {typeof quests.next.progress === 'number' &&
-                typeof quests.next.target === 'number' &&
-                quests.next.target > 1 ? (
-                  <p className="mt-2 text-[13px] text-palette-sage">
-                    {quests.next.progress} de {quests.next.target}
-                  </p>
-                ) : null}
-              </motion.section>
-            ) : null}
-
             {!loading && continueClass ? (
-              <motion.section
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.05 }}
-                className="mt-8 md:mt-10"
-              >
-                <p className="mb-3 font-montserrat text-[14px] text-white/55">
-                  {continueClass.eyebrow}
+              <Reveal delay={0.04} className="mt-8 md:mt-10">
+                <p className="mb-4 font-montserrat text-[clamp(1.15rem,2.5vw,1.45rem)] font-semibold tracking-tight text-white">
+                  Tu siguiente clase
                 </p>
                 <Link
                   href={continueClass.href}
-                  className="group relative block overflow-hidden rounded-[1.75rem] bg-[#1a1a17]"
+                  className="group relative block overflow-hidden rounded-[1.75rem] bg-[#1a1a17] ring-1 ring-white/10 transition hover:ring-palette-sage/40"
                 >
                   <div className="relative aspect-[16/10] w-full md:aspect-[21/9]">
                     {continueClass.thumbnail ? (
@@ -325,12 +224,13 @@ export default function CursoHome({ slug }: { slug: string }) {
                       <img
                         src={continueClass.thumbnail}
                         alt=""
-                        className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"
+                        className="h-full w-full object-cover transition duration-700 group-hover:scale-[1.03]"
                       />
                     ) : (
-                      <div className="h-full w-full bg-gradient-to-br from-[#2a2a24] to-[#141411]" />
+                      <div className="h-full w-full bg-gradient-to-br from-[#2a2a24] via-[#1a1a16] to-[#0e0e0c]" />
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-r from-black/75 via-black/35 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent md:hidden" />
                     <div className="absolute inset-0 flex items-end p-6 md:items-center md:p-10">
                       <div className="max-w-md">
                         <h2 className="font-montserrat text-[clamp(1.5rem,3.5vw,2.15rem)] font-medium leading-tight tracking-tight text-white">
@@ -343,37 +243,144 @@ export default function CursoHome({ slug }: { slug: string }) {
                         ) : null}
                       </div>
                     </div>
-                    <span className="absolute right-5 top-1/2 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-white text-palette-ink shadow-lg transition group-hover:scale-105 md:right-10 md:h-16 md:w-16">
+                    <motion.span
+                      className="absolute right-5 top-1/2 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-palette-sage text-palette-ink shadow-[0_0_32px_-4px_rgba(172,174,137,0.7)] transition group-hover:scale-105 md:right-10 md:h-16 md:w-16"
+                      animate={
+                        reduce
+                          ? undefined
+                          : {
+                              boxShadow: [
+                                '0 0 28px -4px rgba(172,174,137,0.45)',
+                                '0 0 40px -2px rgba(172,174,137,0.75)',
+                                '0 0 28px -4px rgba(172,174,137,0.45)',
+                              ],
+                            }
+                      }
+                      transition={{ duration: 2.4, repeat: Infinity, ease: 'easeInOut' }}
+                    >
                       <PlayIcon className="h-7 w-7 md:h-8 md:w-8" aria-hidden />
-                    </span>
+                    </motion.span>
                   </div>
                 </Link>
-              </motion.section>
+              </Reveal>
+            ) : null}
+
+            {!loading && hasCourseAccess && activityStats ? (
+              <Reveal delay={0.08} className="mt-8 md:mt-10">
+                <section className="overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-white/[0.04] px-5 py-6 md:px-7 md:py-7">
+                  <WeekTracker
+                    weekDayKeys={activityStats.weekDayKeys || []}
+                    activeDayKeys={activityStats.activeDayKeysThisWeek || []}
+                    activeDays={weekDone}
+                    weeklyGoal={weekGoal}
+                  />
+                  <div className="mt-6">
+                    <p className="mb-2 font-montserrat text-[12px] text-palette-cream/50">
+                      Meta semanal
+                    </p>
+                    <div
+                      role="radiogroup"
+                      aria-label="Días de práctica por semana"
+                      className="inline-flex rounded-full border border-white/12 bg-black/30 p-1"
+                    >
+                      {[1, 2, 3, 4, 5, 6, 7].map((n) => {
+                        const selected = weekGoal === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            role="radio"
+                            aria-checked={selected}
+                            disabled={savingGoal}
+                            onClick={() => {
+                              if (n !== weekGoal) updateWeeklyGoal(n);
+                            }}
+                            className={`relative min-h-[40px] min-w-[36px] rounded-full px-2.5 font-montserrat text-[13px] font-medium tabular-nums transition disabled:opacity-60 sm:min-w-[40px] ${
+                              selected
+                                ? 'bg-palette-sage text-palette-ink shadow-[0_0_20px_-6px_rgba(172,174,137,0.7)]'
+                                : 'text-palette-cream/55 hover:bg-white/[0.06] hover:text-palette-cream'
+                            }`}
+                          >
+                            {n}
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {weekMet ? (
+                      <p className="mt-3 font-montserrat text-[13px] font-medium text-palette-sage">
+                        Meta alcanzada esta semana
+                      </p>
+                    ) : null}
+                  </div>
+                </section>
+              </Reveal>
+            ) : null}
+
+            {!loading &&
+            quests?.justCompleted &&
+            !quests.justCompleted.completionSeen &&
+            !dismissedCompletion ? (
+              <Reveal delay={0.08} className="mt-6">
+                <AchievementGlow>
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-palette-sage">
+                    Logrado
+                  </p>
+                  <p className="mt-1 text-[17px] font-medium text-white">
+                    {quests.justCompleted.title}
+                  </p>
+                  {quests.justCompleted.completionMessage ? (
+                    <p className="mt-2 text-[15px] leading-relaxed text-white/80">
+                      {quests.justCompleted.completionMessage}
+                    </p>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="mt-3 text-[13px] font-semibold text-white/70 underline-offset-2 hover:underline"
+                    onClick={async () => {
+                      setDismissedCompletion(true);
+                      if (quests.justCompleted?.id) {
+                        capturePostHog(PH.questCompleted, {
+                          questId: quests.justCompleted.id,
+                          slug,
+                        });
+                        await fetch(`/api/curso/${encodeURIComponent(slug)}/quests`, {
+                          method: 'PATCH',
+                          credentials: 'include',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({
+                            userQuestId: quests.justCompleted.id,
+                            completionSeen: true,
+                          }),
+                        }).catch(() => null);
+                      }
+                    }}
+                  >
+                    Entendido
+                  </button>
+                </AchievementGlow>
+              </Reveal>
             ) : null}
 
             {!loading && pending.length > 0 ? (
-              <motion.ul
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.1 }}
-                className="mt-8 space-y-3"
-              >
-                {pending.map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex flex-col gap-3 rounded-2xl bg-white/[0.06] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
-                  >
-                    <p className="text-[16px] leading-snug text-white/90">{item.title}</p>
-                    <Link
-                      href={item.href}
-                      className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-palette-sage px-5 text-[13px] font-semibold text-palette-ink transition hover:bg-palette-sage-soft"
+              <Reveal delay={0.14} className="mt-8">
+                <ul className="space-y-3">
+                  {pending.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex flex-col gap-3 rounded-2xl border border-palette-sage/25 bg-palette-sage/[0.08] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      {item.cta}
-                      <ArrowRightIcon className="h-4 w-4" />
-                    </Link>
-                  </li>
-                ))}
-              </motion.ul>
+                      <p className="text-[16px] leading-snug text-white/90">{item.title}</p>
+                      <Link
+                        href={item.href}
+                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-palette-sage px-5 text-[13px] font-semibold text-palette-ink transition hover:bg-palette-sage-soft"
+                      >
+                        {item.cta}
+                        <ArrowRightIcon className="h-4 w-4" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
             ) : null}
 
             {!loading && nextGroupLabel ? (
@@ -381,25 +388,20 @@ export default function CursoHome({ slug }: { slug: string }) {
             ) : null}
 
             {!loading && hasCourseAccess ? (
-              <motion.div
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.12 }}
-                className="mt-8 flex flex-wrap gap-3"
-              >
+              <Reveal delay={0.16} className="mt-8 flex flex-wrap gap-3">
                 <Link
                   href={cursoContenidoPath(slug)}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-white/20 px-5 text-[13px] font-semibold text-white transition hover:border-white/40"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-white/20 px-5 text-[13px] font-semibold text-white transition hover:border-white/40 hover:bg-white/[0.04]"
                 >
                   Ir a la práctica
                 </Link>
                 <Link
                   href={cursoProgresoPath(slug)}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-white/20 px-5 text-[13px] font-semibold text-white transition hover:border-white/40"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-palette-sage/40 bg-palette-sage/10 px-5 text-[13px] font-semibold text-palette-sage transition hover:bg-palette-sage/20"
                 >
                   Ver mi progreso
                 </Link>
-              </motion.div>
+              </Reveal>
             ) : null}
           </main>
 
@@ -407,7 +409,20 @@ export default function CursoHome({ slug }: { slug: string }) {
             <div className="fixed inset-x-0 bottom-[5.5rem] z-30 px-3 pt-2 md:bottom-4 md:left-[13.5rem] md:pb-0">
               <Link
                 href={invite.href}
-                className="mx-auto flex max-w-5xl items-center gap-4 rounded-2xl border border-white/10 bg-[#1c1c18]/95 px-4 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md md:px-5"
+                onClick={() => {
+                  if (invite.kind === 'mentoria') {
+                    capturePostHog(PH.mentoriaCtaClicked, {
+                      slug,
+                      source: 'home_invite',
+                    });
+                  } else {
+                    capturePostHog(PH.purchaseCtaClicked, {
+                      slug,
+                      source: 'home_invite',
+                    });
+                  }
+                }}
+                className="mx-auto flex max-w-7xl items-center gap-4 rounded-2xl border border-palette-sage/25 bg-[#1c1c18]/95 px-3 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-4 md:px-5"
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-montserrat text-[15px] font-medium text-white">

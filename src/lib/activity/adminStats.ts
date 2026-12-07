@@ -159,6 +159,26 @@ export async function getGroupActivityPanel(productId: string) {
   }
 
   const total = students.length || 1;
+
+  /** Alumnos con ≥1 día de práctica por semana de proceso (1–12). */
+  const weeklyActiveCounts = Array.from({ length: 12 }, () => 0);
+  for (const stats of statsList) {
+    const byWeek =
+      stats?.practiceDaysByProcessWeek instanceof Map
+        ? Object.fromEntries(stats.practiceDaysByProcessWeek)
+        : stats?.practiceDaysByProcessWeek || {};
+    for (let w = 1; w <= 12; w += 1) {
+      const days = byWeek[String(w)] || byWeek[w as unknown as string] || [];
+      if (Array.isArray(days) && days.length > 0) {
+        weeklyActiveCounts[w - 1] += 1;
+      }
+    }
+  }
+  const weeklyActive = weeklyActiveCounts.map((activos, i) => ({
+    week: `S${i + 1}`,
+    activos,
+  }));
+
   return {
     totals: {
       students: students.length,
@@ -177,6 +197,7 @@ export async function getGroupActivityPanel(productId: string) {
           : 0,
       },
     },
+    weeklyActive,
     needHelp: needHelp.sort((a, b) => {
       const ta = a.lastActivityAt ? new Date(a.lastActivityAt).getTime() : 0;
       const tb = b.lastActivityAt ? new Date(b.lastActivityAt).getTime() : 0;
@@ -225,7 +246,7 @@ export async function exportStatsCsv(productId: string): Promise<string> {
       s.practiceMinutesTotal || 0,
       s.practiceMinutesThisWeek || 0,
       s.activeDaysThisWeek || 0,
-      s.weeklyGoalDays || 3,
+      s.weeklyGoalDays || 2,
       s.activeWeeksTotal || 0,
       s.classesCompleted || 0,
       s.livesAttended || 0,

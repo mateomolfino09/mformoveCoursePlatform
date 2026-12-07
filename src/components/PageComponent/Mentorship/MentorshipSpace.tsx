@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import MainSideBar from '../../MainSidebar/MainSideBar';
+import { CURSO_APP_CONTENT_CLASS } from '../../../lib/cursoAppNav';
 import CursoAppShell from '../Course/CursoAppShell';
 import ProfileMentorshipSection from '../Profile/ProfileMentorshipSection';
 import { useAuth } from '../../../hooks/useAuth';
@@ -52,7 +53,7 @@ export default function MentorshipSpace() {
       <MainSideBar where="mentorship" flowLayout>
         <CursoAppShell theme="light" hasMentorshipAccess={false}>
           <div className="min-h-screen bg-palette-cream font-montserrat text-palette-ink">
-            <main className="mx-auto w-full max-w-2xl px-5 pb-36 pt-24 md:px-8 md:pb-28 md:pt-28">
+            <main className={`${CURSO_APP_CONTENT_CLASS} pb-36 pt-24 md:pb-28 md:pt-28`}>
               <motion.div
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -96,7 +97,7 @@ export default function MentorshipSpace() {
     <MainSideBar where="mentorship" flowLayout>
       <CursoAppShell theme="light" hasMentorshipAccess>
         <div className="min-h-screen bg-palette-cream font-montserrat text-palette-ink">
-          <main className="mx-auto w-full max-w-2xl px-5 pb-36 pt-24 md:px-8 md:pb-28 md:pt-28">
+          <main className={`${CURSO_APP_CONTENT_CLASS} pb-36 pt-24 md:pb-28 md:pt-28`}>
             <h1 className="font-montserrat text-[clamp(1.85rem,4.5vw,2.5rem)] font-medium leading-tight tracking-tight">
               Tu mentoría
             </h1>

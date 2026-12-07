@@ -48,15 +48,15 @@ const QUESTS = [
     completionMessage: 'Primera clase hecha. El resto se construye así: de a una.',
   },
   {
-    key: 'tres_dias_semana',
-    title: 'Practicá 3 días en una misma semana',
+    key: 'dos_dias_semana',
+    title: 'Practicá 2 días en una misma semana',
     description: 'La constancia corta vale más que un día largo aislado.',
     kind: 'weekly',
-    condition: { eventType: 'active_days_in_week', count: 3 },
+    condition: { eventType: 'active_days_in_week', count: 2 },
     availableFrom: 1,
     availableUntil: 3,
     order: 3,
-    completionMessage: 'Tres días en la misma semana. Eso es ritmo.',
+    completionMessage: 'Dos días en la misma semana. Eso es ritmo.',
   },
   {
     key: 'modulo_percibir',
@@ -200,6 +200,52 @@ async function main() {
     );
     upserted += 1;
     console.log(`  ✓ ${q.key}`);
+  }
+
+  // Sustituye el desafío viejo de 3 días (meta mínima ahora = 2).
+  const oldThree = await QuestDefinition.findOneAndUpdate(
+    { productId: product._id, key: 'tres_dias_semana' },
+    {
+      $set: {
+        active: false,
+        title: 'Practicá 2 días en una misma semana',
+        description: 'La constancia corta vale más que un día largo aislado.',
+        condition: { eventType: 'active_days_in_week', count: 2 },
+        completionMessage: 'Dos días en la misma semana. Eso es ritmo.',
+      },
+    },
+    { new: true }
+  ).lean();
+
+  const newTwo = await QuestDefinition.findOne({
+    productId: product._id,
+    key: 'dos_dias_semana',
+  }).lean();
+
+  if (oldThree) {
+    console.log('  · Desactivado/actualizado legado: tres_dias_semana');
+  }
+
+  if (oldThree && newTwo) {
+    const UserQuest =
+      mongoose.models.UserQuest ||
+      mongoose.model(
+        'UserQuest',
+        new mongoose.Schema({}, { strict: false }),
+        'userquests'
+      );
+    const moved = await UserQuest.updateMany(
+      { productId: product._id, questDefinitionId: oldThree._id },
+      {
+        $set: {
+          questDefinitionId: newTwo._id,
+          target: 2,
+        },
+      }
+    );
+    console.log(
+      `  · UserQuests migrados a dos_dias_semana: ${moved.modifiedCount || 0}`
+    );
   }
 
   console.log(`Listo: ${upserted} desafíos.`);

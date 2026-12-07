@@ -2,6 +2,7 @@ import { CUERPO_AUTONOMO_COURSE_SLUG } from '../constants/mentorshipCuerpoAutono
 import { hasActiveMentorship } from './mentorshipUser';
 import {
   cursoBibliotecaPath,
+  cursoComunidadPath,
   cursoContenidoPath,
   cursoInicioPath,
   cursoLandingPath,
@@ -13,6 +14,12 @@ export type CursoAppNavId = 'inicio' | 'practica' | 'progreso' | 'comunidad' | '
 export type CursoAppNavTheme = 'light' | 'dark';
 
 export type CursoAppNavGroup = 'program' | 'mentorship';
+
+/** Ancho y padding del contenido en el área logueada (Inicio, Práctica, Progreso…). */
+export const CURSO_APP_CONTENT_MAX = 'max-w-7xl';
+export const CURSO_APP_CONTENT_PAD = 'px-3 sm:px-4 md:px-5';
+export const CURSO_APP_CONTENT_CLASS = `mx-auto w-full ${CURSO_APP_CONTENT_MAX} ${CURSO_APP_CONTENT_PAD}`;
+
 
 export type CursoAppNavItem = {
   id: CursoAppNavId;
@@ -88,6 +95,7 @@ export function isCursoAppSurface(pathname: string, slug?: string | null): boole
     parsed.subpath === 'empezar' ||
     parsed.subpath === 'contenido' ||
     parsed.subpath === 'progreso' ||
+    parsed.subpath === 'comunidad' ||
     parsed.subpath === 'evaluacion' ||
     parsed.subpath === 'biblioteca' ||
     parsed.subpath === 'desbloquea'
@@ -103,6 +111,7 @@ export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
     parsed?.subpath === 'clase' ||
     parsed?.subpath === 'biblioteca' ||
     parsed?.subpath === 'progreso' ||
+    parsed?.subpath === 'comunidad' ||
     parsed?.subpath === 'evaluacion' ||
     parsed?.subpath === 'desbloquea'
   ) {
@@ -142,7 +151,7 @@ export function buildCursoAppNavItems(
     {
       id: 'comunidad',
       label: 'Comunidad',
-      href: hasCourse ? `${contenido}#comunidad` : cursoDesbloqueaPath(slug, 'comunidad'),
+      href: hasCourse ? cursoComunidadPath(slug) : cursoDesbloqueaPath(slug, 'comunidad'),
       locked: !hasCourse,
       group: 'program',
     },
@@ -162,7 +171,7 @@ export function splitCursoAppNavItems(items: CursoAppNavItem[]) {
   return { program, mentorship };
 }
 
-export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId | null {
+export function activeCursoAppNavId(pathname: string, _hash = ''): CursoAppNavId | null {
   if (pathname === '/cuenta' || pathname.startsWith('/cuenta/')) return null;
   if (pathname === '/mentoria/espacio' || pathname.startsWith('/mentoria/espacio/')) {
     return 'mentoria';
@@ -174,6 +183,7 @@ export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId 
   if (!parsed) return null;
   if (parsed.subpath === 'inicio') return 'inicio';
   if (parsed.subpath === 'progreso' || parsed.subpath === 'evaluacion') return 'progreso';
+  if (parsed.subpath === 'comunidad') return 'comunidad';
   if (parsed.subpath === 'desbloquea') {
     const parts = pathname.split('/').filter(Boolean);
     const seccion = parts[parts.length - 1];
@@ -181,9 +191,11 @@ export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId 
     if (seccion === 'progreso') return 'progreso';
     if (seccion === 'comunidad') return 'comunidad';
   }
-  if (parsed.subpath === 'biblioteca' || parsed.subpath === 'clase') return 'practica';
-  if (parsed.subpath === 'contenido') {
-    if (hash === '#comunidad' || hash === 'comunidad') return 'comunidad';
+  if (
+    parsed.subpath === 'biblioteca' ||
+    parsed.subpath === 'clase' ||
+    parsed.subpath === 'contenido'
+  ) {
     return 'practica';
   }
   return null;

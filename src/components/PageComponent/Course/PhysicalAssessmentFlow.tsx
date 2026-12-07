@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -19,6 +19,8 @@ import {
   hubSectionTitleOnLight,
 } from './courseHubTypography';
 import CursoAppShell from './CursoAppShell';
+import { capturePostHog } from '../../../lib/analytics/posthogClient';
+import { PH } from '../../../lib/analytics/events';
 
 type Option = { value: string; label: string };
 type AngleDef = { id: string; name: string; points: string[]; unit: string };
@@ -168,6 +170,12 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   const [photoConsent, setPhotoConsent] = useState<Payload['photoConsent']>(undefined);
   const [consentSaving, setConsentSaving] = useState(false);
   const [photoSkipped, setPhotoSkipped] = useState<Record<string, boolean>>({});
+  const completedRef = useRef(false);
+  const stepMetaRef = useRef<{ step: string; testId: string | null; slug: string }>({
+    step: 'intro',
+    testId: null,
+    slug,
+  });
 
   const moment = data?.current?.moment || 'week_0';
   const questions = useMemo(
@@ -201,6 +209,12 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
         if (!cancelled) {
           setData(json);
           setPhotoConsent(json.photoConsent);
+          if (json.current) {
+            capturePostHog(PH.assessmentStarted, {
+              slug,
+              moment: json.current.moment,
+            });
+          }
         }
       })
       .catch((err) => {
@@ -210,6 +224,29 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, [slug, router]);
+
+  useEffect(() => {
+    const stepName = steps[cursor] || 'intro';
+    stepMetaRef.current = {
+      step: stepName,
+      testId: stepName.startsWith('test:')
+        ? tests[Number(stepName.split(':')[1])]?.id || null
+        : null,
+      slug,
+    };
+  }, [steps, cursor, tests, slug]);
+
+  useEffect(() => {
+    return () => {
+      if (completedRef.current) return;
+      const meta = stepMetaRef.current;
+      capturePostHog(PH.assessmentAbandoned, {
+        slug: meta.slug,
+        lastStep: meta.step,
+        testId: meta.testId,
+      });
+    };
+  }, []);
 
   useEffect(() => {
     const attempt = data?.attempt;
@@ -243,7 +280,20 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error || 'No se pudo guardar');
-      if (action === 'complete') router.push(cursoProgresoPath(slug));
+      if (action === 'save') {
+        capturePostHog(PH.assessmentStepCompleted, {
+          slug,
+          step: step.startsWith('test:') ? 'test' : step,
+          testId: step.startsWith('test:')
+            ? tests[testIndex]?.id || null
+            : null,
+        });
+      }
+      if (action === 'complete') {
+        completedRef.current = true;
+        capturePostHog(PH.assessmentCompleted, { slug });
+        router.push(cursoProgresoPath(slug));
+      }
       return true;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar');
@@ -277,7 +327,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
     <MainSideBar where="membership" flowLayout>
       <CursoAppShell slug={slug} hideMobileDock={active}>
       <div className="min-h-screen bg-palette-cream pb-32 pt-20 font-montserrat text-palette-ink">
-        <div className="mx-auto w-full max-w-lg px-4">
+        <div className="mx-auto w-full max-w-3xl px-3 sm:px-4 md:px-5">
           <div className="flex items-center gap-4 text-[13px]">
             <Link href={cursoContenidoPath(slug)} className="text-palette-stone transition hover:text-palette-ink">
               Programa
@@ -649,7 +699,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
 
         {active ? (
           <div className="fixed inset-x-0 bottom-0 z-30 border-t border-palette-stone/15 bg-palette-cream/95 px-4 py-3.5 backdrop-blur-md">
-            <div className="mx-auto flex max-w-lg gap-2.5">
+            <div className="mx-auto flex max-w-3xl gap-2.5">
               <button
                 type="button"
                 className="inline-flex h-12 items-center justify-center rounded-full border-2 border-palette-ink/20 px-5 font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-ink transition hover:border-palette-ink disabled:opacity-35"

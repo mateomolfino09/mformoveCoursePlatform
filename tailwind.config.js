@@ -9,6 +9,7 @@ module.exports = {
     './src/common/**/*.{js,ts,jsx,tsx,mdx}',
     './src/constants/**/*.{js,ts,jsx,tsx,mdx}',
     './src/lib/**/*.{js,ts,jsx,tsx,mdx}',
+    './node_modules/@tremor/react/**/*.{js,ts,jsx,tsx}',
   ],
   theme: {
     fontFamily: {
@@ -17,6 +18,8 @@ module.exports = {
       lora: ["var(--font-lora)", "Georgia", "serif"],
       raleway: ["var(--font-raleway)", "sans-serif"]
     },
+    transparent: 'transparent',
+    current: 'currentColor',
     extend: {
       backgroundImage: {
         'custom-vertical': 'linear-gradient(180deg, rgba(179, 189, 208, 1) 0%, rgba(243, 244, 247, 1) 50%, rgba(243, 244, 247, 1) 100%)',
@@ -66,10 +69,132 @@ module.exports = {
           white: '#FAF8F4',
           cream: '#FAF8F4',
         },
-      }
+        /* Escala para charts Tremor (colors={["sage"]}) — acento = sage-vivid */
+        sage: {
+          50: '#f6f6ef',
+          100: '#ececd9',
+          200: '#dfe0c3',
+          300: '#d2d3b4',
+          400: '#c5c6a6',
+          500: '#8fad3a',
+          600: '#6b8e23',
+          700: '#5a7a1e',
+          800: '#424B54',
+          900: '#141411',
+          950: '#0a0a08',
+        },
+        /* Tremor UI tokens → palette (área CA oscura) */
+        tremor: {
+          brand: {
+            faint: '#1a1a16',
+            muted: '#2a2a24',
+            subtle: '#c5c6a6',
+            DEFAULT: '#8fad3a',
+            emphasis: '#6b8e23',
+            inverted: '#141411',
+          },
+          background: {
+            muted: '#0e0e0c',
+            subtle: '#1a1a16',
+            DEFAULT: '#141411',
+            emphasis: '#787867',
+          },
+          border: {
+            DEFAULT: 'rgba(255,255,255,0.12)',
+          },
+          ring: {
+            DEFAULT: '#8fad3a',
+          },
+          content: {
+            subtle: '#787867',
+            DEFAULT: 'rgba(250,248,244,0.72)',
+            emphasis: '#FAF8F4',
+            strong: '#FFFFFF',
+            inverted: '#141411',
+          },
+        },
+        'dark-tremor': {
+          brand: {
+            faint: '#1a1a16',
+            muted: '#2a2a24',
+            subtle: '#c5c6a6',
+            DEFAULT: '#8fad3a',
+            emphasis: '#6b8e23',
+            inverted: '#141411',
+          },
+          background: {
+            muted: '#0e0e0c',
+            subtle: '#1a1a16',
+            DEFAULT: '#141411',
+            emphasis: '#787867',
+          },
+          border: {
+            DEFAULT: 'rgba(255,255,255,0.12)',
+          },
+          ring: {
+            DEFAULT: '#8fad3a',
+          },
+          content: {
+            subtle: '#787867',
+            DEFAULT: 'rgba(250,248,244,0.72)',
+            emphasis: '#FAF8F4',
+            strong: '#FFFFFF',
+            inverted: '#141411',
+          },
+        },
+      },
+      boxShadow: {
+        'tremor-input': '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+        'tremor-card': '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        'tremor-dropdown': '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+        'dark-tremor-input': '0 1px 2px 0 rgb(0 0 0 / 0.05)',
+        'dark-tremor-card': '0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)',
+        'dark-tremor-dropdown': '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+      },
+      borderRadius: {
+        'tremor-small': '0.375rem',
+        'tremor-default': '0.5rem',
+        'tremor-full': '9999px',
+      },
+      fontSize: {
+        'tremor-label': ['0.75rem', { lineHeight: '1rem' }],
+        'tremor-default': ['0.875rem', { lineHeight: '1.25rem' }],
+        'tremor-title': ['1.125rem', { lineHeight: '1.75rem' }],
+        'tremor-metric': ['1.875rem', { lineHeight: '2.25rem' }],
+      },
     }
   },
+  safelist: [
+    {
+      pattern:
+        /^(bg-(?:sage|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+      variants: ['hover', 'ui-selected'],
+    },
+    {
+      pattern:
+        /^(text-(?:sage|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+      variants: ['hover', 'ui-selected'],
+    },
+    {
+      pattern:
+        /^(border-(?:sage|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+      variants: ['hover', 'ui-selected'],
+    },
+    {
+      pattern:
+        /^(ring-(?:sage|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+    },
+    {
+      pattern:
+        /^(stroke-(?:sage|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+    },
+    {
+      pattern:
+        /^(fill-(?:sage|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950))$/,
+    },
+  ],
   plugins: [
+    require('@tailwindcss/forms'),
     require('tailwindcss-textshadow'),
     require('tailwind-scrollbar-hide'),
     require('tailwind-scrollbar')

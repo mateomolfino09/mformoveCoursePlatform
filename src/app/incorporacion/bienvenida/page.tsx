@@ -9,6 +9,8 @@ import Player from '@vimeo/player';
 import MainSideBar from '../../../components/MainSidebar/MainSideBar';
 import ShimmerBox from '../../../components/ShimmerBox';
 import { useAuth } from '../../../hooks/useAuth';
+import { capturePostHog } from '../../../lib/analytics/posthogClient';
+import { PH } from '../../../lib/analytics/events';
 
 export default function BienvenidaPage() {
   const router = useRouter();
@@ -34,6 +36,7 @@ export default function BienvenidaPage() {
 
   useEffect(() => {
     setIsVisible(true);
+    capturePostHog(PH.onboardingViewed, { screen: 'bienvenida' });
   }, []);
 
   // Scroll para efecto tipo Index: video se achica y redondea

@@ -1,10 +1,13 @@
 'use client';
 
+import { useEffect } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import MainSideBar from '../../MainSidebar/MainSideBar';
-import { cursoAppDisplayName } from '../../../lib/cursoAppNav';
+import { CURSO_APP_CONTENT_CLASS, cursoAppDisplayName } from '../../../lib/cursoAppNav';
 import { cursoLandingPath } from '../../../lib/cursoPaths';
+import { capturePostHog } from '../../../lib/analytics/posthogClient';
+import { PH } from '../../../lib/analytics/events';
 import CursoAppShell from './CursoAppShell';
 
 export type LockedSeccion = 'practica' | 'progreso' | 'comunidad';
@@ -52,11 +55,15 @@ export default function CursoSectionLocked({ slug, seccion }: Props) {
   const programName = cursoAppDisplayName(slug);
   const landingHref = cursoLandingPath(slug);
 
+  useEffect(() => {
+    capturePostHog(PH.lockedSectionViewed, { section: seccion, slug });
+  }, [seccion, slug]);
+
   return (
     <MainSideBar where="membership" flowLayout>
       <CursoAppShell slug={slug} theme="dark" hasCourseAccess={false} programName={programName}>
         <div className="min-h-screen bg-palette-ink font-montserrat text-palette-cream">
-          <main className="mx-auto w-full max-w-3xl px-5 pb-36 pt-24 md:px-8 md:pb-28 md:pt-28">
+          <main className={`${CURSO_APP_CONTENT_CLASS} pb-36 pt-24 md:pb-28 md:pt-28`}>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -108,6 +115,13 @@ export default function CursoSectionLocked({ slug, seccion }: Props) {
             >
               <Link
                 href={landingHref}
+                onClick={() =>
+                  capturePostHog(PH.purchaseCtaClicked, {
+                    section: seccion,
+                    slug,
+                    source: 'locked_section',
+                  })
+                }
                 className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-palette-sage px-6 text-[14px] font-semibold text-palette-ink transition hover:bg-palette-sage-soft"
               >
                 Sumarme a Cuerpo Autónomo

@@ -1,12 +1,19 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { motion } from 'framer-motion';
+import Link from 'next/link';
 import {
   hubBlockTitle,
   hubBodyMuted,
   hubEyebrow,
+  hubMeta,
+  hubPrimaryCta,
+  hubSecondaryCta,
   hubSectionTitle,
 } from './courseHubTypography';
+import { capturePostHog } from '../../../lib/analytics/posthogClient';
+import { PH } from '../../../lib/analytics/events';
 
 export type CourseHubComunidad = {
   whatsappGrupo: {
@@ -35,41 +42,139 @@ export type CourseHubComunidad = {
 
 type Props = {
   comunidad: CourseHubComunidad;
+  /** Si true, omití el título de sección (útil cuando la página ya tiene H1). */
+  hideSectionHeading?: boolean;
 };
 
-const btnPrimaryClass =
-  'inline-flex items-center justify-center rounded-full bg-palette-cream text-palette-ink border-2 border-palette-cream/80 font-montserrat font-semibold text-xs uppercase tracking-[0.1em] px-4 py-2 md:text-base md:tracking-[0.14em] md:px-8 md:py-3.5 hover:bg-palette-sage hover:border-palette-sage hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-lg';
+function Block({
+  children,
+  delay = 0,
+}: {
+  children: ReactNode;
+  delay?: number;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: '-40px' }}
+      transition={{ duration: 0.35, delay, ease: [0.16, 1, 0.3, 1] }}
+      className="rounded-[1.5rem] border border-white/[0.08] bg-white/[0.04] px-5 py-6 md:px-6 md:py-7"
+    >
+      {children}
+    </motion.div>
+  );
+}
 
-export default function CourseContentHubCommunity({ comunidad }: Props) {
-  const { whatsappGrupo } = comunidad;
-  if (!whatsappGrupo?.url && !whatsappGrupo?.titulo) return null;
+export default function CourseContentHubCommunity({
+  comunidad,
+  hideSectionHeading = false,
+}: Props) {
+  const { whatsappGrupo, proximoEncuentro, contactoMateo } = comunidad;
+  const hasWhatsapp = Boolean(whatsappGrupo?.url || whatsappGrupo?.titulo);
+  const hasEncuentro = Boolean(proximoEncuentro);
+  const hasContacto = Boolean(
+    contactoMateo?.titulo || contactoMateo?.url || contactoMateo?.mentoriaUrl
+  );
+
+  if (!hasWhatsapp && !hasEncuentro && !hasContacto) return null;
 
   return (
-    <section className="max-w-2xl" aria-label="Comunidad">
-      <div className="mb-6 md:mb-8">
-        <p className={`${hubEyebrow} mb-2`}>Comunidad</p>
-        <h2 className={`${hubSectionTitle} max-w-xl`}>Grupo de WhatsApp</h2>
-      </div>
+    <section className="max-w-3xl space-y-5 md:space-y-6" aria-label="Comunidad">
+      {!hideSectionHeading ? (
+        <div className="mb-2 md:mb-4">
+          <p className={`${hubEyebrow} mb-2`}>Comunidad</p>
+          <h2 className={`${hubSectionTitle} max-w-xl`}>Conectá con el grupo</h2>
+        </div>
+      ) : null}
 
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: '-40px' }}
-        transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <h3 className={`${hubBlockTitle} mb-2`}>{whatsappGrupo.titulo}</h3>
-        <p className={`${hubBodyMuted} mb-4`}>{whatsappGrupo.descripcion}</p>
-        {whatsappGrupo.url ? (
-          <a
-            href={whatsappGrupo.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={btnPrimaryClass}
-          >
-            {whatsappGrupo.ctaTexto}
-          </a>
-        ) : null}
-      </motion.div>
+      {hasWhatsapp ? (
+        <Block>
+          <h3 className={`${hubBlockTitle} mb-2`}>{whatsappGrupo.titulo}</h3>
+          <p className={`${hubBodyMuted} mb-5`}>{whatsappGrupo.descripcion}</p>
+          {whatsappGrupo.url ? (
+            <a
+              href={whatsappGrupo.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={hubPrimaryCta}
+            >
+              {whatsappGrupo.ctaTexto || 'Unirme al grupo'}
+            </a>
+          ) : null}
+        </Block>
+      ) : null}
+
+      {proximoEncuentro ? (
+        <Block delay={0.05}>
+          <p className={`${hubEyebrow} mb-2`}>Próximo encuentro</p>
+          <h3 className={`${hubBlockTitle} mb-2`}>{proximoEncuentro.titulo}</h3>
+          {proximoEncuentro.descripcion ? (
+            <p className={`${hubBodyMuted} mb-3`}>{proximoEncuentro.descripcion}</p>
+          ) : null}
+          <p className={`${hubMeta} mb-5`}>
+            {[proximoEncuentro.fechaFormateada, proximoEncuentro.horaFormateada]
+              .filter(Boolean)
+              .join(' · ')}
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {proximoEncuentro.zoomLink ? (
+              <a
+                href={proximoEncuentro.zoomLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={hubPrimaryCta}
+              >
+                Entrar al Zoom
+              </a>
+            ) : null}
+            {proximoEncuentro.calendarUrl ? (
+              <a
+                href={proximoEncuentro.calendarUrl}
+                className={hubSecondaryCta}
+              >
+                Agregar al calendario
+              </a>
+            ) : null}
+          </div>
+        </Block>
+      ) : null}
+
+      {hasContacto ? (
+        <Block delay={0.1}>
+          <h3 className={`${hubBlockTitle} mb-2`}>
+            {contactoMateo.titulo || 'Escribirle a Mateo'}
+          </h3>
+          {contactoMateo.descripcion ? (
+            <p className={`${hubBodyMuted} mb-5`}>{contactoMateo.descripcion}</p>
+          ) : null}
+          <div className="flex flex-wrap gap-3">
+            {contactoMateo.url ? (
+              <a
+                href={contactoMateo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={hubPrimaryCta}
+              >
+                {contactoMateo.ctaTexto || 'Escribirme por WhatsApp'}
+              </a>
+            ) : null}
+            {contactoMateo.mentoriaUrl ? (
+              <Link
+                href={contactoMateo.mentoriaUrl}
+                onClick={() =>
+                  capturePostHog(PH.mentoriaCtaClicked, {
+                    source: 'comunidad',
+                  })
+                }
+                className={hubSecondaryCta}
+              >
+                Ver mentoría
+              </Link>
+            ) : null}
+          </div>
+        </Block>
+      ) : null}
     </section>
   );
 }

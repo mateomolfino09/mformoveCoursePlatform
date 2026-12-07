@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useRef } from 'react';
+import { capturePostHog } from '../lib/analytics/posthogClient';
+import { PH } from '../lib/analytics/events';
 
 type Options = {
   productId: string | null | undefined;
@@ -60,6 +62,10 @@ export function useClassActivityTracking({
           positionSec: lastPositionRef.current,
         },
       });
+      capturePostHog(
+        reason === 'manual' ? PH.classMarkedDone : PH.classCompleted,
+        { classId: String(classId), reason }
+      );
     },
     [canTrack, productId, classId]
   );
@@ -74,6 +80,7 @@ export function useClassActivityTracking({
       refId: classId,
       metadata: { positionSec: lastPositionRef.current },
     });
+    capturePostHog(PH.classStarted, { classId: String(classId) });
   }, [canTrack, productId, classId]);
 
   const onPause = useCallback(() => {

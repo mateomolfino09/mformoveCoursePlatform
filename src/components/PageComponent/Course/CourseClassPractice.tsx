@@ -766,7 +766,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
           </div>
         </div>
 
-        <div className="md:hidden w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-7 font-montserrat">
+        <div className="md:hidden mx-auto w-full max-w-7xl px-3 sm:px-4 py-8 flex flex-col gap-7 font-montserrat">
           <Link
             href={routes.user.perfil}
             className={`${landingEyebrowDark} !text-palette-cream/70 hover:!text-palette-cream inline-flex items-center gap-1.5 w-fit transition-colors`}
@@ -828,8 +828,8 @@ export default function CourseClassPractice({ slug, classId }: Props) {
             <div
               className={`relative isolate mx-auto overflow-hidden border-t border-white/10 bg-palette-ink shadow-[0_-20px_50px_-12px_rgba(0,0,0,0.65),0_0_40px_-8px_rgba(172,174,137,0.18)] sm:rounded-2xl sm:border sm:border-white/10 ${
                 isLastClassOfCourse
-                  ? 'flex max-w-4xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-8 md:flex-row md:items-center md:gap-6'
-                  : 'flex max-w-3xl items-center gap-3 px-4 py-3.5 sm:px-5'
+                  ? 'flex max-w-7xl flex-col gap-5 px-3 py-6 sm:px-5 sm:py-8 md:flex-row md:items-center md:gap-6'
+                  : 'flex max-w-7xl items-center gap-3 px-3 py-3.5 sm:px-4'
               }`}
             >
               <CourseDarkSectionBackground />

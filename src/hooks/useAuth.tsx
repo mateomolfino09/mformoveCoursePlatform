@@ -1,11 +1,13 @@
 'use client'
-import React, {useState, useContext, createContext, useCallback} from "react";
+import React, {useState, useContext, createContext, useCallback, useEffect} from "react";
 import Cookie from 'js-cookie'
 import axios from "axios";
 import endpoints from "../services/api";
 import { User } from "../../typings";
 import { serialize } from "v8";
 import state from "../valtio";
+import { identifyFromUser } from "../lib/analytics/identifyUser";
+import { resetPostHog } from "../lib/analytics/posthogClient";
 
 const AuthContext = createContext<any>(null);
 
@@ -39,12 +41,17 @@ function useProvideAuth() {
 				})
 			const user = await res.json()
 			setUser(user.user)
+			identifyFromUser(user.user)
 			return user
 		  }
 		} catch (error) {
 		  setUser(null);
 		}
 	  };
+
+	useEffect(() => {
+		if (user) identifyFromUser(user);
+	}, [user]);
 
 	const signIn = async (email: string, password: string) => {
 		try {
@@ -77,6 +84,7 @@ function useProvideAuth() {
 
 				const user = await res.json()
 				setUser(user.user)
+				identifyFromUser(user.user)
 				return {message:'Login Exitoso', type: 'success', user: user.user}
 				
 			}
@@ -104,6 +112,7 @@ function useProvideAuth() {
 
 			const user = await res.json()
 			setUser(user.user)
+			identifyFromUser(user.user)
 			return {message:'Login Exitoso', type: 'success', user: user.user}
 							
 		} catch (error: any) {
@@ -141,6 +150,7 @@ function useProvideAuth() {
 
 				const user = await res.json()
 				setUser(user.user)
+				identifyFromUser(user.user)
 				return {message:'Login Exitoso', type: 'success'}
 				
 			}
@@ -156,6 +166,7 @@ function useProvideAuth() {
 	const signOut = () => {
 		Cookie.remove('userToken');
 		setUser(null);
+		resetPostHog();
 	};
 
 	const setUserBack = (user: User) => {

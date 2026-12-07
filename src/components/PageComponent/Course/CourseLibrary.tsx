@@ -741,7 +741,7 @@ export function CourseResourceView({ slug, recursoId }: { slug: string; recursoI
           </div>
         </div>
 
-        <div className="md:hidden w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-7 font-montserrat">
+        <div className="md:hidden mx-auto w-full max-w-7xl px-3 sm:px-4 py-8 flex flex-col gap-7 font-montserrat">
           <Link
             href={cursoBibliotecaPath(slug)}
             className={`${landingEyebrowDark} !text-palette-cream/70 hover:!text-palette-cream inline-flex items-center gap-1.5 w-fit transition-colors`}

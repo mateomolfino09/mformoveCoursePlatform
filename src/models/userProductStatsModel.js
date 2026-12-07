@@ -13,7 +13,7 @@ const userProductStatsSchema = new mongoose.Schema(
     /** Días con al menos un evento de práctica esta semana (hora Montevideo). */
     activeDaysThisWeek: { type: Number, default: 0 },
     /** Meta de días por semana que elige el alumno (1–7). */
-    weeklyGoalDays: { type: Number, default: 3, min: 1, max: 7 },
+    weeklyGoalDays: { type: Number, default: 2, min: 1, max: 7 },
     /** Semanas en las que llegó a la meta (acumuladas, nunca se resetean). */
     activeWeeksTotal: { type: Number, default: 0 },
     classesCompleted: { type: Number, default: 0 },

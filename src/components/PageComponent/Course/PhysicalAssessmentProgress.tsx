@@ -1,9 +1,11 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import MainSideBar from '../../MainSidebar/MainSideBar';
+import { CURSO_APP_CONTENT_CLASS } from '../../../lib/cursoAppNav';
 import { cursoContenidoPath } from '../../../lib/cursoPaths';
 import { saveRedirectUrl } from '../../../utils/redirectQueue';
 import AssessmentNotice from './AssessmentNotice';
@@ -18,6 +20,25 @@ import {
   hubSectionTitle,
   hubSecondaryCta,
 } from './courseHubTypography';
+import {
+  CursoAmbientGlow,
+  HeatCell,
+  Reveal,
+} from './cursoAppViz';
+import ProgressSummaryCards from './stats/ProgressSummaryCards';
+
+const EvaluationCompareList = dynamic(
+  () => import('./stats/EvaluationCompareList'),
+  { ssr: false }
+);
+const PerceptionLineChart = dynamic(
+  () => import('./stats/PerceptionLineChart'),
+  { ssr: false }
+);
+const ModuleProgressBars = dynamic(
+  () => import('./stats/ModuleProgressBars'),
+  { ssr: false }
+);
 
 type Point = {
   label: string;
@@ -106,14 +127,8 @@ const cardClass =
 function weekdayMon0(dayKey: string): number {
   const [y, m, d] = dayKey.split('-').map(Number);
   if (!y || !m || !d) return 0;
-  const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); // 0=Dom
+  const utcDay = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   return (utcDay + 6) % 7;
-}
-
-function oliveTone(minutes: number): string {
-  if (minutes >= 30) return 'bg-palette-sage';
-  if (minutes >= 12) return 'bg-palette-sage/70';
-  return 'bg-palette-sage/45';
 }
 
 function countPracticeDays(byWeek: Record<string, string[]> | undefined): number {
@@ -134,62 +149,33 @@ function formatDate(value?: string | null) {
   });
 }
 
-function Bars({ points }: { points: Point[] }) {
-  const numbers = points
-    .map((point) => point.number)
-    .filter((value): value is number => value != null);
-  const max = Math.max(1, ...numbers);
-  if (!numbers.length) return null;
-  return (
-    <div className="mt-4 flex items-end gap-3">
-      {points.map((point) => (
-        <div key={point.label} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
-          <div className="flex h-28 w-full items-end rounded-xl bg-white/[0.06]">
-            <div
-              className="w-full rounded-xl bg-palette-sage"
-              style={{
-                height: `${
-                  point.number == null ? 0 : Math.max(10, (point.number / max) * 100)
-                }%`,
-              }}
-            />
-          </div>
-          <span className="font-montserrat text-[14px] font-medium tabular-nums text-palette-cream">
-            {point.number ?? '—'}
-          </span>
-          <span className={`${hubMeta} text-center`}>{point.label}</span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function SectionCard({
   eyebrow,
   title,
   children,
+  delay = 0,
 }: {
   eyebrow: string;
   title: string;
   children: React.ReactNode;
+  delay?: number;
 }) {
   return (
-    <section className={`mt-8 md:mt-10 ${cardClass}`}>
+    <Reveal delay={delay} className={`mt-8 md:mt-10 ${cardClass}`}>
       <p className={hubEyebrow}>{eyebrow}</p>
       <h2 className={`mt-2 ${hubSectionTitle}`}>{title}</h2>
       <div className="mt-6">{children}</div>
-    </section>
+    </Reveal>
   );
 }
 
-/** Vistas de captura / revisión visual (no afectan datos reales salvo el overlay). */
 function buildDemoStats(vista: string): ActivityStats | null {
   if (vista === 'vacia') {
     return {
       practiceMinutesTotal: 0,
       practiceMinutesThisWeek: 0,
       activeDaysThisWeek: 0,
-      weeklyGoalDays: 3,
+      weeklyGoalDays: 2,
       activeWeeksTotal: 0,
       classesCompleted: 0,
       livesAttended: 0,
@@ -288,7 +274,18 @@ function ConstancyGrid({
 
   return (
     <div className="overflow-x-auto pb-1">
-      {/* Desktop: 12 columnas (semanas) × 7 filas (días) */}
+      <div className="mb-4 flex flex-wrap items-center gap-4 text-[12px] text-palette-cream/50">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage/45" /> Poco
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage/70" /> Medio
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage" /> Más minutos
+        </span>
+      </div>
+
       <div className="hidden min-w-[520px] md:block">
         <div
           className="grid gap-1.5"
@@ -298,7 +295,9 @@ function ConstancyGrid({
           {Array.from({ length: 12 }, (_, i) => (
             <span
               key={`h-${i}`}
-              className="text-center font-montserrat text-[14px] font-medium text-palette-cream/55"
+              className={`text-center font-montserrat text-[14px] font-medium ${
+                i + 1 === current ? 'text-palette-sage' : 'text-palette-cream/55'
+              }`}
             >
               S{i + 1}
             </span>
@@ -311,18 +310,14 @@ function ConstancyGrid({
               {Array.from({ length: 12 }, (_, weekIdx) => {
                 const week = weekIdx + 1;
                 const hit = cells.get(`${week}-${dayIdx}`);
-                const future = week > current;
-                const isCurrent = week === current;
-                let tone = 'bg-white/[0.08]';
-                if (hit) tone = oliveTone(hit.minutes);
-                else if (future) tone = 'bg-white/[0.04]';
                 return (
-                  <span
+                  <HeatCell
                     key={`${week}-${dayIdx}`}
+                    minutes={hit ? hit.minutes : null}
+                    future={week > current}
+                    current={week === current}
                     title={hit?.dayKey}
-                    className={`aspect-square w-full rounded-[4px] ${tone} ${
-                      isCurrent ? 'ring-1 ring-palette-sage/70 ring-offset-1 ring-offset-palette-ink' : ''
-                    } ${future && !hit ? 'opacity-40' : ''}`}
+                    delay={0.01 * (weekIdx + dayIdx * 0.3)}
                   />
                 );
               })}
@@ -331,7 +326,6 @@ function ConstancyGrid({
         </div>
       </div>
 
-      {/* Móvil: 7 columnas (días) × 12 filas (semanas) */}
       <div className="md:hidden">
         <div
           className="grid gap-1.5"
@@ -348,26 +342,24 @@ function ConstancyGrid({
           ))}
           {Array.from({ length: 12 }, (_, weekIdx) => {
             const week = weekIdx + 1;
-            const future = week > current;
-            const isCurrent = week === current;
             return (
               <div key={`mrow-${week}`} className="contents">
-                <span className="flex items-center font-montserrat text-[14px] font-medium text-palette-cream/55">
+                <span
+                  className={`flex items-center font-montserrat text-[14px] font-medium ${
+                    week === current ? 'text-palette-sage' : 'text-palette-cream/55'
+                  }`}
+                >
                   S{week}
                 </span>
                 {Array.from({ length: 7 }, (_, dayIdx) => {
                   const hit = cells.get(`${week}-${dayIdx}`);
-                  let tone = 'bg-white/[0.08]';
-                  if (hit) tone = oliveTone(hit.minutes);
-                  else if (future) tone = 'bg-white/[0.04]';
                   return (
-                    <span
+                    <HeatCell
                       key={`m-${week}-${dayIdx}`}
-                      className={`aspect-square w-full rounded-[4px] ${tone} ${
-                        isCurrent
-                          ? 'ring-1 ring-palette-sage/70 ring-offset-1 ring-offset-palette-ink'
-                          : ''
-                      } ${future && !hit ? 'opacity-40' : ''}`}
+                      minutes={hit ? hit.minutes : null}
+                      future={week > current}
+                      current={week === current}
+                      delay={0.012 * (weekIdx + dayIdx)}
                     />
                   );
                 })}
@@ -447,22 +439,23 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
     (stats?.classesCompleted || 0) > 0 ||
     (stats?.practiceMinutesTotal || 0) > 0;
   const practicaHref = cursoContenidoPath(slug);
-
   const demoEvaluation = vista === 'semana12';
 
   return (
     <MainSideBar where="membership" flowLayout>
       <CursoAppShell slug={slug} theme="dark">
-        <div className="relative min-h-screen bg-palette-ink font-montserrat text-palette-cream">
-          <main className="relative mx-auto w-full max-w-3xl px-5 pb-28 pt-24 md:px-8 md:pb-24 md:pt-28">
-            <div>
+        <div className="relative min-h-screen overflow-hidden bg-palette-ink font-montserrat text-palette-cream">
+          <CursoAmbientGlow />
+
+          <main className={`relative ${CURSO_APP_CONTENT_CLASS} pb-28 pt-24 md:pb-24 md:pt-28`}>
+            <Reveal>
               <h1 className="font-montserrat text-[clamp(2rem,5vw,2.75rem)] font-medium leading-[1.08] tracking-tight text-white">
                 Tu progreso
               </h1>
               <p className={`mt-3 max-w-xl ${hubBodyMuted}`}>
                 Lo que vas construyendo, semana a semana.
               </p>
-            </div>
+            </Reveal>
 
             {error ? (
               <p className="mt-6 text-[15px] text-red-300">{error}</p>
@@ -471,85 +464,22 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
               <div className="mt-10 h-40 animate-pulse rounded-[1.5rem] bg-white/5" />
             ) : null}
 
-            {/* 1. Resumen */}
             {stats ? (
-              <section className={`mt-8 md:mt-10 ${cardClass}`}>
-                {!hasActivity ? (
-                  <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-                    <div>
-                      <p className="font-montserrat text-[14px] text-palette-cream/55">
-                        Semana {processWeek} de 12
-                      </p>
-                      <div className="mt-3 h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full bg-palette-sage"
-                          style={{ width: `${(processWeek / 12) * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                    <Link href={practicaHref} className={hubPrimaryCta}>
-                      Empezá tu primera clase
-                    </Link>
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-4">
-                    <div className="col-span-2 sm:col-span-1">
-                      <p className="font-montserrat text-[14px] text-palette-cream/55">
-                        Semana
-                      </p>
-                      <p className="mt-1 font-montserrat text-[1.65rem] font-medium leading-none tracking-tight text-white">
-                        {processWeek}
-                        <span className="text-[1rem] font-normal text-palette-cream/50">
-                          {' '}
-                          de 12
-                        </span>
-                      </p>
-                      <div className="mt-3 h-1 overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full bg-palette-sage"
-                          style={{ width: `${(processWeek / 12) * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <p className="font-montserrat text-[14px] text-palette-cream/55">
-                        Esta semana
-                      </p>
-                      <p className="mt-1 font-montserrat text-[1.65rem] font-medium leading-none tracking-tight text-white">
-                        {stats.activeDaysThisWeek}
-                        <span className="text-[1rem] font-normal text-palette-cream/50">
-                          {' '}
-                          de {stats.weeklyGoalDays}
-                        </span>
-                      </p>
-                      <p className={`mt-2 ${hubMeta}`}>días</p>
-                    </div>
-                    <div>
-                      <p className="font-montserrat text-[14px] text-palette-cream/55">
-                        Práctica
-                      </p>
-                      <p className="mt-1 font-montserrat text-[1.65rem] font-medium leading-none tracking-tight text-white">
-                        {practiceDaysTotal}
-                      </p>
-                      <p className={`mt-2 ${hubMeta}`}>días en total</p>
-                    </div>
-                    <div>
-                      <p className="font-montserrat text-[14px] text-palette-cream/55">
-                        Clases
-                      </p>
-                      <p className="mt-1 font-montserrat text-[1.65rem] font-medium leading-none tracking-tight text-white">
-                        {stats.classesCompleted}
-                      </p>
-                      <p className={`mt-2 ${hubMeta}`}>hechas</p>
-                    </div>
-                  </div>
-                )}
-              </section>
+              <Reveal delay={0.05} className="mt-8 md:mt-10">
+                <ProgressSummaryCards
+                  processWeek={processWeek}
+                  activeDaysThisWeek={stats.activeDaysThisWeek}
+                  weeklyGoalDays={stats.weeklyGoalDays}
+                  practiceDaysTotal={practiceDaysTotal}
+                  classesCompleted={stats.classesCompleted}
+                  hasActivity={hasActivity}
+                  practicaHref={practicaHref}
+                />
+              </Reveal>
             ) : null}
 
-            {/* 2. Constancia */}
             {stats ? (
-              <SectionCard eyebrow="Práctica" title="Constancia">
+              <SectionCard eyebrow="Práctica" title="Constancia" delay={0.08}>
                 {!hasActivity ? (
                   <div className="flex flex-col items-start gap-4">
                     <p className={hubBodyMuted}>
@@ -568,6 +498,9 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                         : 'semanas activas'}{' '}
                       · {practiceDaysTotal}{' '}
                       {practiceDaysTotal === 1 ? 'día' : 'días'}
+                      {stats.practiceMinutesTotal > 0
+                        ? ` · ${stats.practiceMinutesTotal} min`
+                        : ''}
                     </p>
                     <ConstancyGrid
                       processWeek={processWeek}
@@ -579,13 +512,12 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
               </SectionCard>
             ) : null}
 
-            {/* 3. Evaluación */}
-            {(data || demoEvaluation) ? (
-              <SectionCard eyebrow="Cuerpo" title="Evaluación">
+            {data || demoEvaluation ? (
+              <SectionCard eyebrow="Cuerpo" title="Evaluación" delay={0.1}>
                 {data?.current ? (
                   <Link
                     href={data.current.href}
-                    className="group mb-6 flex flex-col gap-1 rounded-[1.25rem] border border-palette-sage/35 bg-palette-sage/10 px-5 py-5 transition hover:bg-palette-sage/15"
+                    className="group mb-6 flex flex-col gap-1 rounded-[1.25rem] border border-palette-sage/40 bg-gradient-to-br from-palette-sage/20 to-transparent px-5 py-5 shadow-[0_0_40px_-16px_rgba(172,174,137,0.55)] transition hover:from-palette-sage/25"
                   >
                     <span className="font-montserrat text-[11px] font-medium uppercase tracking-[0.16em] text-palette-sage">
                       Pendiente
@@ -605,6 +537,19 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                     <p className={hubBodyMuted}>
                       Más estabilidad al sostener. La percepción de esfuerzo bajó.
                     </p>
+                    <EvaluationCompareList
+                      items={[
+                        {
+                          id: 'demo-sostener',
+                          name: 'Sostener',
+                          beforeNumber: 4,
+                          afterNumber: 7,
+                          beforeLabel: 'Inicio',
+                          afterLabel: 'S12',
+                          changeText: '+3',
+                        },
+                      ]}
+                    />
                   </div>
                 ) : null}
 
@@ -650,70 +595,106 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   </p>
                 ) : null}
 
-                {data?.tests?.map((test) => {
-                  const photoPoints = test.points.filter((point) => point.photoKey);
-                  return (
-                    <article
-                      key={test.id}
-                      className="mt-8 border-t border-white/10 pt-8 first:mt-6 first:border-0 first:pt-0"
-                    >
-                      <h3 className={hubBlockTitle}>{test.name}</h3>
-                      {test.resultType === 'level' ? (
-                        <p className={`mt-3 ${hubBodyMuted}`}>
-                          {test.points
-                            .map((point) => point.text)
-                            .filter(Boolean)
-                            .join(' → ') || 'Sin datos'}
-                        </p>
-                      ) : (
-                        <Bars points={test.points} />
-                      )}
-                      {test.photoEnabled && photoPoints.length ? (
-                        <div className="mt-5 grid grid-cols-2 gap-3">
-                          {photoPoints.map((point) => (
-                            <div
-                              key={`${point.label}-${point.photoKey}`}
-                              className="overflow-hidden rounded-2xl bg-black/40"
-                            >
-                              <AssessmentPhotoThumb
-                                slug={slug}
-                                photoKey={point.photoKey || ''}
-                              />
-                              <div className="bg-white/[0.06] px-3 py-2.5">
-                                <p className="font-montserrat text-[14px] font-medium text-palette-cream">
-                                  {point.label}
-                                </p>
-                                <p className={hubMeta}>{formatDate(point.completedAt)}</p>
-                                <button
-                                  type="button"
-                                  disabled={busyKey === point.photoKey}
-                                  className="mt-1.5 min-h-[44px] text-[13px] text-red-300 underline disabled:opacity-50"
-                                  onClick={() =>
-                                    point.photoKey && deletePhoto(point.photoKey)
-                                  }
-                                >
-                                  {busyKey === point.photoKey
-                                    ? 'Borrando…'
-                                    : 'Borrar foto'}
-                                </button>
+                {data?.tests?.length ? (
+                  <div className="mt-8 border-t border-white/10 pt-8">
+                    <EvaluationCompareList
+                      items={data.tests.map((test) => {
+                        const numeric = test.points.filter(
+                          (p) => typeof p.number === 'number'
+                        );
+                        const first = numeric[0];
+                        const last = numeric[numeric.length - 1];
+                        const delta =
+                          typeof first?.number === 'number' &&
+                          typeof last?.number === 'number'
+                            ? last.number - first.number
+                            : null;
+                        return {
+                          id: test.id,
+                          name: test.name,
+                          levelText:
+                            test.resultType === 'level'
+                              ? test.points
+                                  .map((p) => p.text)
+                                  .filter(Boolean)
+                                  .join(' → ') || null
+                              : null,
+                          beforeLabel: first?.label || 'Inicial',
+                          afterLabel: last?.label || 'Última',
+                          beforeNumber:
+                            test.resultType === 'level' ? null : first?.number ?? null,
+                          afterNumber:
+                            test.resultType === 'level' ? null : last?.number ?? null,
+                          changeText:
+                            delta != null
+                              ? `${delta > 0 ? '+' : ''}${delta}${
+                                  test.resultType === 'number' ? ' repeticiones' : ''
+                                }`
+                              : data.comparison.find((c) => c.testId === test.id)?.change,
+                        };
+                      })}
+                    />
+                    {data.tests.map((test) => {
+                      const photoPoints = test.points.filter((point) => point.photoKey);
+                      if (!test.photoEnabled || !photoPoints.length) return null;
+                      return (
+                        <div key={`photos-${test.id}`} className="mt-6">
+                          <p className={hubBlockTitle}>{test.name} · fotos</p>
+                          <div className="mt-3 grid grid-cols-2 gap-3">
+                            {photoPoints.map((point) => (
+                              <div
+                                key={`${point.label}-${point.photoKey}`}
+                                className="overflow-hidden rounded-2xl bg-black/40 ring-1 ring-white/10"
+                                data-ph-block
+                              >
+                                <AssessmentPhotoThumb
+                                  slug={slug}
+                                  photoKey={point.photoKey || ''}
+                                />
+                                <div className="bg-white/[0.06] px-3 py-2.5">
+                                  <p className="font-montserrat text-[14px] font-medium text-palette-cream">
+                                    {point.label}
+                                  </p>
+                                  <p className={hubMeta}>
+                                    {formatDate(point.completedAt)}
+                                  </p>
+                                  <button
+                                    type="button"
+                                    disabled={busyKey === point.photoKey}
+                                    className="mt-1.5 min-h-[44px] text-[13px] text-red-300 underline disabled:opacity-50"
+                                    onClick={() =>
+                                      point.photoKey && deletePhoto(point.photoKey)
+                                    }
+                                  >
+                                    {busyKey === point.photoKey
+                                      ? 'Borrando…'
+                                      : 'Borrar foto'}
+                                  </button>
+                                </div>
                               </div>
-                            </div>
-                          ))}
+                            ))}
+                          </div>
                         </div>
-                      ) : null}
-                    </article>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                ) : null}
 
-                {data?.perception?.map((item) => (
-                  <article
-                    key={item.id}
-                    className="mt-8 border-t border-white/10 pt-8"
-                  >
-                    <h3 className={hubBlockTitle}>{item.label}</h3>
-                    <Bars points={item.points} />
-                  </article>
-                ))}
+                {data?.perception?.length ? (
+                  <div className="mt-10 border-t border-white/10 pt-8">
+                    <p className={hubEyebrow}>Percepción</p>
+                    <h3 className={`mt-2 ${hubSectionTitle}`}>Cómo te sentís</h3>
+                    <div className="mt-5">
+                      <PerceptionLineChart
+                        series={data.perception.map((item) => ({
+                          id: item.id,
+                          label: item.label,
+                          points: item.points,
+                        }))}
+                      />
+                    </div>
+                  </div>
+                ) : null}
 
                 {data && data.options.length > 1 ? (
                   <div className="mt-10 border-t border-white/10 pt-8">
@@ -751,13 +732,19 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                     </div>
                     <div className="mt-6 space-y-4">
                       {data.comparison.map((item) => (
-                        <article key={item.testId}>
+                        <article
+                          key={item.testId}
+                          className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3"
+                        >
                           <p className={hubBlockTitle}>{item.name}</p>
                           <p className={`mt-1 ${hubBodyMuted}`}>{item.change}</p>
                         </article>
                       ))}
                       {data.perceptionComparison.map((item) => (
-                        <article key={item.key}>
+                        <article
+                          key={item.key}
+                          className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3"
+                        >
                           <p className={hubBlockTitle}>{item.label}</p>
                           <p className={`mt-1 ${hubBodyMuted}`}>{item.change}</p>
                         </article>
@@ -768,61 +755,57 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
               </SectionCard>
             ) : null}
 
-            {/* 4. Módulos */}
             {stats ? (
-              <SectionCard eyebrow="Camino" title="Módulos">
-                <ul className="space-y-5">
-                  {(['percibir', 'ordenar', 'construir'] as const).map((key) => {
-                    const pct = Number(stats.moduleProgress?.[key]) || 0;
-                    return (
-                      <li key={key}>
-                        <div className="flex items-baseline justify-between gap-3">
-                          <span className={hubBlockTitle}>{MODULE_LABELS[key]}</span>
-                          <span className="font-montserrat text-[14px] tabular-nums text-palette-cream/55">
-                            {pct}%
-                          </span>
-                        </div>
-                        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-                          <div
-                            className="h-full rounded-full bg-palette-sage transition-[width] duration-500"
-                            style={{ width: `${Math.min(100, pct)}%` }}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
+              <SectionCard eyebrow="Camino" title="Módulos" delay={0.12}>
+                {(Number(stats.moduleProgress?.percibir) || 0) +
+                  (Number(stats.moduleProgress?.ordenar) || 0) +
+                  (Number(stats.moduleProgress?.construir) || 0) ===
+                0 ? (
+                  <div className="flex flex-col items-start gap-4">
+                    <p className={hubBodyMuted}>
+                      Los módulos se van llenando a medida que practicás
+                    </p>
+                    <Link href={practicaHref} className={hubPrimaryCta}>
+                      Ir a practicar
+                    </Link>
+                  </div>
+                ) : (
+                  <ModuleProgressBars
+                    modules={(['percibir', 'ordenar', 'construir'] as const).map(
+                      (key) => ({
+                        key,
+                        label: MODULE_LABELS[key],
+                        percent: Number(stats.moduleProgress?.[key]) || 0,
+                      })
+                    )}
+                  />
+                )}
               </SectionCard>
             ) : null}
 
-            {/* 5. Desafíos */}
             {data?.quests || demoStats ? (
-              <SectionCard eyebrow="Práctica con sentido" title="Desafíos">
+              <SectionCard eyebrow="Práctica con sentido" title="Desafíos" delay={0.14}>
                 {(data?.quests?.active || []).length === 0 && !demoStats ? (
                   <p className={hubBodyMuted}>No hay desafíos activos ahora.</p>
                 ) : null}
-                {demoStats && vista === 'semana3' && !(data?.quests?.active || []).length ? (
+                {demoStats &&
+                vista === 'semana3' &&
+                !(data?.quests?.active || []).length ? (
                   <ul className="space-y-4">
                     <li className="border-b border-white/10 pb-5">
-                      <p className={hubBlockTitle}>Tres días esta semana</p>
+                      <p className={hubBlockTitle}>Dos días esta semana</p>
                       <p className={`mt-1.5 ${hubBodyMuted}`}>
-                        Sumá práctica en tres días distintos.
+                        Sumá práctica en dos días distintos.
                       </p>
                       <p className="mt-3 font-montserrat text-[14px] font-medium text-palette-cream">
-                        2 de 3
+                        1 de 2
                       </p>
-                      <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-                        <div
-                          className="h-full rounded-full bg-palette-sage"
-                          style={{ width: '66%' }}
-                        />
-                      </div>
                     </li>
                   </ul>
                 ) : null}
                 {(data?.quests?.active || []).length > 0 ? (
                   <ul className="space-y-4">
-                    {data!.quests!.active.map((q) => (
+                    {data!.quests!.active.slice(0, 3).map((q) => (
                       <li
                         key={q.id}
                         className="border-b border-white/10 pb-5 last:border-0 last:pb-0"
@@ -836,17 +819,6 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                             {q.progress} de {q.target}
                           </p>
                         ) : null}
-                        <div className="mt-2.5 h-1.5 overflow-hidden rounded-full bg-white/10">
-                          <div
-                            className="h-full rounded-full bg-palette-sage"
-                            style={{
-                              width: `${Math.min(
-                                100,
-                                q.target > 0 ? (q.progress / q.target) * 100 : 0
-                              )}%`,
-                            }}
-                          />
-                        </div>
                       </li>
                     ))}
                   </ul>
@@ -857,7 +829,10 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                     <p className={hubEyebrow}>Logrados</p>
                     <ul className="mt-4 space-y-4">
                       {data!.quests!.completed.map((q) => (
-                        <li key={q.id}>
+                        <li
+                          key={q.id}
+                          className="rounded-xl border border-palette-sage/20 bg-palette-sage/[0.06] px-4 py-3"
+                        >
                           <p className={hubBlockTitle}>{q.title}</p>
                           {q.completedAt ? (
                             <p className={`mt-0.5 ${hubMeta}`}>

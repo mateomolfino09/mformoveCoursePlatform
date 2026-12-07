@@ -182,7 +182,7 @@ export async function recomputeUserProductStats(
   const existing = await UserProductStats.findOne({ userId: uid, productId: pid }).lean();
   const weeklyGoalDays = Math.min(
     7,
-    Math.max(1, Number(existing?.weeklyGoalDays) || 3)
+    Math.max(1, Number(existing?.weeklyGoalDays) || 2)
   );
 
   const events = await ActivityEvent.find({ userId: uid, productId: pid })
@@ -368,7 +368,7 @@ export function serializeStats(doc: any) {
     practiceMinutesTotal: Number(doc.practiceMinutesTotal) || 0,
     practiceMinutesThisWeek: Number(doc.practiceMinutesThisWeek) || 0,
     activeDaysThisWeek: Number(doc.activeDaysThisWeek) || 0,
-    weeklyGoalDays: Number(doc.weeklyGoalDays) || 3,
+    weeklyGoalDays: Number(doc.weeklyGoalDays) || 2,
     activeWeeksTotal: Number(doc.activeWeeksTotal) || 0,
     classesCompleted: Number(doc.classesCompleted) || 0,
     moduleProgress,
@@ -391,7 +391,7 @@ export async function setWeeklyGoalDays(
   productId: string | mongoose.Types.ObjectId,
   days: number
 ) {
-  const goal = Math.min(7, Math.max(1, Math.round(Number(days) || 3)));
+  const goal = Math.min(7, Math.max(1, Math.round(Number(days) || 2)));
   await UserProductStats.findOneAndUpdate(
     {
       userId: new mongoose.Types.ObjectId(String(userId)),
