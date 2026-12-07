@@ -8,9 +8,7 @@ import FooterProfile from './FooterProfile';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import { motion } from 'framer-motion';
 import ProfileSkeleton from '../../ProfileSkeleton';
-import ProfileCommunitySection from './ProfileCommunitySection';
-import AccountPendingSection, { type PendingItem } from './AccountPendingSection';
-import AccountProgramsSection, { type ProgramCard } from './AccountProgramsSection';
+import ProfileMentorshipSection from './ProfileMentorshipSection';
 import { useLogout } from '../../../hooks/useLogout';
 import { routes } from '../../../constants/routes';
 import { hasMentorshipRecord } from '../../../lib/mentorshipUser';
@@ -26,9 +24,6 @@ function Profile() {
   const auth = useAuth()
   const { performLogout } = useLogout(routes.navegation.index);
   const [initialLoading, setInitialLoading] = useState(true)
-  const [pending, setPending] = useState<PendingItem[]>([])
-  const [programs, setPrograms] = useState<ProgramCard[]>([])
-  const [dashboardReady, setDashboardReady] = useState(false)
 
   useEffect(() => {
     const cookies: any = Cookies.get('userToken')
@@ -41,40 +36,6 @@ function Profile() {
       auth.fetchUser()
     }
   }, [auth.user, router]);
-
-  useEffect(() => {
-    let cancelled = false;
-    const loadDashboard = async () => {
-      try {
-        const response = await fetch('/api/user/cuenta/programas', {
-          credentials: 'include',
-          cache: 'no-store',
-        });
-        if (!response.ok) {
-          if (!cancelled) {
-            setPending([]);
-            setPrograms([]);
-          }
-          return;
-        }
-        const data = await response.json();
-        if (cancelled) return;
-        setPending(Array.isArray(data.pending) ? data.pending : []);
-        setPrograms(Array.isArray(data.programs) ? data.programs : []);
-      } catch {
-        if (!cancelled) {
-          setPending([]);
-          setPrograms([]);
-        }
-      } finally {
-        if (!cancelled) setDashboardReady(true);
-      }
-    };
-    loadDashboard();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -108,18 +69,16 @@ function Profile() {
     }
   };
 
-  const firstCourseSlug = programs.find((program) => program.slug?.trim())?.slug?.trim() || null;
-  const hasCourses = programs.length > 0;
   const showMentorship = hasMentorshipRecord(auth.user);
   const firstName = (auth.user?.name || '').trim().split(/\s+/)[0] || null;
 
-  if (initialLoading || !dashboardReady) {
+  if (initialLoading) {
     return <ProfileSkeleton />;
   }
 
   return (
     <div className='w-full min-h-screen bg-palette-cream font-montserrat'>
-      <MainSideBar where={"index"} flowLayout>
+      <MainSideBar where="index" flowLayout>
         <div className='w-full min-h-screen bg-palette-cream'>
           <main className='mx-auto w-full max-w-3xl px-5 pb-16 pt-24 md:max-w-4xl md:px-8 md:pb-20 md:pt-28'>
             <motion.div
@@ -133,7 +92,7 @@ function Profile() {
                 {firstName ? `Hola, ${firstName}` : 'Mi cuenta'}
               </h1>
               <p className={`${hubBodyMutedOnLight} max-w-xl`}>
-                Tu recorrido y lo que sigue
+                Datos de acceso y sesión
               </p>
             </motion.div>
 
@@ -143,29 +102,6 @@ function Profile() {
               animate="visible"
               className='space-y-12 md:space-y-14'
             >
-              <AccountPendingSection items={pending} itemVariants={itemVariants} />
-
-              <AccountProgramsSection
-                programs={programs}
-                hasMentorship={showMentorship}
-                itemVariants={itemVariants}
-              />
-
-              {!hasCourses && !showMentorship ? (
-                <motion.p variants={itemVariants} className={hubBodyMutedOnLight}>
-                  <Link
-                    href='/cuerpo-autonomo'
-                    className='font-medium text-palette-ink underline underline-offset-4 transition-colors hover:text-palette-ink/75'
-                  >
-                    Conocer Cuerpo Autónomo
-                  </Link>
-                </motion.p>
-              ) : null}
-
-              {(hasCourses || auth?.user?.isVip) ? (
-                <ProfileCommunitySection itemVariants={itemVariants} preferredSlug={firstCourseSlug} />
-              ) : null}
-
               <motion.section variants={itemVariants} className='space-y-5'>
                 <div>
                   <p className={`${hubEyebrowOnLight} mb-2`}>Datos</p>
@@ -213,6 +149,16 @@ function Profile() {
                   ) : null}
                 </div>
               </motion.section>
+
+              {showMentorship ? (
+                <motion.section variants={itemVariants} className='space-y-5'>
+                  <div>
+                    <p className={`${hubEyebrowOnLight} mb-2`}>Mentoría</p>
+                    <h2 className={hubSectionTitleOnLight}>Tu mentoría</h2>
+                  </div>
+                  <ProfileMentorshipSection itemVariants={itemVariants} />
+                </motion.section>
+              ) : null}
 
               <motion.section variants={itemVariants} className='pt-2'>
                 <button

@@ -4,6 +4,7 @@ import { verify } from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import connectDB from '../../../../config/connectDB';
 import CourseClass from '../../../../models/courseClassModel';
+import CourseClassProgress from '../../../../models/courseClassProgressModel';
 import Product from '../../../../models/productModel';
 import Users from '../../../../models/userModel';
 import {
@@ -91,6 +92,27 @@ export async function GET(
         },
         { status: access.reason === 'no_auth' ? 401 : 403 }
       );
+    }
+
+    // Marca última clase vista para /cuenta (no bloquea la respuesta si falla).
+    if (user?._id) {
+      try {
+        const now = new Date();
+        await CourseClassProgress.findOneAndUpdate(
+          { userId: user._id, courseClassId: doc._id },
+          {
+            $set: { updatedAt: now },
+            $setOnInsert: {
+              productId: doc.productId,
+              status: 'started',
+              startedAt: now,
+            },
+          },
+          { upsert: true }
+        );
+      } catch {
+        // ignore
+      }
     }
 
     return NextResponse.json(doc, {

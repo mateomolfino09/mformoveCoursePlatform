@@ -91,7 +91,8 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
     const isCursoCommercialLanding =
       isCursoLanding && !isCursoContenidoHub && !isCursoClasePage && !isCursoBiblioteca && !isCursoCreamApp;
 	const isMembershipLanding = isMentorship || isMentorshipCheckout || isCursoCommercialLanding;
-	const showHeaderSecondaryNav = !isCursoCommercialLanding;
+	/** Con rail del programa: no repetir Mentoría/Eventos (van en el sidebar). */
+	const showHeaderSecondaryNav = !isCursoCommercialLanding && !snap.cursoAppNavActive;
     const isPaymentSuccess = path === routes.navegation.paymentSuccess;
     const isAccount = path === routes.user.perfil || path.startsWith(routes.navegation.account);
 
@@ -410,13 +411,11 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
         headerBgClass = 'bg-transparent';
     }
 
-	// Nav del programa: transparente al inicio; al scrollear toma el color del sidebar (no crema genérico).
+	// Nav del programa: mismo color que el rail desde el primer paint (sin franja transparente).
 	const appNavMenusOpen = showNav || snap.weeklyPathNavOpen;
 	if (snap.cursoAppNavActive && !appNavMenusOpen) {
 		const appNavDark = snap.cursoAppNavTheme === 'dark';
-		headerBgClass = scrolled
-			? (appNavDark ? 'bg-palette-ink' : 'bg-white')
-			: 'bg-transparent';
+		headerBgClass = appNavDark ? 'bg-palette-ink' : 'bg-white';
 		// Dark rail / hero: texto claro. Light rail: texto oscuro.
 		isLightText = appNavDark;
 	}
@@ -750,10 +749,13 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 					) : (
 						<div className="hidden md:block flex-1 min-w-0" aria-hidden />
 					)}
-					{/* Móvil (layout normal): con acceso = menú navegación (bitácora en index, weekly en resto); sin acceso = popover */}
+					{/* Móvil (layout normal): con acceso = menú navegación (bitácora en index, weekly en resto); sin acceso = popover. Con app nav: el dock inferior alcanza. */}
 					<div className="flex md:hidden items-center gap-2 shrink-0">
 						{(() => {
 							const hasNavAccess = auth && auth.user;
+							if (hasNavAccess && snap.cursoAppNavActive) {
+								return null;
+							}
 							if (hasNavAccess) {
 								const navOpen = isIndex ? snap.bitacoraNavOpen : snap.weeklyPathNavOpen;
 								return (
@@ -839,10 +841,10 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 							</div>
 						) : null}
 					</div>
-					{/* Desktop: Menú (navegador Cuerpo autónomo), Admin, avatar */}
+					{/* Desktop: Menú (oculto con app nav — el sidebar lo reemplaza), Admin, avatar */}
 					<div className='hidden md:flex items-center gap-3 shrink-0'>
 						<div className='flex items-center gap-3'>
-								{auth && auth.user && (!isBienvenida) && (
+								{auth && auth.user && (!isBienvenida) && !snap.cursoAppNavActive && (
 									<button
 										type='button'
 										data-tutorial-membership-target

@@ -106,7 +106,7 @@ export default function CursoEmpezarPage({ params }: CursoEmpezarPageProps) {
       ref={scrollContainerRef}
       className="relative min-h-screen overflow-x-hidden bg-palette-cream font-montserrat text-palette-ink"
     >
-      <MainSideBar where="membership" forceStandardHeader>
+      <MainSideBar where="membership" forceStandardHeader skipAppNav>
         {isLoading ? (
           <CourseCheckoutSkeletonBody />
         ) : landing ? (

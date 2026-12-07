@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import FooterProfile from '../Profile/FooterProfile';
 import { useAppDispatch } from '../../../hooks/useTypeSelector';
@@ -21,7 +22,7 @@ import PromocionFooter from '../Membership/PromocionFooter';
 import { useCursoLanding } from './CursoLandingContext';
 import { userHasCourseAccessBySlug } from '../../../lib/clientCourseAccess';
 import { CURSO_SALES_CALL_BOOKING_URL } from '../../../constants/cursoSalesCall';
-import CursoAppShell from './CursoAppShell';
+import { cursoInicioPath } from '../../../lib/cursoPaths';
 
 // Below-the-fold: se cargan aparte del bundle inicial para no bloquear el primer render del hero.
 const CourseHighlights = dynamic(() => import('./CourseHighlights'), { ssr: false });
@@ -48,15 +49,23 @@ interface CourseProps {
 
 const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProps) => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const auth = useAuth();
   const { scrollToPlans, slug, cursoConfig } = useCursoLanding();
   const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
   const [promocionActiva, setPromocionActiva] = useState<Promocion | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasAccess = userHasCourseAccessBySlug(auth.user, slug);
 
   useEffect(() => {
     dispatch(toggleScroll(false));
   }, [dispatch]);
+
+  // Alumno con acceso: el home del producto es /inicio, no la landing comercial.
+  useEffect(() => {
+    if (!auth.user || !hasAccess) return;
+    router.replace(cursoInicioPath(slug));
+  }, [auth.user, hasAccess, router, slug]);
 
   // Propaga el scroll del contenedor a un evento global para que el header reaccione
   useEffect(() => {
@@ -137,7 +146,18 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
 
 
 
-  const hasAccess = userHasCourseAccessBySlug(auth.user, slug);
+  if (hasAccess) {
+    return (
+      <div className="relative min-h-screen bg-palette-ink">
+        <MainSideBar where="membership" flowLayout>
+          <div className="flex min-h-screen items-center justify-center px-5">
+            <p className="font-montserrat text-[15px] text-palette-cream/70">Abriendo tu inicio…</p>
+          </div>
+        </MainSideBar>
+      </div>
+    );
+  }
+
   const landingBody = (
     <>
       <CourseHero />
@@ -164,7 +184,7 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
       <CourseCTA />
 
       <FooterProfile />
-      {promocionActiva && !ventaPorLlamada && !hasAccess && (
+      {promocionActiva && !ventaPorLlamada ? (
         <div className="pb-24 md:pb-28">
           <PromocionFooter
             promocion={promocionActiva}
@@ -173,26 +193,18 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
             plans={plans}
           />
         </div>
-      )}
-      {!hasAccess && (ventaPorLlamada || !promocionActiva) ? <CourseMobileBottomBar /> : null}
+      ) : null}
+      {ventaPorLlamada || !promocionActiva ? <CourseMobileBottomBar /> : null}
     </>
   );
 
   return (
     <div
       ref={scrollContainerRef}
-      className={`relative lg:h-full min-h-screen overflow-scroll overflow-x-hidden ${
-        hasAccess ? '' : 'bg-palette-cream'
-      }`}
+      className="relative lg:h-full min-h-screen overflow-scroll overflow-x-hidden bg-palette-cream"
     >
-      <MainSideBar where={'membership'}>
-        {hasAccess ? (
-          <CursoAppShell slug={slug} theme="light">
-            <div className="min-h-screen bg-palette-cream">{landingBody}</div>
-          </CursoAppShell>
-        ) : (
-          landingBody
-        )}
+      <MainSideBar where="membership">
+        {landingBody}
       </MainSideBar>
     </div>
   );

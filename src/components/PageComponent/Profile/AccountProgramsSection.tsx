@@ -53,7 +53,7 @@ function ProgressBar({ progress }: { progress: number }) {
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-palette-ink/10">
       <div
-        className="h-full rounded-full bg-palette-olive transition-all"
+        className="h-full rounded-full bg-palette-sage-vivid transition-all"
         style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
       />
     </div>
@@ -114,7 +114,7 @@ function HeroProgramCard({ program }: { program: ProgramCard }) {
           <ul className="space-y-3">
             {program.highlights!.map((line) => (
               <li key={line} className="flex items-start gap-3">
-                <CheckIcon className="mt-1 h-5 w-5 shrink-0 text-palette-olive" aria-hidden />
+                <CheckIcon className="mt-1 h-5 w-5 shrink-0 text-palette-sage-vivid" aria-hidden />
                 <span className="font-montserrat text-[17px] font-medium leading-snug text-palette-ink md:text-[18px]">
                   {line}
                 </span>
@@ -156,7 +156,7 @@ function HeroProgramCard({ program }: { program: ProgramCard }) {
       program.nextAssessment?.status === 'completed' &&
       program.nextAssessment.text ? (
         <p className={`mt-5 flex items-center gap-2 ${hubBodyMutedOnLight}`}>
-          <CheckIcon className="h-5 w-5 text-palette-olive" aria-hidden />
+          <CheckIcon className="h-5 w-5 text-palette-sage-vivid" aria-hidden />
           {program.nextAssessment.text}
         </p>
       ) : null}

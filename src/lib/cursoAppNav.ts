@@ -1,19 +1,25 @@
+import { CUERPO_AUTONOMO_COURSE_SLUG } from '../constants/mentorshipCuerpoAutonomoDiscount';
+import { hasActiveMentorship } from './mentorshipUser';
 import {
   cursoBibliotecaPath,
   cursoContenidoPath,
+  cursoInicioPath,
   cursoLandingPath,
   cursoProgresoPath,
   parseCursoPublicPath,
 } from './cursoPaths';
 
-export type CursoAppNavId = 'inicio' | 'practica' | 'progreso' | 'comunidad';
+export type CursoAppNavId = 'inicio' | 'practica' | 'progreso' | 'comunidad' | 'mentoria';
 export type CursoAppNavTheme = 'light' | 'dark';
 
 export type CursoAppNavItem = {
   id: CursoAppNavId;
   label: string;
   href: string;
+  locked?: boolean;
 };
+
+const DEFAULT_SLUG = CUERPO_AUTONOMO_COURSE_SLUG;
 
 /** Preferí Cuerpo Autónomo si el alumno lo tiene; si no, el primer curso con slug. */
 export function resolvePreferredCursoSlug(user: any): string | null {
@@ -26,50 +32,136 @@ export function resolvePreferredCursoSlug(user: any): string | null {
       entry?.slug ||
       null;
     if (!slug || typeof slug !== 'string') continue;
-    if (slug === 'cuerpo-autonomo') return slug;
+    if (slug === DEFAULT_SLUG) return slug;
     if (!fallback) fallback = slug;
   }
   return fallback;
 }
 
+/** Slug para el rail: preferido del usuario o Cuerpo Autónomo por defecto. */
+export function resolveAppNavSlug(user: any): string {
+  return resolvePreferredCursoSlug(user) || DEFAULT_SLUG;
+}
+
+export function userOwnsCursoSlug(user: any, slug: string): boolean {
+  if (!user) return false;
+  if (user.rol === 'Admin') return true;
+  const target = (slug || '').trim().toLowerCase();
+  if (!target) return false;
+  const now = Date.now();
+  return (user.cursosAdquiridos || []).some((entry: any) => {
+    const status = entry?.status ?? 'active';
+    if (status !== 'active') return false;
+    if (entry?.expiresAt && new Date(entry.expiresAt).getTime() <= now) return false;
+    const product = entry?.productoId;
+    const entrySlug =
+      (typeof product === 'object' && product?.cursoConfig?.slug) ||
+      entry?.slug ||
+      null;
+    return typeof entrySlug === 'string' && entrySlug.toLowerCase() === target;
+  });
+}
+
+export function cursoDesbloqueaPath(
+  slug: string,
+  seccion: 'practica' | 'progreso' | 'comunidad'
+) {
+  return `${cursoLandingPath(slug)}/desbloquea/${seccion}`;
+}
+
 /** Rutas del programa donde vive el ecosistema de navegación. */
 export function isCursoAppSurface(pathname: string, slug?: string | null): boolean {
+  if (pathname === '/cuenta' || pathname.startsWith('/cuenta/')) return true;
+  if (pathname === '/mentoria/espacio' || pathname.startsWith('/mentoria/espacio/')) {
+    return true;
+  }
   const parsed = parseCursoPublicPath(pathname);
   if (!parsed) return false;
   if (slug && parsed.slug !== slug) return false;
   return (
+    parsed.subpath === 'inicio' ||
     parsed.subpath === 'landing' ||
     parsed.subpath === 'empezar' ||
     parsed.subpath === 'contenido' ||
     parsed.subpath === 'progreso' ||
     parsed.subpath === 'evaluacion' ||
-    parsed.subpath === 'biblioteca'
+    parsed.subpath === 'biblioteca' ||
+    parsed.subpath === 'desbloquea'
   );
 }
 
 export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
   const parsed = parseCursoPublicPath(pathname);
-  // Landing cream/blanca; hub de contenido y clase (oscuro) usan rail dark.
-  if (parsed?.subpath === 'contenido' || parsed?.subpath === 'clase') return 'dark';
+  // Home del alumno, hub de contenido, clase y desbloquea usan rail dark.
+  if (
+    parsed?.subpath === 'inicio' ||
+    parsed?.subpath === 'contenido' ||
+    parsed?.subpath === 'clase' ||
+    parsed?.subpath === 'desbloquea'
+  ) {
+    return 'dark';
+  }
+  if (pathname === '/mentoria/espacio') return 'light';
   return 'light';
 }
 
-export function buildCursoAppNavItems(slug: string): CursoAppNavItem[] {
+export function buildCursoAppNavItems(
+  slug: string,
+  opts?: { hasCourseAccess?: boolean; hasMentorshipAccess?: boolean }
+): CursoAppNavItem[] {
+  const hasCourse = Boolean(opts?.hasCourseAccess);
+  const hasMentorship = Boolean(opts?.hasMentorshipAccess);
   const contenido = cursoContenidoPath(slug);
+  const inicio = cursoInicioPath(slug);
+
   return [
-    { id: 'inicio', label: 'Inicio', href: cursoLandingPath(slug) },
-    { id: 'practica', label: 'Práctica', href: contenido },
-    { id: 'progreso', label: 'Progreso', href: cursoProgresoPath(slug) },
-    { id: 'comunidad', label: 'Comunidad', href: `${contenido}#comunidad` },
+    { id: 'inicio', label: 'Inicio', href: inicio, locked: false },
+    {
+      id: 'practica',
+      label: 'Práctica',
+      href: hasCourse ? contenido : cursoDesbloqueaPath(slug, 'practica'),
+      locked: !hasCourse,
+    },
+    {
+      id: 'progreso',
+      label: 'Progreso',
+      href: hasCourse ? cursoProgresoPath(slug) : cursoDesbloqueaPath(slug, 'progreso'),
+      locked: !hasCourse,
+    },
+    {
+      id: 'comunidad',
+      label: 'Comunidad',
+      href: hasCourse ? `${contenido}#comunidad` : cursoDesbloqueaPath(slug, 'comunidad'),
+      locked: !hasCourse,
+    },
+    {
+      id: 'mentoria',
+      label: 'Mentoría',
+      href: '/mentoria/espacio',
+      locked: !hasMentorship,
+    },
   ];
 }
 
 export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId | null {
   if (pathname === '/cuenta' || pathname.startsWith('/cuenta/')) return null;
+  if (pathname === '/mentoria/espacio' || pathname.startsWith('/mentoria/espacio/')) {
+    return 'mentoria';
+  }
+  if (pathname === '/mentoria' || pathname.startsWith('/mentoria/')) {
+    return 'mentoria';
+  }
   const parsed = parseCursoPublicPath(pathname);
   if (!parsed) return null;
-  if (parsed.subpath === 'landing' || parsed.subpath === 'empezar') return 'inicio';
+  if (parsed.subpath === 'inicio') return 'inicio';
   if (parsed.subpath === 'progreso' || parsed.subpath === 'evaluacion') return 'progreso';
+  if (parsed.subpath === 'desbloquea') {
+    const parts = pathname.split('/').filter(Boolean);
+    const seccion = parts[parts.length - 1];
+    if (seccion === 'practica') return 'practica';
+    if (seccion === 'progreso') return 'progreso';
+    if (seccion === 'comunidad') return 'comunidad';
+  }
   if (parsed.subpath === 'biblioteca' || parsed.subpath === 'clase') return 'practica';
   if (parsed.subpath === 'contenido') {
     if (hash === '#comunidad' || hash === 'comunidad') return 'comunidad';
@@ -79,11 +171,18 @@ export function activeCursoAppNavId(pathname: string, hash = ''): CursoAppNavId 
 }
 
 export function cursoAppDisplayName(slug: string, fallback = 'Programa') {
-  if (slug === 'cuerpo-autonomo') return 'Cuerpo Autónomo';
+  if (slug === DEFAULT_SLUG) return 'Cuerpo Autónomo';
   return fallback;
 }
 
 /** Alias útil si algún caller aún apunta a biblioteca como práctica. */
 export function cursoAppPracticePath(slug: string) {
   return cursoContenidoPath(slug) || cursoBibliotecaPath(slug);
+}
+
+export function resolveAppNavAccess(user: any, slug: string) {
+  return {
+    hasCourseAccess: userOwnsCursoSlug(user, slug),
+    hasMentorshipAccess: hasActiveMentorship(user),
+  };
 }

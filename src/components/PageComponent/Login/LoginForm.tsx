@@ -228,7 +228,7 @@ function LoginForm() {
 
   return (
     <div>
-      <MainSideBar where={'index'}>
+      <MainSideBar where={'index'} skipAppNav>
         <section className="relative min-h-screen bg-black text-white font-montserrat overflow-hidden">
           <div className="absolute inset-0">
             <CldImage

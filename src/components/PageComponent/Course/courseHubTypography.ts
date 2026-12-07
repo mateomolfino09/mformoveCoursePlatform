@@ -58,9 +58,9 @@ export const hubAccentBorderOnLight = 'border-palette-stone/45';
 
 export const hubAccentIconOnLight = 'text-palette-granite/50';
 
-/** CTA principal con acento oliva (solo acción primaria de la pantalla). */
+/** CTA principal con acento sage / verde oliva (solo acción primaria de la pantalla). */
 export const hubPrimaryCtaOnLight =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-palette-olive px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-cream transition hover:bg-palette-olive-dark';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-palette-sage px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:bg-palette-sage-soft';
 
 export const hubSecondaryCtaOnLight =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-palette-ink/25 px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:border-palette-ink';

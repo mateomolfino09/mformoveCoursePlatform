@@ -2,10 +2,23 @@
  * Arma el dashboard de /cuenta: pendientes de evaluación + programas activos.
  * Recorre todos los cursos con evaluación habilitada (hoy: Cuerpo Autónomo).
  */
-import { cursoContenidoPath, cursoEvaluacionPath, cursoProgresoPath } from './cursoPaths';
-import { formatTitleCaseWords } from './formatDisplayTitle';
-import { resolveCloudinaryOrHttpUrl } from './resolveMediaImageUrl';
+import { MENTORSHIP_LANDING_CTA } from '../constants/mentorshipCta';
+import CourseClass from '../models/courseClassModel.js';
+import CourseClassProgress from '../models/courseClassProgressModel.js';
 import PhysicalAssessmentNotice from '../models/physicalAssessmentNoticeModel.js';
+import { hasActiveMentorship } from './mentorshipUser';
+import {
+  cursoClasePath,
+  cursoContenidoPath,
+  cursoEvaluacionPath,
+  cursoLandingPath,
+  cursoProgresoPath,
+} from './cursoPaths';
+import { formatSentenceCase, formatTitleCaseWords } from './formatDisplayTitle';
+import {
+  resolveCloudinaryOrHttpUrl,
+  resolveCourseClassThumbnailUrl,
+} from './resolveMediaImageUrl';
 import {
   buildComparison,
   consentForProduct,
@@ -375,5 +388,202 @@ export async function buildAccountProgramsPayload(user: any, now = new Date()) {
   return {
     pending: pending.map(({ urgency, ...rest }) => rest),
     programs,
+  };
+}
+
+function classThumb(cls: {
+  videoThumbnail?: string | null;
+  videoId?: string | null;
+  videoUrl?: string | null;
+}) {
+  return resolveCourseClassThumbnailUrl({
+    videoThumbnail: cls.videoThumbnail,
+    videoId: cls.videoId,
+    videoUrl: cls.videoUrl,
+  });
+}
+
+const CLASS_THUMB_SELECT =
+  'name videoThumbnail videoId videoUrl duration timelineIndex productId';
+
+/** Home del alumno en /[slug]/inicio: continuar clase + llamado a mentoría. */
+export async function buildCursoHomePayload(
+  user: any,
+  product: any,
+  slug: string,
+  opts?: { hasCourseAccess?: boolean }
+) {
+  const name = formatTitleCaseWords(product?.nombre || 'Curso');
+  const productId = String(product._id);
+  const hasCourseAccess = opts?.hasCourseAccess !== false;
+  const activeMentorship = hasActiveMentorship(user);
+
+  // Sin curso: invitación al programa. Con curso y sin mentoría: invitación a mentoría.
+  const invite = !hasCourseAccess
+    ? {
+        kind: 'curso' as const,
+        title: name,
+        text: 'Un proceso de 12 semanas para practicar con dirección, a tu ritmo y con el grupo.',
+        cta: 'Sumarme a Cuerpo Autónomo',
+        href: cursoLandingPath(slug),
+      }
+    : activeMentorship
+      ? null
+      : {
+          kind: 'mentoria' as const,
+          title: 'Mentoría',
+          text: 'Si querés un acompañamiento más cercano, podemos trabajar juntos 1 a 1.',
+          cta: MENTORSHIP_LANDING_CTA.label,
+          href: MENTORSHIP_LANDING_CTA.href,
+        };
+
+  let continueClass: {
+    classId: string;
+    name: string;
+    programName: string;
+    slug: string;
+    href: string;
+    thumbnail: string;
+    durationMin: number | null;
+    eyebrow: string;
+  } | null = null;
+
+  if (hasCourseAccess && user?._id) {
+    try {
+      const latest = await CourseClassProgress.findOne({
+        userId: user._id,
+        productId,
+      })
+        .sort({ updatedAt: -1 })
+        .select('courseClassId productId updatedAt')
+        .lean();
+
+      if (latest?.courseClassId) {
+        const courseClass = await CourseClass.findById(latest.courseClassId)
+          .select(CLASS_THUMB_SELECT)
+          .lean();
+        if (courseClass) {
+          const durationSec = Number(courseClass.duration || 0);
+          continueClass = {
+            classId: String(courseClass._id),
+            name: formatSentenceCase(courseClass.name || 'Clase'),
+            programName: name,
+            slug,
+            href: cursoClasePath(slug, String(courseClass._id), courseClass.timelineIndex),
+            thumbnail: classThumb(courseClass),
+            durationMin: durationSec > 0 ? Math.max(1, Math.round(durationSec / 60)) : null,
+            eyebrow: 'Continuar',
+          };
+        }
+      }
+    } catch {
+      continueClass = null;
+    }
+  }
+
+  if (!continueClass && hasCourseAccess) {
+    // Primera clase visible del programa como puerta de entrada.
+    try {
+      const firstClass = await CourseClass.findOne({
+        productId: product._id,
+        visibleInLibrary: { $ne: false },
+      })
+        .sort({ timelineIndex: 1, order: 1, createdAt: 1 })
+        .select(CLASS_THUMB_SELECT)
+        .lean();
+      if (firstClass) {
+        const durationSec = Number(firstClass.duration || 0);
+        continueClass = {
+          classId: String(firstClass._id),
+          name: formatSentenceCase(firstClass.name || 'Clase'),
+          programName: name,
+          slug,
+          href: cursoClasePath(slug, String(firstClass._id), firstClass.timelineIndex),
+          thumbnail: classThumb(firstClass),
+          durationMin: durationSec > 0 ? Math.max(1, Math.round(durationSec / 60)) : null,
+          eyebrow: 'Tu primera clase',
+        };
+      } else {
+        continueClass = {
+          classId: '',
+          name: 'Empezá a practicar',
+          programName: name,
+          slug,
+          href: cursoContenidoPath(slug),
+          thumbnail: '',
+          durationMin: null,
+          eyebrow: 'Práctica',
+        };
+      }
+    } catch {
+      continueClass = {
+        classId: '',
+        name: 'Empezá a practicar',
+        programName: name,
+        slug,
+        href: cursoContenidoPath(slug),
+        thumbnail: '',
+        durationMin: null,
+        eyebrow: 'Práctica',
+      };
+    }
+  }
+
+  if (!hasCourseAccess) {
+    // Sin compra: primera clase visible como muestra (va a desbloquea/landing al practicar).
+    try {
+      const previewClass = await CourseClass.findOne({
+        productId: product._id,
+        visibleInLibrary: { $ne: false },
+      })
+        .sort({ timelineIndex: 1, order: 1, createdAt: 1 })
+        .select(CLASS_THUMB_SELECT)
+        .lean();
+      if (previewClass) {
+        const durationSec = Number(previewClass.duration || 0);
+        continueClass = {
+          classId: String(previewClass._id),
+          name: formatSentenceCase(previewClass.name || 'Clase de muestra'),
+          programName: name,
+          slug,
+          href: `${cursoLandingPath(slug)}/desbloquea/practica`,
+          thumbnail: classThumb(previewClass),
+          durationMin: durationSec > 0 ? Math.max(1, Math.round(durationSec / 60)) : null,
+          eyebrow: 'Probá el programa',
+        };
+      }
+    } catch {
+      continueClass = null;
+    }
+  }
+
+  let pending: any[] = [];
+  if (hasCourseAccess) {
+    try {
+      const state = await loadStudentState(user, product);
+      pending = pendingForProduct({ product, slug, name, state }).map(
+        ({ urgency, ...rest }) => rest
+      );
+    } catch {
+      pending = [];
+    }
+  }
+
+  const fechaPub = product?.cursoConfig?.fechaPublicacion
+    ? String(product.cursoConfig.fechaPublicacion)
+    : null;
+  const nextGroupLabel =
+    !hasCourseAccess && product?.cursoConfig?.planes?.cohorteUrgenciaTexto
+      ? String(product.cursoConfig.planes.cohorteUrgenciaTexto).trim() || null
+      : null;
+
+  return {
+    programName: name,
+    hasCourseAccess,
+    continueClass,
+    invite,
+    pending,
+    nextGroupLabel,
+    fechaPublicacion: fechaPub,
   };
 }

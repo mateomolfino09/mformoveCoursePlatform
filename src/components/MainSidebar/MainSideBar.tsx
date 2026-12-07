@@ -7,6 +7,8 @@ import state from '../../valtio';
 import LoginModal from '../PageComponent/Login/LoginModal';
 import HeaderUnified from '../HeaderUnified';
 import { MembershipNavProvider } from './MembershipNavContext';
+import CursoAppShell from '../PageComponent/Course/CursoAppShell';
+import { resolveAppNavSlug } from '../../lib/cursoAppNav';
 
 interface Props {
   children: any;
@@ -18,6 +20,8 @@ interface Props {
   /** Evita absolute/h-full para que el scroll de ventana funcione (hub de contenido, etc.). */
   flowLayout?: boolean;
   className?: string;
+  /** Desactivar el rail del programa (checkout, login, landings comerciales). */
+  skipAppNav?: boolean;
 }
 
 const MainSideBar = ({
@@ -29,6 +33,7 @@ const MainSideBar = ({
   forceLightTheme = false,
   flowLayout = false,
   className = '',
+  skipAppNav = false,
 }: Props) => {  
   const auth = useAuth()
   const [showNav, setShowNav] = useState(false);
@@ -38,14 +43,23 @@ const MainSideBar = ({
     setShowNav(!showNav)
   }
 
-  const isAnyMenuOpen = showNav || snap.weeklyPathNavOpen;
-
   useEffect(() => {
     state.systemNavOpen = showNav;
     return () => {
       state.systemNavOpen = false;
     };
   }, [showNav]);
+
+  const wrapWithAppNav = Boolean(auth.user) && !skipAppNav;
+  const appNavSlug = resolveAppNavSlug(auth.user);
+
+  const content = where === 'membership' ? (
+    <MembershipNavProvider value={{ toggleNav, showNav }}>
+      {children}
+    </MembershipNavProvider>
+  ) : (
+    children
+  );
 
   return (
     <div
@@ -65,12 +79,10 @@ const MainSideBar = ({
         <MainSideBarDash showNav={showNav} where={where} toggleNav={toggleNav}/>
       ) : null}
       {snap.loginForm ? <LoginModal /> : null}
-      {where === 'membership' ? (
-        <MembershipNavProvider value={{ toggleNav, showNav }}>
-          {children}
-        </MembershipNavProvider>
+      {wrapWithAppNav ? (
+        <CursoAppShell slug={appNavSlug}>{content}</CursoAppShell>
       ) : (
-        children
+        content
       )}
     </div>
   )

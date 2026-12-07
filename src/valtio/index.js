@@ -29,6 +29,8 @@ const state = proxy({
   /** Nav del ecosistema (sidebar + dock): el header se alinea con el offset */
   cursoAppNavActive: false,
   cursoAppNavTheme: 'light', // 'light' | 'dark'
+  /** Ocultar dock móvil (ej. evaluación activa) aunque el shell esté en un ancestro. */
+  cursoAppNavHideDock: false,
 });
 
 export default state;

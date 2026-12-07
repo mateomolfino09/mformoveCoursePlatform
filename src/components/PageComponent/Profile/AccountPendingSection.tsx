@@ -41,7 +41,7 @@ export default function AccountPendingSection({
             <p className={`${hubBodyOnLight} leading-snug`}>{item.title}</p>
             <Link
               href={item.href}
-              className={`${hubPrimaryCtaOnLight} shrink-0 ${index > 0 ? 'bg-palette-ink hover:bg-palette-ink/90' : ''}`}
+              className={`${hubPrimaryCtaOnLight} shrink-0 ${index > 0 ? 'bg-palette-ink text-palette-cream hover:bg-palette-ink/90' : ''}`}
             >
               {item.cta}
               <ArrowRightIcon className="h-4 w-4" />
