@@ -30,6 +30,7 @@ import {
   recomputeUserProductStats,
   serializeStats,
 } from './activity/recordActivity';
+import { getQuestsForUser } from './activity/quests';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -575,6 +576,7 @@ export async function buildCursoHomePayload(
   }
 
   let activityStats = null;
+  let quests = null;
   if (hasCourseAccess && user?._id) {
     try {
       const existing = await UserProductStats.findOne({
@@ -586,6 +588,11 @@ export async function buildCursoHomePayload(
         : await recomputeUserProductStats(user._id, productId);
     } catch {
       activityStats = null;
+    }
+    try {
+      quests = await getQuestsForUser(user._id, productId);
+    } catch {
+      quests = null;
     }
   }
 
@@ -606,5 +613,6 @@ export async function buildCursoHomePayload(
     nextGroupLabel,
     fechaPublicacion: fechaPub,
     activityStats,
+    quests,
   };
 }

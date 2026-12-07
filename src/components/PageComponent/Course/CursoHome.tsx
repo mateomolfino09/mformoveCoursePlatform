@@ -46,6 +46,22 @@ type ActivityStats = {
   weekDayKeys: string[];
 };
 
+type QuestNext = {
+  id?: string;
+  title: string;
+  description?: string;
+  progress?: number;
+  target?: number;
+  status?: string;
+  completionMessage?: string;
+  completionSeen?: boolean;
+};
+
+type QuestsPayload = {
+  next?: QuestNext | null;
+  justCompleted?: QuestNext | null;
+};
+
 function greetingForName(firstName: string | null, now = new Date()) {
   const hour = Number(
     new Intl.DateTimeFormat('es-UY', {
@@ -71,7 +87,9 @@ export default function CursoHome({ slug }: { slug: string }) {
   const [hasCourseAccess, setHasCourseAccess] = useState(true);
   const [nextGroupLabel, setNextGroupLabel] = useState<string | null>(null);
   const [activityStats, setActivityStats] = useState<ActivityStats | null>(null);
+  const [quests, setQuests] = useState<QuestsPayload | null>(null);
   const [savingGoal, setSavingGoal] = useState(false);
+  const [dismissedCompletion, setDismissedCompletion] = useState(false);
 
   const firstName = formatDisplayFirstName(auth.user?.name) || null;
 
@@ -113,6 +131,7 @@ export default function CursoHome({ slug }: { slug: string }) {
             : null
         );
         setActivityStats(data.activityStats || null);
+        setQuests(data.quests || null);
         if (data.programName) setProgramName(data.programName);
       } catch (err) {
         if (!cancelled) {
@@ -218,6 +237,71 @@ export default function CursoHome({ slug }: { slug: string }) {
                     );
                   })}
                 </div>
+              </motion.section>
+            ) : null}
+
+            {!loading &&
+            quests?.justCompleted &&
+            !quests.justCompleted.completionSeen &&
+            !dismissedCompletion ? (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mt-6 rounded-2xl border border-palette-sage/40 bg-palette-sage/15 px-5 py-4"
+              >
+                <p className="text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-sage">
+                  Logrado
+                </p>
+                <p className="mt-1 text-[16px] font-medium text-white">
+                  {quests.justCompleted.title}
+                </p>
+                {quests.justCompleted.completionMessage ? (
+                  <p className="mt-2 text-[15px] leading-relaxed text-white/80">
+                    {quests.justCompleted.completionMessage}
+                  </p>
+                ) : null}
+                <button
+                  type="button"
+                  className="mt-3 text-[13px] font-semibold text-white/70 underline-offset-2 hover:underline"
+                  onClick={async () => {
+                    setDismissedCompletion(true);
+                    if (quests.justCompleted?.id) {
+                      await fetch(`/api/curso/${encodeURIComponent(slug)}/quests`, {
+                        method: 'PATCH',
+                        credentials: 'include',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          userQuestId: quests.justCompleted.id,
+                          completionSeen: true,
+                        }),
+                      }).catch(() => null);
+                    }
+                  }}
+                >
+                  Entendido
+                </button>
+              </motion.div>
+            ) : null}
+
+            {!loading && quests?.next ? (
+              <motion.section
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.06 }}
+                className="mt-6 rounded-2xl bg-white/[0.06] px-5 py-4"
+              >
+                <p className="text-[13px] text-white/55">Próximo desafío</p>
+                <p className="mt-1 text-[17px] font-medium text-white">{quests.next.title}</p>
+                {quests.next.description ? (
+                  <p className="mt-1 text-[14px] text-white/65">{quests.next.description}</p>
+                ) : null}
+                {typeof quests.next.progress === 'number' &&
+                typeof quests.next.target === 'number' &&
+                quests.next.target > 1 ? (
+                  <p className="mt-2 text-[13px] text-palette-sage">
+                    {quests.next.progress} de {quests.next.target}
+                  </p>
+                ) : null}
               </motion.section>
             ) : null}
 

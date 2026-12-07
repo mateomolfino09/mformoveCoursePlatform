@@ -45,6 +45,22 @@ type Payload = {
   options: { id: string; label: string }[];
   selected: { from: string; to: string };
   activityStats?: ActivityStats | null;
+  quests?: {
+    active: Array<{
+      id: string;
+      title: string;
+      description?: string;
+      progress: number;
+      target: number;
+      completionMessage?: string;
+    }>;
+    completed: Array<{
+      id: string;
+      title: string;
+      completedAt: string | null;
+      completionMessage?: string;
+    }>;
+  } | null;
 };
 
 const MODULE_LABELS: Record<string, string> = {
@@ -223,6 +239,62 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   })}
                 </ul>
               </div>
+
+              {data.quests ? (
+                <div className="space-y-4 pt-2">
+                  <h2 className="text-lg font-semibold">Desafíos</h2>
+                  {(data.quests.active || []).length === 0 ? (
+                    <p className="text-sm text-palette-stone">No hay desafíos activos ahora.</p>
+                  ) : (
+                    <ul className="space-y-3">
+                      {data.quests.active.map((q) => (
+                        <li key={q.id} className="rounded-2xl bg-white p-4">
+                          <p className="font-semibold">{q.title}</p>
+                          {q.description ? (
+                            <p className="mt-1 text-sm text-palette-stone">{q.description}</p>
+                          ) : null}
+                          {q.target > 1 ? (
+                            <p className="mt-2 text-[13px] text-palette-ink">
+                              {q.progress} de {q.target}
+                            </p>
+                          ) : null}
+                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-palette-stone/15">
+                            <div
+                              className="h-full rounded-full bg-palette-sage"
+                              style={{
+                                width: `${Math.min(
+                                  100,
+                                  q.target > 0 ? (q.progress / q.target) * 100 : 0
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {(data.quests.completed || []).length > 0 ? (
+                    <div>
+                      <h3 className="text-sm font-semibold text-palette-stone">Logrados</h3>
+                      <ul className="mt-2 space-y-2">
+                        {data.quests.completed.map((q) => (
+                          <li key={q.id} className="rounded-2xl bg-white/80 p-3 text-sm">
+                            <p className="font-medium">{q.title}</p>
+                            {q.completedAt ? (
+                              <p className="text-[12px] text-palette-stone">
+                                {formatDate(q.completedAt)}
+                              </p>
+                            ) : null}
+                            {q.completionMessage ? (
+                              <p className="mt-1 text-palette-ink/80">{q.completionMessage}</p>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
 
               <h2 className="pt-2 text-lg font-semibold">Evaluación</h2>
             </section>

@@ -107,7 +107,19 @@ export async function recordActivity(input: RecordActivityInput) {
   }
 
   const stats = await recomputeUserProductStats(userId, productId);
-  return { created, event, stats };
+
+  // Desafíos: actualizar progreso / completar (no bloquear si falla).
+  let quests = null;
+  if (type !== 'quest_completed' && type !== 'class_progress') {
+    try {
+      const { syncUserQuests } = await import('./quests');
+      quests = await syncUserQuests(userId, productId);
+    } catch (err) {
+      console.error('[activity quests]', err);
+    }
+  }
+
+  return { created, event, stats, quests };
 }
 
 async function syncClassProgress({

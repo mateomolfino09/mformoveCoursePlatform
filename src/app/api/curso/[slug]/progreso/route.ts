@@ -17,6 +17,7 @@ import {
   recomputeUserProductStats,
   serializeStats,
 } from '../../../../../lib/activity/recordActivity';
+import { getQuestsForUser } from '../../../../../lib/activity/quests';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,6 +59,13 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
       activityStats = await recomputeUserProductStats(user._id, product._id);
     }
 
+    let quests = null;
+    try {
+      quests = await getQuestsForUser(user._id, product._id);
+    } catch {
+      quests = null;
+    }
+
     return NextResponse.json({
       enabled: true,
       notice: state.notice,
@@ -78,6 +86,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
       })),
       selected: { from: before?.id || '', to: after?.id || '' },
       activityStats,
+      quests,
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[progreso]', error);
