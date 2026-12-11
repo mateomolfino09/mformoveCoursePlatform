@@ -424,7 +424,7 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 	const textColorMuted = isIndexStage1 ? 'text-gray-600 hover:text-black' : (isLightText ? 'text-white/60 hover:text-white' : (isAuth || isIndex ? 'text-gray-300 hover:text-gray-100' : 'text-gray-600 hover:text-gray-800'));
 	const underlineFill = isWeeklyPath ? 'white' : (isLightText ? 'white' : 'black');
 
-	// Color del título ACADEMIA DE MOVIMIENTO / logo: en weekly path y práctica (video) siempre blanco; en módulo de biblioteca o hub de curso blanco sin scroll, negro con scroll; resto de library negro. Con navegación abierta: siempre claro.
+	// Color del título ESCUELA DE MOVIMIENTO / logo: en weekly path y práctica (video) siempre blanco; en módulo de biblioteca o hub de curso blanco sin scroll, negro con scroll; resto de library negro. Con navegación abierta: siempre claro.
 	let headerTitleLight = (isWeeklyPath
 		? true
 		: (isLibraryPracticePage

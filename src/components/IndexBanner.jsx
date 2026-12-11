@@ -282,7 +282,7 @@ function Banner({ onVideoLoaded }) {
     >
       <div className='flex flex-col items-stretch gap-2.5 md:items-start md:gap-4'>
         <p className='text-sm font-light uppercase tracking-[0.2em] text-white/90 md:text-lg md:tracking-wider'>
-          Academia de movimiento
+          Escuela de movimiento
         </p>
         
         <h1

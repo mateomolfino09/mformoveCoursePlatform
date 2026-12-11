@@ -4,6 +4,7 @@ import React from 'react'
 import { useAuth } from '../hooks/useAuth'
 import { CiInstagram, CiMail, CiYoutube } from 'react-icons/ci'
 import { SITE_CONTACT_EMAIL, getSitePhoneDisplay, getSiteWhatsappUrl } from '../lib/siteContact'
+import { SITIO_NAV_ITEMS } from '../constants/sitioNav'
 
 const Footer = () => {
   const auth = useAuth()
@@ -24,8 +25,22 @@ const Footer = () => {
             href={auth?.user?.subscription?.active || auth?.user?.isVip ? '/biblioteca' : '/'}
             className="text-sm font-medium tracking-[0.2em] text-black/80 transition hover:text-black"
           >
-            ACADEMIA DE MOVIMIENTO
+            ESCUELA DE MOVIMIENTO
           </Link>
+          <nav
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+            aria-label="Sitio"
+          >
+            {SITIO_NAV_ITEMS.map((item) => (
+              <Link
+                key={item.id}
+                href={item.href}
+                className="font-montserrat text-sm text-black/65 transition hover:text-black"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
           <div className="flex items-center gap-6">
             <Link
               href="https://www.instagram.com/mateo.move/"
