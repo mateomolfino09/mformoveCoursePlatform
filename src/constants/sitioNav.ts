@@ -42,9 +42,10 @@ export function isSitioNavActive(pathname: string, href: string) {
 
 /**
  * true = header/dock con texto claro (fondo oscuro debajo).
- * false = texto tinta (fondos cream/claros: venta CA, nosotros, etc.).
+ * false = texto tinta (fondos cream/claros: venta CA, etc.).
  *
  * Landing/checkout de curso van en cream (CourseHero / empezar) → no oscuros.
+ * Manifiesto (/nosotros) es oscuro como la home.
  */
 export function isSitioDarkSurface(pathname: string) {
   const curso = parseCursoPublicPath(pathname);
@@ -54,6 +55,8 @@ export function isSitioDarkSurface(pathname: string) {
 
   return (
     pathname === '/' ||
+    pathname === '/nosotros' ||
+    pathname === '/about' ||
     pathname === '/eventos' ||
     pathname.startsWith('/eventos/') ||
     pathname === '/events' ||

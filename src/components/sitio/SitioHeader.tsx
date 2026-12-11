@@ -46,7 +46,7 @@ export default function SitioHeader() {
 
   return (
     <header className={`fixed inset-x-0 top-0 z-[270] m-0 block w-full p-0 transition-colors ${shellBg}`}>
-      <div className="grid h-16 w-full grid-cols-[1fr_auto] items-center gap-3 px-3 md:grid-cols-[1fr_auto_1fr] md:gap-4 md:px-3">
+      <div className="grid h-16 w-full grid-cols-[1fr_auto] items-center gap-3 px-5 md:grid-cols-[1fr_auto_1fr] md:gap-4 md:px-6 lg:px-8">
         {/* Logo izquierda */}
         <Link
           href={routes.navegation.index}

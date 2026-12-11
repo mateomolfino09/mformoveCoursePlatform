@@ -25,7 +25,7 @@ const Footer = () => {
             href={auth?.user?.subscription?.active || auth?.user?.isVip ? '/biblioteca' : '/'}
             className="text-sm font-medium tracking-[0.2em] text-black/80 transition hover:text-black"
           >
-            ESCUELA DE MOVIMIENTO
+            MMOVE · Movimiento
           </Link>
           <nav
             className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
@@ -96,15 +96,6 @@ const Footer = () => {
             <Link href="/terminos" className="hover:text-black hover:underline">
               Términos
             </Link>
-            <a
-              target="_blank"
-              href="/documents/terms-and-conditions.pdf"
-              download
-              rel="noopener noreferrer"
-              className="hover:text-black hover:underline"
-            >
-              Descargar Términos
-            </a>
             <Link href="/privacidad" className="hover:text-black hover:underline">
               Privacidad
             </Link>

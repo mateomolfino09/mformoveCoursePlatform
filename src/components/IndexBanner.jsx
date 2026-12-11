@@ -34,7 +34,7 @@ function Banner({ onVideoLoaded }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0); // 0 a 1 continuo según píxeles (0–140px)
   const [currentScrollY, setCurrentScrollY] = useState(0); // Píxeles scrolleados actuales
-  const [currentWord, setCurrentWord] = useState(0); // Índice de la palabra actual (0: Movete, 1: Respira, 2: Sentite)
+  const [currentWord, setCurrentWord] = useState(0); // Índice de la palabra actual (0: Movete, 1: Respirá, 2: Sentite)
   const [previousWord, setPreviousWord] = useState(0); // Palabra anterior para detectar salida
   const [latestCurso, setLatestCurso] = useState(null);
   const [cursoLoading, setCursoLoading] = useState(true);
@@ -177,7 +177,7 @@ function Banner({ onVideoLoaded }) {
 
   // Cambiar la palabra cada 3 segundos
   useEffect(() => {
-    const words = ['Movete', 'Respira', 'Sentite'];
+    const words = ['Movete', 'Respirá', 'Sentite'];
     const interval = setInterval(() => {
       setCurrentWord((prev) => {
         setPreviousWord(prev); // Guardar la palabra anterior antes de cambiar
@@ -267,7 +267,7 @@ function Banner({ onVideoLoaded }) {
   // Texto desaparece al llegar al 50% de progreso (0→0.5 = opacidad 1→0)
   const textOpacity = scrollProgress <= 0.5 ? 1 - scrollProgress / 0.5 : 0;
 
-  const words = ['Movete', 'Respira', 'Sentite'];
+  const words = ['Movete', 'Respirá', 'Sentite'];
 
   return (
     <>
@@ -282,7 +282,7 @@ function Banner({ onVideoLoaded }) {
     >
       <div className='flex flex-col items-stretch gap-2.5 md:items-start md:gap-4'>
         <p className='text-sm font-light uppercase tracking-[0.2em] text-white/90 md:text-lg md:tracking-wider'>
-          Escuela de movimiento
+          MMOVE · Movimiento
         </p>
         
         <h1
@@ -291,7 +291,7 @@ function Banner({ onVideoLoaded }) {
         >
           <span className='relative grid overflow-visible'>
             <span className='invisible col-start-1 row-start-1 whitespace-nowrap' aria-hidden>
-              Respira
+              Respirá
             </span>
             <AnimatePresence mode="wait" initial={false}>
               {words.map((word, index) => {

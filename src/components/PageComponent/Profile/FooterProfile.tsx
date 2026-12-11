@@ -37,7 +37,7 @@ const FooterProfile = () => {
             href={homeHref}
             className="text-sm font-medium tracking-[0.2em] text-palette-cream/80 transition hover:text-palette-cream"
           >
-            ESCUELA DE MOVIMIENTO
+            MMOVE · Movimiento
           </Link>
           <nav
             className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
@@ -108,15 +108,6 @@ const FooterProfile = () => {
             <Link href="/terminos" className="hover:text-palette-cream hover:underline">
               Términos
             </Link>
-            <a
-              target="_blank"
-              href="/documents/terms-and-conditions.pdf"
-              download
-              rel="noopener noreferrer"
-              className="hover:text-palette-cream hover:underline"
-            >
-              Descargar Términos
-            </a>
             <Link href="/privacidad" className="hover:text-palette-cream hover:underline">
               Privacidad
             </Link>
