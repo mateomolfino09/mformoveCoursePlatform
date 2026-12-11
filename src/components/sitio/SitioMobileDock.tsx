@@ -33,7 +33,7 @@ export default function SitioMobileDock() {
                 {item.label}
               </span>
               <span
-                className={`h-1 w-1 rounded-full bg-palette-sage-vivid transition-opacity duration-150 ${
+                className={`h-1 w-1 rounded-full bg-palette-sage transition-opacity duration-150 ${
                   active ? 'opacity-100' : 'opacity-0'
                 }`}
                 aria-hidden

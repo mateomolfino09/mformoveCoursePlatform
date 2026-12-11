@@ -51,7 +51,7 @@ module.exports = {
         /* Paleta del sistema */
         palette: {
           ink: '#141411',
-          sage: '#dfe0c3',
+          sage: '#acae89',
           'sage-vivid': '#8fad3a',
           'sage-ring': '#c9db6b',
           'sage-mid': '#d2d3b4',
