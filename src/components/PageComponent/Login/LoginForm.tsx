@@ -5,7 +5,7 @@ import { routes } from '../../../constants/routes';
 import { useAuth } from '../../../hooks/useAuth';
 import { MiniLoadingSpinner } from '../../MiniLoadingSpinner';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import './loginStyle.css';
 import { alertTypes } from '../../../constants/alertTypes';
@@ -20,6 +20,19 @@ import { CldImage } from 'next-cloudinary';
 import { getAndClearRedirectUrl, getCourseCheckoutIntent } from '../../../utils/redirectQueue';
 import { executePlanIntent } from '../../../utils/executePlanIntent';
 import AuthSkeleton from '../../AuthSkeleton';
+import { resolveAppNavSlug } from '../../../lib/cursoAppNav';
+import { cursoInicioPath } from '../../../lib/cursoPaths';
+
+function safeCallbackPath(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const decoded = decodeURIComponent(raw);
+    if (!decoded.startsWith('/') || decoded.startsWith('//')) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
 
 function LoginForm() {
   const [initialLoading, setInitialLoading] = useState(true);
@@ -29,7 +42,11 @@ function LoginForm() {
   const [cooldown, setCooldown] = useState(0);
   const auth = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [capsLock, setCapsLock] = useState<boolean>(false);
+
+  const defaultAlumnoInicio = (user?: any) =>
+    cursoInicioPath(resolveAppNavSlug(user));
 
   useEffect(() => {
     if (typeof window != 'undefined' && document != undefined) {
@@ -47,7 +64,7 @@ function LoginForm() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Si ya está logueado, redirigir según rol y suscripción
+  // Si ya está logueado, redirigir (callbackUrl > inicio alumno; Admin → panel)
   useEffect(() => {
     if (!auth.user) {
       auth.fetchUser();
@@ -57,12 +74,9 @@ function LoginForm() {
       router.replace('/admin');
       return;
     }
-    if (auth.user.subscription?.active || auth.user.isVip) {
-      router.replace('/biblioteca');
-      return;
-    }
-    router.replace('/');
-  }, [auth, auth.user, router]);
+    const callback = safeCallbackPath(searchParams?.get('callbackUrl') || null);
+    router.replace(callback || defaultAlumnoInicio(auth.user));
+  }, [auth, auth.user, router, searchParams]);
 
   function testCapsLock(event: any) {
     if (event.code === 'CapsLock') {
@@ -107,7 +121,10 @@ function LoginForm() {
             // Si el usuario no tiene suscripción, no necesita onboarding
             if (onboardingData.sinSuscripcion) {
               setTimeout(() => {
-                router.push(routes.navegation.moveCrew);
+                router.push(
+                  safeCallbackPath(searchParams?.get('callbackUrl') || null) ||
+                    defaultAlumnoInicio(res?.user || auth.user)
+                );
               }, 1000);
               return;
             }
@@ -151,21 +168,17 @@ function LoginForm() {
           return;
         }
         
-        // Si no hay intención de plan, verificar si hay una URL guardada para redirigir
+        // URL guardada (checkout) > callbackUrl de query > inicio alumno
         const redirectUrl = getAndClearRedirectUrl();
-        
-        if (redirectUrl) {
-          // Si hay una URL guardada, redirigir ahí
-          setTimeout(() => {
-            router.push(redirectUrl);
-          }, 1000);
-        } else {
-          // Si el onboarding está completo o no es necesario, redirigir normalmente
-          const hasActiveSub = res?.user?.subscription?.active || auth.user?.subscription?.active;
-          setTimeout(() => {
-            router.push(hasActiveSub ? routes.navegation.membership.library : routes.navegation.moveCrew);
-          }, 1000);
-        }
+        const callback = safeCallbackPath(searchParams?.get('callbackUrl') || null);
+        const destination =
+          redirectUrl ||
+          callback ||
+          defaultAlumnoInicio(res?.user || auth.user);
+
+        setTimeout(() => {
+          router.push(destination);
+        }, 1000);
       } else {
         if (res.validate) {
           setVerifyInfo({ email, message: res.message });

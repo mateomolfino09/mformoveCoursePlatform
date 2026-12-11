@@ -1,31 +1,31 @@
 import { NextResponse } from 'next/server';
 import { cookies } from 'next/headers';
 import { verify } from 'jsonwebtoken';
-import connectDB from '../../../../../../../config/connectDB';
-import Product from '../../../../../../../models/productModel';
-import Users from '../../../../../../../models/userModel';
-import PhysicalAssessment from '../../../../../../../models/physicalAssessmentModel';
+import connectDB from '../../../../../../config/connectDB';
+import Product from '../../../../../../models/productModel';
+import Users from '../../../../../../models/userModel';
+import PhysicalAssessment from '../../../../../../models/physicalAssessmentModel';
 import {
   canUserAccessCursoContenido,
   cursoContenidoBlockedMessage,
-} from '../../../../../../../lib/courseAccess';
-import { parseCursoPublicationDate } from '../../../../../../../lib/cursoLandingPublication';
-import { normalizeCursoLandingConfig } from '../../../../../../../types/cursoLanding';
+} from '../../../../../../lib/courseAccess';
+import { parseCursoPublicationDate } from '../../../../../../lib/cursoLandingPublication';
+import { normalizeCursoLandingConfig } from '../../../../../../types/cursoLanding';
 import {
   consentForProduct,
   loadStudentState,
-} from '../../../../../../../lib/physicalAssessment/store.mjs';
+} from '../../../../../../lib/physicalAssessment/store.mjs';
 import {
   assessmentPhotoKey,
   parseAssessmentPhotoKey,
   validateAssessmentPhotoUpload,
-} from '../../../../../../../lib/physicalAssessment/keys.mjs';
+} from '../../../../../../lib/physicalAssessment/keys.mjs';
 import {
   deleteAssessmentPhoto,
   headAssessmentObject,
   signAssessmentPhotoRead,
   signAssessmentPhotoUpload,
-} from '../../../../../../../lib/physicalAssessment/r2.mjs';
+} from '../../../../../../lib/physicalAssessment/r2.mjs';
 import { recordActivity } from '../../../../../../lib/activity/recordActivity';
 
 export const dynamic = 'force-dynamic';

@@ -91,14 +91,13 @@ export function isCursoAppSurface(pathname: string, slug?: string | null): boole
   if (slug && parsed.slug !== slug) return false;
   return (
     parsed.subpath === 'inicio' ||
-    parsed.subpath === 'landing' ||
-    parsed.subpath === 'empezar' ||
     parsed.subpath === 'contenido' ||
     parsed.subpath === 'progreso' ||
     parsed.subpath === 'comunidad' ||
     parsed.subpath === 'evaluacion' ||
     parsed.subpath === 'biblioteca' ||
-    parsed.subpath === 'desbloquea'
+    parsed.subpath === 'desbloquea' ||
+    parsed.subpath === 'clase'
   );
 }
 

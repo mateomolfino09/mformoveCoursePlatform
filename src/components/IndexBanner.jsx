@@ -15,6 +15,8 @@ import ShimmerBox from './ShimmerBox';
 import { routes } from '../constants/routes';
 import { MENTORSHIP_APPLY_CTA } from '../constants/mentorshipCta';
 import { useAuth } from '../hooks/useAuth';
+import { resolveAppNavSlug } from '../lib/cursoAppNav';
+import { cursoInicioPath } from '../lib/cursoPaths';
 import { ArrowRightIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 
 
@@ -348,13 +350,15 @@ function Banner({ onVideoLoaded }) {
             primaryCta.label
           )}
         </Link>
-        <Link 
-          href={auth.user ? routes.user.perfil : routes.user.login}
-          className='inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-white bg-black/20 px-5 py-3.5 text-center text-sm font-semibold text-white backdrop-blur-[2px] transition-all duration-300 hover:bg-white/20 hover:border-white active:scale-[0.98] sm:w-auto sm:px-8 md:py-3 md:text-base md:font-medium'
-        >
-          {auth.user ? 'Mi Perfil' : 'Iniciar Sesión'}
-          <ArrowRightIcon className='h-4 w-4 shrink-0 md:h-5 md:w-5' />
-        </Link>
+        {auth.user ? (
+          <Link
+            href={cursoInicioPath(resolveAppNavSlug(auth.user))}
+            className='inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-white bg-black/20 px-5 py-3.5 text-center text-sm font-semibold text-white backdrop-blur-[2px] transition-all duration-300 hover:bg-white/20 hover:border-white active:scale-[0.98] sm:w-auto sm:px-8 md:py-3 md:text-base md:font-medium'
+          >
+            Ir a mi práctica
+            <ArrowRightIcon className='h-4 w-4 shrink-0 md:h-5 md:w-5' />
+          </Link>
+        ) : null}
       </div>
     </div>
 

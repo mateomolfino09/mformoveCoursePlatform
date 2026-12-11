@@ -259,6 +259,17 @@ export default function CursoAppShell({
               ) : null}
 
               <Link
+                href={routes.navegation.index}
+                className={`mb-1 flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 font-montserrat text-[13px] transition ${
+                  dark
+                    ? 'text-white/65 hover:bg-white/[0.06] hover:text-white'
+                    : 'text-black/65 hover:bg-black/[0.04] hover:text-black'
+                }`}
+              >
+                Volver al sitio
+              </Link>
+
+              <Link
                 href="/cuenta"
                 aria-current={onCuenta ? 'page' : undefined}
                 className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 transition ${

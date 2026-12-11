@@ -9,6 +9,8 @@ import HeaderUnified from '../HeaderUnified';
 import { MembershipNavProvider } from './MembershipNavContext';
 import CursoAppShell from '../PageComponent/Course/CursoAppShell';
 import { resolveAppNavSlug } from '../../lib/cursoAppNav';
+import { useSitioChrome } from '../sitio/SitioChromeContext';
+import { usePlataformaChrome } from '../plataforma/PlataformaChromeContext';
 
 interface Props {
   children: any;
@@ -38,6 +40,8 @@ const MainSideBar = ({
   const auth = useAuth()
   const [showNav, setShowNav] = useState(false);
   const snap = useSnapshot(state);
+  const inSitio = useSitioChrome();
+  const inPlataforma = usePlataformaChrome();
 
   const toggleNav = () => {
     setShowNav(!showNav)
@@ -50,7 +54,10 @@ const MainSideBar = ({
     };
   }, [showNav]);
 
-  const wrapWithAppNav = Boolean(auth.user) && !skipAppNav;
+  // Sitio: header público en layout. Plataforma: CursoAppShell en layout.
+  const showLegacyHeader = !inSitio && !inPlataforma;
+  const wrapWithAppNav =
+    Boolean(auth.user) && !skipAppNav && !inSitio && !inPlataforma;
   const appNavSlug = resolveAppNavSlug(auth.user);
 
   const content = where === 'membership' ? (
@@ -65,17 +72,19 @@ const MainSideBar = ({
     <div
       className={`${flowLayout ? 'relative w-full min-h-screen' : 'absolute w-full h-full'} ${className}`.trim()}
     >
-      <HeaderUnified
-        user={auth.user}
-        toggleNav={toggleNav}
-        where={where}
-        showNav={showNav}
-        forceStandardHeader={forceStandardHeader}
-        onMenuClick={onMenuClick}
-        sidebarOpen={sidebarOpen}
-        forceLightTheme={forceLightTheme}
-      />
-      {showNav ? (
+      {showLegacyHeader ? (
+        <HeaderUnified
+          user={auth.user}
+          toggleNav={toggleNav}
+          where={where}
+          showNav={showNav}
+          forceStandardHeader={forceStandardHeader}
+          onMenuClick={onMenuClick}
+          sidebarOpen={sidebarOpen}
+          forceLightTheme={forceLightTheme}
+        />
+      ) : null}
+      {showLegacyHeader && showNav ? (
         <MainSideBarDash showNav={showNav} where={where} toggleNav={toggleNav}/>
       ) : null}
       {snap.loginForm ? <LoginModal /> : null}
