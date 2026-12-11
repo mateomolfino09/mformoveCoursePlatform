@@ -19,6 +19,7 @@ import {
   authFormSubtitleClass,
   authFormTitleClass,
 } from '../../../constants/authFormDesign';
+import OAuthButtons from '../../auth/OAuthButtons';
 
 interface Props {
   step0ToStep1: any;
@@ -122,6 +123,8 @@ const RegisterStepCero = ({ step0ToStep1, step0ToResend }: Props) => {
           Ingresá tu correo para verificar si ya existe o crear tu acceso.
         </p>
       </div>
+
+      <OAuthButtons variant="dark" />
 
       <div className="space-y-4">
         <Input

@@ -8,6 +8,7 @@ import { serialize } from "v8";
 import state from "../valtio";
 import { identifyFromUser } from "../lib/analytics/identifyUser";
 import { resetPostHog } from "../lib/analytics/posthogClient";
+import { signOut as nextAuthSignOut } from "next-auth/react";
 
 const AuthContext = createContext<any>(null);
 
@@ -167,6 +168,7 @@ function useProvideAuth() {
 		Cookie.remove('userToken');
 		setUser(null);
 		resetPostHog();
+		nextAuthSignOut({ redirect: false }).catch(() => {});
 	};
 
 	const setUserBack = (user: User) => {

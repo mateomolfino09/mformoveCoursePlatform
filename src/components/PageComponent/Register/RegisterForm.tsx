@@ -29,6 +29,7 @@ import {
   authFormCardShellClass,
   REGISTER_BG,
 } from '../../../constants/authFormDesign';
+import { isOAuthHandoff } from '../../../utils/oauthHandoff';
 
 type RegisterStepId = 'cero' | 'one' | 'two' | 'three' | 'resend';
 
@@ -83,6 +84,7 @@ function Register() {
   }, []);
 
   useEffect(() => {
+    if (isOAuthHandoff()) return;
     if (!auth.user) {
       auth.fetchUser();
       return;

@@ -182,7 +182,7 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true
+      required: false,
     },
     isMember: {
       type: Boolean,
@@ -241,8 +241,26 @@ const userSchema = new mongoose.Schema(
       researchAcceptedAt: { type: Date, default: null },
       declinedAt: { type: Date, default: null },
     }],
+    /** Cuentas de Google o Apple ya vinculadas. No es required: los usuarios de email/contraseña no lo tienen. */
+    oauthAccounts: [
+      {
+        provider: {
+          type: String,
+          enum: ['google', 'apple'],
+        },
+        providerAccountId: {
+          type: String,
+        },
+      },
+    ],
   },
   { timestamps: true }
+);
+
+/** Sparse: usuarios sin OAuth no tienen el campo y no deben chocar en el índice. */
+userSchema.index(
+  { 'oauthAccounts.providerAccountId': 1 },
+  { sparse: true, name: 'oauthAccounts_providerAccountId_sparse' }
 );
 
 let Dataset = mongoose.models.User || mongoose.model('User', userSchema);

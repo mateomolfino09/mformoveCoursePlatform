@@ -22,6 +22,8 @@ import { executePlanIntent } from '../../../utils/executePlanIntent';
 import AuthSkeleton from '../../AuthSkeleton';
 import { resolveAppNavSlug } from '../../../lib/cursoAppNav';
 import { cursoInicioPath } from '../../../lib/cursoPaths';
+import OAuthButtons from '../../auth/OAuthButtons';
+import { isOAuthHandoff } from '../../../utils/oauthHandoff';
 
 function safeCallbackPath(raw: string | null): string | null {
   if (!raw) return null;
@@ -66,6 +68,7 @@ function LoginForm() {
 
   // Si ya está logueado, redirigir (callbackUrl > inicio alumno; Admin → panel)
   useEffect(() => {
+    if (isOAuthHandoff()) return;
     if (!auth.user) {
       auth.fetchUser();
       return;
@@ -283,7 +286,9 @@ function LoginForm() {
               <div className="w-full max-w-md">
                 <div className="relative rounded-3xl  overflow-hidden backdrop-blur">
                   <div className="absolute inset-0 pointer-events-none" />
-      
+                    <div className="px-4 sm:px-10 pt-6">
+                      <OAuthButtons variant="dark" />
+                    </div>
                     <LoginModalForm
                       submitFunction={signinUser}
                       buttonTitle={'Ingresar'}
