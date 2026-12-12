@@ -143,10 +143,10 @@ export const DEFAULT_TESTS = [
 ];
 
 export const PERCEPTION_QUESTIONS = [
-  { key: 'awareness', label: 'Qué tan bien percibís lo que pasa en tu cuerpo cuando te movés?' },
-  { key: 'mobility', label: 'Qué tan libre sentís tu movilidad en el día a día?' },
-  { key: 'strength', label: 'Qué tan fuerte te sentís?' },
-  { key: 'autonomy', label: 'Qué tan capaz te sentís de armarte tu propio entrenamiento?' },
+  { key: 'awareness', label: 'Qué tan bien percibís lo que pasa en tu cuerpo cuando te movés?', shortLabel: 'Percepción' },
+  { key: 'mobility', label: 'Qué tan libre sentís tu movilidad en el día a día?', shortLabel: 'Movilidad' },
+  { key: 'strength', label: 'Qué tan fuerte te sentís?', shortLabel: 'Fuerza' },
+  { key: 'autonomy', label: 'Qué tan capaz te sentís de armarte tu propio entrenamiento?', shortLabel: 'Autonomía' },
 ];
 
 const ALL_MOMENTS = ['week_0', 'week_12', 'follow_up'];
@@ -156,10 +156,10 @@ export const DEFAULT_QUESTIONS = [
   { id: 'trains', group: 'context', order: 1, prompt: 'Hoy entrenás algo? Qué y cuántas veces por semana', inputType: 'short', required: true, moments: ['week_0'] },
   { id: 'goal', group: 'context', order: 2, prompt: 'Qué te gustaría lograr con tu cuerpo en estas 12 semanas?', inputType: 'long', required: true, moments: ['week_0'] },
   { id: 'discomfort', group: 'context', order: 3, prompt: 'Tenés alguna molestia o lesión que tengamos que tener en cuenta?', inputType: 'long', required: false, moments: ['week_0'] },
-  { id: 'awareness', group: 'perception', order: 4, prompt: 'Qué tan bien percibís lo que pasa en tu cuerpo cuando te movés?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
-  { id: 'mobility', group: 'perception', order: 5, prompt: 'Qué tan libre sentís tu movilidad en el día a día?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
-  { id: 'strength', group: 'perception', order: 6, prompt: 'Qué tan fuerte te sentís?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
-  { id: 'autonomy', group: 'perception', order: 7, prompt: 'Qué tan capaz te sentís de armarte tu propio entrenamiento?', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'awareness', group: 'perception', order: 4, prompt: 'Qué tan bien percibís lo que pasa en tu cuerpo cuando te movés?', shortLabel: 'Percepción', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'mobility', group: 'perception', order: 5, prompt: 'Qué tan libre sentís tu movilidad en el día a día?', shortLabel: 'Movilidad', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'strength', group: 'perception', order: 6, prompt: 'Qué tan fuerte te sentís?', shortLabel: 'Fuerza', inputType: 'scale', required: true, moments: ALL_MOMENTS },
+  { id: 'autonomy', group: 'perception', order: 7, prompt: 'Qué tan capaz te sentís de armarte tu propio entrenamiento?', shortLabel: 'Autonomía', inputType: 'scale', required: true, moments: ALL_MOMENTS },
   { id: 'reflection', group: 'reflection', order: 8, prompt: 'Qué cambios notás en tu cuerpo o en tu día a día desde la última evaluación?', inputType: 'long', required: false, moments: AFTER_INITIAL },
 ];
 
@@ -201,6 +201,7 @@ export function freshTests() {
 export function freshQuestions() {
   return DEFAULT_QUESTIONS.map((question) => ({
     ...question,
+    shortLabel: question.shortLabel || '',
     moments: [...question.moments],
     active: true,
   }));
@@ -262,9 +263,11 @@ export function normalizeQuestions(questions) {
   const seeded = freshQuestions().map((question) => {
     const incoming = byId.get(question.id);
     if (!incoming) return question;
+    const shortLabel = text(incoming.shortLabel, 80) || question.shortLabel || '';
     return {
       ...question,
       prompt: text(incoming.prompt || question.prompt, 300),
+      shortLabel,
       order: Number.isFinite(Number(incoming.order)) ? Number(incoming.order) : question.order,
       active: incoming.active !== false,
       required: incoming.required === true || (incoming.required !== false && question.required),
@@ -283,6 +286,7 @@ export function normalizeQuestions(questions) {
       group,
       order: Number.isFinite(Number(incoming?.order)) ? Number(incoming.order) : 20 + index,
       prompt: text(incoming?.prompt, 300),
+      shortLabel: text(incoming?.shortLabel, 80),
       inputType,
       required: incoming?.required === true,
       moments: moments.length ? moments : ['week_0'],

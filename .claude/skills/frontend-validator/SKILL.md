@@ -53,10 +53,10 @@ Antes de analizar cualquier archivo, leer:
 
 | ID | Violación | Señal |
 |----|-----------|-------|
-| F1 | `<input>`/`<textarea>`/`<select>` sin `text-gray-900`/`text-black` | Falta la clase de color de texto explícita |
-| F2 | `<input>`/`<textarea>`/`<select>` sin `bg-white` (o fondo claro explícito) | Riesgo de texto oscuro sobre fondo oscuro heredado |
-| F3 | `<input>`/`<textarea>` sin `placeholder:text-gray-500` cuando tiene `placeholder` | Placeholder puede quedar invisible |
-| F4 | Componente MUI (`TextField`, `Select`, etc.) que hereda color claro de un tema oscuro sin override de color vía `sx`/clases | Mismo riesgo que F1/F2 pero vía MUI en lugar de HTML nativo |
+| F1 | `<input>`/`<textarea>`/`<select>` sin color de texto explícito | Falta la clase de color de texto |
+| F2 | `<input>`/`<textarea>`/`<select>` sin fondo explícito, o el par texto/fondo no llega a contraste AA | Texto oscuro sobre fondo oscuro, o texto claro sobre fondo claro. En formularios claros el par esperado es `text-gray-900`/`text-black` + `bg-white`. En una superficie oscura se acepta `text-palette-cream` sobre un fondo oscuro explícito si el contraste es AA. Un `<select>` nativo en oscuro también lleva `color-scheme: dark` |
+| F3 | `<input>`/`<textarea>` con `placeholder` cuyo placeholder no contrasta con el fondo del campo | Placeholder puede quedar invisible. En fondo claro: `placeholder:text-gray-500`. En fondo oscuro: un placeholder claro con contraste AA |
+| F4 | Componente MUI (`TextField`, `Select`, etc.) que hereda un color sin contraste con el fondo real, sin override vía `sx`/clases | Mismo riesgo que F1/F2 pero vía MUI en lugar de HTML nativo |
 
 **Esta es la violación de mayor prioridad de todo el reporte** — es la única regla que el proyecto
 tenía documentada explícitamente antes de esta migración (ver `CLAUDE.md` regla 2). Siempre reportarla
@@ -111,7 +111,7 @@ Aplicar las reglas. La regla F1-F4 se revisa en **todo** `<input>`/`<textarea>`/
 
 | ID | Severidad | Archivo | Línea (aprox.) | Descripción |
 |----|-----------|---------|-----------------|-------------|
-| F1 | Alta | AdminProductForm.tsx | ~34 | `<input>` sin `text-gray-900` — texto puede quedar invisible sobre fondo claro |
+| F1 | Alta | AdminProductForm.tsx | ~34 | `<input>` sin color de texto explícito — el valor puede quedar ilegible |
 | C1 | Media | app/clases/page.tsx | ~1 | Editada sin confirmar si `classes` o `clases` es la ruta activa |
 
 ---
@@ -132,9 +132,13 @@ Aplicar las reglas. La regla F1-F4 se revisa en **todo** `<input>`/`<textarea>`/
 
 ### Acciones recomendadas
 
-**F1 — Agregar clases de texto visible:**
+**F1/F2 — Agregar clases de texto visible con contraste AA:**
 ```jsx
 className="... text-gray-900 bg-white placeholder:text-gray-500"
+```
+En una superficie oscura:
+```jsx
+className="... text-palette-cream bg-white/[0.05] [color-scheme:dark]"
 ```
 
 ---

@@ -52,6 +52,7 @@ const definitionSchema = new mongoose.Schema(
         group: { type: String, default: 'context' },
         order: { type: Number, default: 0 },
         prompt: { type: String, default: '' },
+        shortLabel: { type: String, default: '' },
         inputType: { type: String, default: 'long' },
         required: { type: Boolean, default: false },
         moments: { type: [String], default: [] },

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { freshTests } from './catalog.mjs';
 import {
   describeChange,
+  describePerceptionChange,
   enrollmentStart,
   normalizeAnswer,
   normalizeAnswers,
@@ -70,6 +71,18 @@ test('la reflexión no se exige en la semana 0 y el objetivo sí al confirmar', 
   const closing = normalizeAnswers(questions, 'week_12', { awareness: 6, mobility: 6, strength: 6, autonomy: 6 }, true);
   assert.equal(closing.ok, true);
   assert.equal(closing.value.some((answer) => answer.questionId === 'reflection'), false);
+});
+
+test('la percepción se compara con el nombre corto', () => {
+  const before = { perception: { awareness: 5, mobility: 4, strength: 6, autonomy: 3 } };
+  const after = { perception: { awareness: 8, mobility: 7, strength: 6, autonomy: 5 } };
+  const rows = describePerceptionChange(before, after, freshQuestions());
+  assert.equal(rows[0].label, 'Percepción');
+  assert.equal(rows[0].change, '5 → 8');
+  const unnamed = describePerceptionChange(before, after, [
+    { id: 'extra', key: 'extra', prompt: 'Qué tan cómodo te sentís en el piso?', shortLabel: '', inputType: 'scale' },
+  ]);
+  assert.equal(unnamed[0].label, 'Qué tan cómodo te sentís en el piso?');
 });
 
 test('no la pude hacer no exige un valor', () => {

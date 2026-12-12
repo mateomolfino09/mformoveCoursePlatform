@@ -24,6 +24,7 @@ type Question = {
   group: string;
   order: number;
   prompt: string;
+  shortLabel?: string;
   active: boolean;
 };
 type Row = {
@@ -217,6 +218,14 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
                   <span className="text-xs text-gray-600">{question.group}</span>
                 </div>
                 <textarea className={field} rows={2} value={question.prompt} onChange={(event) => patchQuestion(question.id, { prompt: event.target.value })} />
+                {question.group === 'perception' ? (
+                  <input
+                    className={field}
+                    value={question.shortLabel || ''}
+                    placeholder="Nombre corto para progreso"
+                    onChange={(event) => patchQuestion(question.id, { shortLabel: event.target.value })}
+                  />
+                ) : null}
               </article>
             ))}
             {definition.tests.map((test) => (

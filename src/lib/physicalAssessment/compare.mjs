@@ -103,9 +103,12 @@ export function describePerceptionChange(before, after, questions = PERCEPTION_Q
   const scales = (questions || PERCEPTION_QUESTIONS).filter((question) => (question.inputType || 'scale') === 'scale' || question.key);
   return scales.map((question) => {
     const key = question.id || question.key;
+    const shortLabel = String(question.shortLabel || '').trim();
     return {
       key,
-      label: question.prompt || question.label,
+      label: shortLabel || question.prompt || question.label,
+      prompt: question.prompt || question.label || '',
+      shortLabel,
       change: arrowNumbers(perceptionNumber(before, key), perceptionNumber(after, key)),
     };
   });

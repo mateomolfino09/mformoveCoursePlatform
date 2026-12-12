@@ -90,7 +90,23 @@ export async function ensureDefinition(product, { create = false } = {}) {
     existing.followUpAfterDays = DEFAULT_FOLLOW_UP_DAYS;
     changed = true;
   }
-  if (changed) await existing.save();
+  const missingShort = (existing.questions || []).some((question) => {
+    if (question.group !== 'perception') return false;
+    return !String(question.shortLabel || '').trim();
+  });
+  if (missingShort) {
+    existing.questions = normalizeQuestions(existing.questions);
+    existing.markModified('questions');
+    changed = true;
+  }
+  if (changed) {
+    try {
+      await existing.save();
+    } catch (error) {
+      if (error?.name !== 'VersionError') throw error;
+      existing = await PhysicalAssessmentDefinition.findOne({ productId: product._id });
+    }
+  }
   return existing;
 }
 
@@ -357,10 +373,12 @@ export function progressSnapshot(definition, attempts) {
       };
     }),
   }));
-  const scales = (definition?.questions || []).filter((question) => question.group === 'perception');
+  const scales = normalizeQuestions(definition?.questions).filter((question) => question.group === 'perception');
   const perception = scales.map((question) => ({
     id: question.id,
-    label: question.prompt,
+    label: String(question.shortLabel || '').trim() || question.prompt,
+    prompt: question.prompt,
+    shortLabel: String(question.shortLabel || '').trim(),
     points: completed.map((attempt) => ({
       label: momentLabel(attempt.moment, attempt.sequence),
       number: perceptionNumber(attempt, question.id),

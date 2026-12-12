@@ -27,6 +27,11 @@ import {
 } from './cursoAppViz';
 import ProgressSummaryCards from './stats/ProgressSummaryCards';
 
+const compareSelectClass =
+  'mt-1.5 w-full appearance-none rounded-xl border border-white/[0.12] bg-white/[0.05] bg-[length:12px] bg-[right_12px_center] bg-no-repeat px-3 py-3 pr-10 text-sm text-palette-cream [color-scheme:dark] focus:border-palette-sage focus:outline-none';
+const compareSelectChevron =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23787867' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+
 const EvaluationCompareList = dynamic(
   () => import('./stats/EvaluationCompareList'),
   { ssr: false }
@@ -83,7 +88,7 @@ type Payload = {
     photoEnabled?: boolean;
     points: Point[];
   }[];
-  perception: { id: string; label: string; points: Point[] }[];
+  perception: { id: string; label: string; prompt?: string; shortLabel?: string; points: Point[] }[];
   comparison: {
     testId: string;
     name: string;
@@ -91,7 +96,7 @@ type Payload = {
     after: string;
     change: string;
   }[];
-  perceptionComparison: { key: string; label: string; change: string }[];
+  perceptionComparison: { key: string; label: string; prompt?: string; change: string }[];
   options: { id: string; label: string }[];
   selected: { from: string; to: string };
   activityStats?: ActivityStats | null;
@@ -690,6 +695,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                         series={data.perception.map((item) => ({
                           id: item.id,
                           label: item.label,
+                          prompt: item.prompt,
                           points: item.points,
                         }))}
                       />
@@ -705,7 +711,8 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                       <label className="block text-[14px] text-palette-cream/65">
                         Desde
                         <select
-                          className="mt-1.5 w-full rounded-xl border border-white/20 bg-white px-3 py-3 text-sm text-gray-900"
+                          className={compareSelectClass}
+                          style={{ backgroundImage: compareSelectChevron }}
                           value={from}
                           onChange={(event) => setFrom(event.target.value)}
                         >
@@ -719,7 +726,8 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                       <label className="block text-[14px] text-palette-cream/65">
                         Hasta
                         <select
-                          className="mt-1.5 w-full rounded-xl border border-white/20 bg-white px-3 py-3 text-sm text-gray-900"
+                          className={compareSelectClass}
+                          style={{ backgroundImage: compareSelectChevron }}
                           value={to}
                           onChange={(event) => setTo(event.target.value)}
                         >
@@ -746,8 +754,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                           key={item.key}
                           className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3"
                         >
-                          <p className={hubBlockTitle}>{item.label}</p>
-                          <p className={`mt-1 ${hubBodyMuted}`}>{item.change}</p>
+                          <p className={hubBlockTitle}>{item.label} · {item.change}</p>
                         </article>
                       ))}
                     </div>

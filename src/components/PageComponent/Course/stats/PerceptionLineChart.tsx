@@ -7,6 +7,7 @@ import { TREMOR_DATA_COLOR } from './tremorTheme';
 export type PerceptionSeries = {
   id: string;
   label: string;
+  prompt?: string;
   points: { label: string; number: number | null }[];
 };
 
@@ -52,6 +53,9 @@ export default function PerceptionLineChart({ series }: Props) {
           return (
             <li key={s.id}>
               <p className={hubBlockTitle}>{s.label}</p>
+              {s.prompt && s.prompt !== s.label ? (
+                <p className="mt-1 font-montserrat text-[12px] leading-snug text-palette-stone">{s.prompt}</p>
+              ) : null}
               <p className={`mt-2 font-montserrat text-[15px] text-palette-cream`}>
                 {first?.number ?? '—'} → {last?.number ?? '—'}
                 <span className={`ml-2 ${hubBodyMuted}`}>antes → ahora</span>
@@ -67,6 +71,7 @@ export default function PerceptionLineChart({ series }: Props) {
   const categories = usable.map((s) => s.label);
 
   return (
+    <div>
     <LineChart
       className="mt-2 h-56"
       data={data}
@@ -97,5 +102,16 @@ export default function PerceptionLineChart({ series }: Props) {
         );
       }}
     />
+      <ul className="mt-5 space-y-3">
+        {usable.map((s) => (
+          <li key={s.id}>
+            <p className={hubBlockTitle}>{s.label}</p>
+            {s.prompt && s.prompt !== s.label ? (
+              <p className="mt-1 font-montserrat text-[12px] leading-snug text-palette-stone">{s.prompt}</p>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }

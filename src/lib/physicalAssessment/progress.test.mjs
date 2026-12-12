@@ -47,6 +47,16 @@ test('una evaluación completa deja valores visibles en progreso', () => {
     assert.ok(test.points[0].text, `${test.id} inicial vacío`);
     assert.ok(test.points[1].text, `${test.id} semana 12 vacío`);
   }
+  assert.deepEqual(snapshot.perception.map((item) => item.label), ['Percepción', 'Movilidad', 'Fuerza', 'Autonomía']);
+  assert.equal(snapshot.perception[0].prompt, 'Qué tan bien percibís lo que pasa en tu cuerpo cuando te movés?');
+  const unnamed = progressSnapshot({
+    ...definition,
+    questions: [
+      ...definition.questions,
+      { id: 'extra', group: 'perception', prompt: 'Qué tan cómodo te sentís en el piso?', shortLabel: '', inputType: 'scale', moments: ['week_0'] },
+    ],
+  }, attempts);
+  assert.equal(unnamed.perception.find((item) => item.id === 'extra').label, 'Qué tan cómodo te sentís en el piso?');
   const comparison = buildComparison(definition.tests, attempts[0], attempts[1]);
   for (const row of comparison) {
     assert.ok(row.before, `${row.testId} before vacío`);
