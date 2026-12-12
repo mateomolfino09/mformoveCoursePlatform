@@ -54,6 +54,13 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
       ? state.attempts.find((item) => item.moment === state.current.moment && item.sequence === state.current.sequence && item.status !== 'completed') || null
       : null;
     const completed = orderedCompleted(state.attempts);
+    const previousPhotoSides: Record<string, 'left' | 'right'> = {};
+    completed.forEach((item) => {
+      (item.results || []).forEach((result: { testId?: string; photoMeta?: { bodySide?: string } }) => {
+        const side = result?.photoMeta?.bodySide;
+        if (result?.testId && (side === 'left' || side === 'right')) previousPhotoSides[result.testId] = side;
+      });
+    });
     const history = completed.map((item, index) => ({
       moment: item.moment,
       sequence: item.sequence,
@@ -81,6 +88,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
         manual: Boolean(window.manual),
       })),
       history,
+      previousPhotoSides,
       attempt,
       notice: state.notice,
       photoConsent: {

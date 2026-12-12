@@ -89,6 +89,7 @@ type Payload = {
   current: { moment: string; sequence: number; label: string; opensAt: string | null; manual?: boolean } | null;
   windows?: { moment: string; sequence: number; label: string; opensAt: string | null; open: boolean; completed: boolean; manual?: boolean }[];
   history?: { moment: string; sequence: number; label: string; completedAt: string | null; highlights?: string[] }[];
+  previousPhotoSides?: Record<string, 'left' | 'right'>;
   notice?: { moment: string; sequence: number } | null;
   attempt: Attempt | null;
   photoConsent?: {
@@ -567,6 +568,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
 
                       {test.resultType === 'level' ? (
                         <div className="space-y-2.5">
+                          <p className={hubBodyMuted}>Elegí hasta dónde llegaste. Tocá una opción.</p>
                           {test.options.map((option) => {
                             const selected = result.level === option.value;
                             return (
@@ -574,15 +576,24 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                                 key={option.value}
                                 type="button"
                                 disabled={result.couldNotDo}
+                                aria-pressed={selected}
                                 onClick={() => updateResult(test.id, { level: option.value })}
-                                className={`block w-full rounded-2xl border px-4 py-3.5 text-left text-[14px] transition ${
+                                className={`flex w-full items-start gap-3 rounded-2xl border px-4 py-3.5 text-left text-[15px] leading-snug transition ${
                                   selected
                                     ? 'border-palette-sage-cream bg-palette-sage-cream text-palette-ink'
-                                    : 'border-white/15 bg-white/[0.04] text-palette-cream hover:border-palette-cream/35'
+                                    : 'border-white/30 bg-white/[0.10] text-palette-cream hover:border-palette-cream/55 hover:bg-white/[0.14]'
                                 } disabled:opacity-45`}
                               >
-                                <span className={`mr-2 tabular-nums ${selected ? 'text-palette-ink/70' : 'text-palette-cream/55'}`}>{option.value}.</span>
-                                {option.label}
+                                <span
+                                  className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-[12px] tabular-nums ${
+                                    selected
+                                      ? 'border-palette-ink bg-palette-ink text-palette-cream'
+                                      : 'border-palette-cream/50 text-palette-cream'
+                                  }`}
+                                >
+                                  {selected ? '✓' : option.value}
+                                </span>
+                                <span>{option.label}</span>
                               </button>
                             );
                           })}
@@ -647,10 +658,10 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                         </div>
                       ) : null}
 
-                      <label className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white px-4 py-3.5 text-[14px] text-gray-900">
+                      <label className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3.5 text-[14px] text-palette-cream">
                         <input
                           type="checkbox"
-                          className="h-4 w-4 rounded border-palette-stone/40 bg-white text-palette-ink"
+                          className="h-4 w-4 rounded border-white/30 bg-palette-ink text-palette-sage accent-palette-sage"
                           checked={result.couldNotDo}
                           onChange={(event) => updateResult(test.id, { couldNotDo: event.target.checked })}
                         />
@@ -713,8 +724,11 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                             moment={data?.current?.moment || 'week_0'}
                             sequence={data?.current?.sequence || 0}
                             testId={test.id}
+                            demoVideoKey={test.demoVideoKey}
                             photoKey={result.photoKey || ''}
                             photoMeta={result.photoMeta || null}
+                            previousBodySide={data?.previousPhotoSides?.[test.id] || ''}
+                            researchAccepted={Boolean(photoConsent?.researchAcceptedAt)}
                             onSaved={({ photoKey, photoMeta }) => updateResult(test.id, { photoKey, photoMeta })}
                             onCleared={() => updateResult(test.id, { photoKey: '', photoMeta: {} })}
                             onSkip={() => setPhotoSkipped((current) => ({ ...current, [test.id]: true }))}
