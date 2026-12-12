@@ -201,7 +201,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   const [direction, setDirection] = useState(1);
   const [photoConsent, setPhotoConsent] = useState<Payload['photoConsent']>(undefined);
   const [consentSaving, setConsentSaving] = useState(false);
-  const [photoSkipped, setPhotoSkipped] = useState<Record<string, boolean>>({});
+  const [photoResume, setPhotoResume] = useState(false);
   const completedRef = useRef(false);
   const stepMetaRef = useRef<{ step: string; testId: string | null; slug: string }>({
     step: 'intro',
@@ -502,6 +502,9 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                           </motion.li>
                         ))}
                       </ul>
+                      <p className={hubBody}>
+                        Vas a sacar 3 fotos de perfil: tené el celular a mano para apoyarlo, o a alguien que te ayude.
+                      </p>
                     </div>
                   ) : null}
 
@@ -677,7 +680,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                         />
                       ) : null}
                       {test.photoEnabled && !result.couldNotDo ? (
-                        !photoConsent?.privacyAcceptedAt && !photoConsent?.declinedAt ? (
+                        !photoConsent?.privacyAcceptedAt && (!photoConsent?.declinedAt || photoResume) ? (
                           <AssessmentPhotoConsent
                             saving={consentSaving}
                             onAccept={async (research) => {
@@ -710,7 +713,17 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                                 const json = await res.json();
                                 if (!res.ok) throw new Error(json.error || 'No se pudo guardar');
                                 setPhotoConsent(json.photoConsent);
-                                setPhotoSkipped((current) => ({ ...current, [test.id]: true }));
+                                tests.filter((item) => item.photoEnabled).forEach((item) => {
+                                  const saved = results.find((entry) => entry.testId === item.id);
+                                  if (!saved?.photoKey) {
+                                    capturePostHog(PH.assessmentPhotoSkipped, {
+                                      slug,
+                                      testId: item.id,
+                                      moment: data?.current?.moment || '',
+                                      sequence: data?.current?.sequence || 0,
+                                    });
+                                  }
+                                });
                               } catch (err) {
                                 setError(err instanceof Error ? err.message : 'No se pudo guardar');
                               } finally {
@@ -718,7 +731,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                               }
                             }}
                           />
-                        ) : photoConsent?.privacyAcceptedAt && !photoSkipped[test.id] ? (
+                        ) : photoConsent?.privacyAcceptedAt ? (
                           <AssessmentPhotoCapture
                             slug={slug}
                             moment={data?.current?.moment || 'week_0'}
@@ -729,9 +742,24 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                             photoMeta={result.photoMeta || null}
                             previousBodySide={data?.previousPhotoSides?.[test.id] || ''}
                             researchAccepted={Boolean(photoConsent?.researchAcceptedAt)}
-                            onSaved={({ photoKey, photoMeta }) => updateResult(test.id, { photoKey, photoMeta })}
+                            onSaved={({ photoKey, photoMeta }) => {
+                              updateResult(test.id, { photoKey, photoMeta });
+                              capturePostHog(PH.assessmentPhotoTaken, {
+                                slug,
+                                testId: test.id,
+                                moment: data?.current?.moment || '',
+                                sequence: data?.current?.sequence || 0,
+                              });
+                            }}
                             onCleared={() => updateResult(test.id, { photoKey: '', photoMeta: {} })}
-                            onSkip={() => setPhotoSkipped((current) => ({ ...current, [test.id]: true }))}
+                            onSkip={() => {
+                              capturePostHog(PH.assessmentPhotoSkipped, {
+                                slug,
+                                testId: test.id,
+                                moment: data?.current?.moment || '',
+                                sequence: data?.current?.sequence || 0,
+                              });
+                            }}
                           />
                         ) : null
                       ) : null}
@@ -765,6 +793,50 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                           </button>
                         );
                       })}
+                      {(() => {
+                        const missing = tests.filter((item) => {
+                          const saved = results.find((entry) => entry.testId === item.id);
+                          return item.photoEnabled && !saved?.couldNotDo && !saved?.photoKey;
+                        });
+                        if (!missing.length) return null;
+                        const names = missing.map((item) =>
+                          item.id === 'plegado' ? 'Plegado' : item.id === 'sentadilla' ? 'Sentadilla' : item.id === 'hombros' ? 'Hombros' : item.name
+                        );
+                        const listed = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} y ${names[names.length - 1]}`;
+                        const openTest = (testId: string) => {
+                          setPhotoResume(true);
+                          goTo(steps.indexOf(`test:${tests.findIndex((item) => item.id === testId)}`));
+                        };
+                        return (
+                          <p className="text-[14px] leading-relaxed text-palette-cream/80">
+                            {missing.length === 1 ? 'Te falta la foto de ' : 'Te faltan las fotos de '}
+                            {missing.map((item, index) => {
+                              const name = item.id === 'plegado' ? 'Plegado' : item.id === 'sentadilla' ? 'Sentadilla' : item.id === 'hombros' ? 'Hombros' : item.name;
+                              const prefix = index === 0 ? '' : index === missing.length - 1 ? ' y ' : ', ';
+                              return (
+                                <span key={item.id}>
+                                  {prefix}
+                                  <button
+                                    type="button"
+                                    className="text-palette-cream underline underline-offset-4"
+                                    onClick={() => openTest(item.id)}
+                                  >
+                                    {name}
+                                  </button>
+                                </span>
+                              );
+                            })}
+                            {'. '}
+                            <button
+                              type="button"
+                              className="text-palette-cream underline underline-offset-4"
+                              onClick={() => openTest(missing[0].id)}
+                            >
+                              {missing.length === 1 ? 'Sumala ahora' : 'Sumalas ahora'}
+                            </button>
+                          </p>
+                        );
+                      })()}
                       {tests.map((item, index) => {
                         const saved = results.find((entry) => entry.testId === item.id);
                         return (

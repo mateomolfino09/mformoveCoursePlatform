@@ -18,10 +18,10 @@ export default function AssessmentPhotoConsent({
 
   return (
     <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] p-4">
-      <p className={hubEyebrow}>Fotos opcionales</p>
+      <p className={hubEyebrow}>Fotos</p>
       <h3 className={hubSectionTitle}>Antes de sacar la foto</h3>
       <p className={hubBodyMuted}>
-        En algunas pruebas podés guardar una foto de costado para comparar después. Nunca es obligatoria.
+        En plegado, sentadilla y hombros se pide una foto de perfil. Podés saltearla.
       </p>
       <label className="flex items-start gap-3 text-[14px] text-palette-cream">
         <input

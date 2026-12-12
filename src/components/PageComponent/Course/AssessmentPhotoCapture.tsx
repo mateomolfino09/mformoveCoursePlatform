@@ -64,7 +64,6 @@ export default function AssessmentPhotoCapture({
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
   const rememberedSide = photoMeta?.bodySide || previousBodySide || '';
-  const [open, setOpen] = useState(false);
   const [changing, setChanging] = useState(false);
   const [bodySide, setBodySide] = useState<BodySide>(rememberedSide);
   const [busy, setBusy] = useState(false);
@@ -159,7 +158,6 @@ export default function AssessmentPhotoCapture({
       const localPreview = URL.createObjectURL(compressed.blob);
       setPreviewUrl(localPreview);
       setChanging(false);
-      setOpen(false);
       onSaved({ photoKey: confirmed.photoKey, photoMeta: confirmed.photoMeta });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'No se pudo guardar la foto');
@@ -279,10 +277,7 @@ export default function AssessmentPhotoCapture({
                 type="button"
                 disabled={busy}
                 className="text-[13px] text-palette-cream underline underline-offset-4 disabled:opacity-50"
-                onClick={() => {
-                  setChanging(true);
-                  setOpen(true);
-                }}
+                onClick={() => setChanging(true)}
               >
                 Cambiar
               </button>
@@ -304,29 +299,13 @@ export default function AssessmentPhotoCapture({
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/[0.04]">
-      <button
-        type="button"
-        aria-expanded={open}
-        className="flex w-full items-start justify-between gap-3 px-4 py-3.5 text-left"
-        onClick={() => setOpen((current) => !current)}
-      >
-        <span>
-          <span className="block text-[15px] font-medium text-palette-cream">Sumar foto (opcional)</span>
-          <span className="mt-1 block text-[12px] leading-relaxed text-palette-cream/70">
-            Para comparar tu postura en la próxima evaluación
-          </span>
-        </span>
-        <span className="mt-1 text-[18px] leading-none text-palette-cream/70" aria-hidden>
-          {open ? '–' : '+'}
-        </span>
-      </button>
-
-      {open ? (
-        <div className="space-y-4 border-t border-white/10 px-4 py-4">
-          <p className="text-[13px] leading-relaxed text-palette-cream/75">
-            Sirve para compararla en tu próxima evaluación.
-          </p>
+    <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-4">
+      <div>
+        <h3 className="text-[16px] font-medium tracking-tight text-palette-cream">Foto de tu posición máxima</h3>
+        <p className="mt-1.5 text-[13px] leading-relaxed text-palette-cream/75">
+          La vamos a poner al lado de la de tu próxima evaluación, para que veas el cambio.
+        </p>
+      </div>
           <AssessmentPhotoGuide testId={testId} slug={slug} demoVideoKey={demoVideoKey} />
 
           <div>
@@ -410,18 +389,16 @@ export default function AssessmentPhotoCapture({
               <button
                 type="button"
                 disabled={busy}
-                className="w-full text-center text-[13px] text-palette-cream/65 underline underline-offset-4 disabled:opacity-50"
+                className="w-full text-center text-[12px] text-palette-cream/70 disabled:opacity-50"
                 onClick={onSkip}
               >
-                Saltear
+                Saltear foto
               </button>
             </div>
           )}
 
           {error ? <p className="text-sm text-red-300">{error}</p> : null}
           <p className="text-[12px] leading-relaxed text-palette-cream/70">{privacyLine(researchAccepted)}</p>
-        </div>
-      ) : null}
 
       <input
         ref={galleryRef}
