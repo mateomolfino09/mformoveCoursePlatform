@@ -1,6 +1,4 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { verify } from 'jsonwebtoken';
 import connectDB from '../../../../../../config/connectDB';
 import Product from '../../../../../../models/productModel';
 import Users from '../../../../../../models/userModel';
@@ -27,20 +25,11 @@ import {
   signAssessmentPhotoUpload,
 } from '../../../../../../lib/physicalAssessment/r2.mjs';
 import { recordActivity } from '../../../../../../lib/activity/recordActivity';
+import { requireUser } from '../../../../../../lib/physicalAssessment/requireUser';
 
 export const dynamic = 'force-dynamic';
 
-async function openCourse(slug: string) {
-  const token = cookies().get('userToken')?.value;
-  if (!token) return { error: 'Iniciá sesión.', status: 401 };
-  let decoded: { userId?: string; _id?: string };
-  try {
-    decoded = verify(token, process.env.NEXTAUTH_SECRET as string) as { userId?: string; _id?: string };
-  } catch {
-    return { error: 'Iniciá sesión.', status: 401 };
-  }
-  const userId = decoded?.userId || decoded?._id;
-  if (!userId) return { error: 'Iniciá sesión.', status: 401 };
+async function openCourse(userId: string, slug: string) {
   await connectDB();
   const user = await Users.findById(userId)
     .select('_id name email rol cursosAdquiridos assessmentPhotoConsents')
@@ -101,8 +90,10 @@ async function ensureAttempt(user: any, product: any, moment: string, sequence: 
 }
 
 export async function GET(req: Request, { params }: { params: { slug: string } }) {
+  const auth = requireUser(req);
+  if (!auth.ok) return auth.response;
   try {
-    const opened = await openCourse(params.slug?.trim().toLowerCase());
+    const opened = await openCourse(auth.userId, params.slug?.trim().toLowerCase());
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
     const key = assessmentPhotoKey(new URL(req.url).searchParams.get('key'));
     const parsed = parseAssessmentPhotoKey(key);
@@ -129,8 +120,10 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
 }
 
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
+  const auth = requireUser(req);
+  if (!auth.ok) return auth.response;
   try {
-    const opened = await openCourse(params.slug?.trim().toLowerCase());
+    const opened = await openCourse(auth.userId, params.slug?.trim().toLowerCase());
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
     const body = await req.json().catch(() => ({}));
     const action = String(body?.action || '');

@@ -157,7 +157,7 @@ function loadEvaluation(slug: string) {
   if (cached) return cached;
   const request = fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion`, { credentials: 'include', cache: 'no-store' })
     .then(async (res) => {
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (!res.ok) {
         const error = new Error(json.error || 'No se pudo abrir la evaluación') as Error & { status?: number };
         error.status = res.status;

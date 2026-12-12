@@ -1,6 +1,4 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { verify } from 'jsonwebtoken';
 import connectDB from '../../../../../../config/connectDB';
 import Product from '../../../../../../models/productModel';
 import Users from '../../../../../../models/userModel';
@@ -11,16 +9,15 @@ import {
 } from '../../../../../../lib/courseAccess';
 import { parseCursoPublicationDate } from '../../../../../../lib/cursoLandingPublication';
 import { normalizeCursoLandingConfig } from '../../../../../../types/cursoLanding';
+import { requireUser } from '../../../../../../lib/physicalAssessment/requireUser';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: Request, { params }: { params: { slug: string } }) {
+  const auth = requireUser(req);
+  if (!auth.ok) return auth.response;
   try {
-    const token = cookies().get('userToken')?.value;
-    if (!token) return NextResponse.json({ error: 'Iniciá sesión.' }, { status: 401 });
-    const decoded = verify(token, process.env.NEXTAUTH_SECRET as string) as { userId?: string; _id?: string };
-    const userId = decoded?.userId || decoded?._id;
-    if (!userId) return NextResponse.json({ error: 'Iniciá sesión.' }, { status: 401 });
+    const userId = auth.userId;
     await connectDB();
     const user = await Users.findById(userId).select('_id rol cursosAdquiridos').lean();
     const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': params.slug?.trim().toLowerCase() }).select('nombre cursoConfig').lean();

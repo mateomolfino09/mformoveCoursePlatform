@@ -1,6 +1,4 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { verify } from 'jsonwebtoken';
 import connectDB from '../../../../../config/connectDB';
 import Product from '../../../../../models/productModel';
 import Users from '../../../../../models/userModel';
@@ -14,20 +12,11 @@ import { normalizeCursoLandingConfig } from '../../../../../types/cursoLanding';
 import { applyProgress, canWriteAssessment, dismissAssessmentNotice, highlightChanges, loadStudentState, orderedCompleted } from '../../../../../lib/physicalAssessment/store.mjs';
 import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
 import { recordActivity } from '../../../../../lib/activity/recordActivity';
+import { requireUser } from '../../../../../lib/physicalAssessment/requireUser';
 
 export const dynamic = 'force-dynamic';
 
-async function openCourse(slug: string) {
-  const token = cookies().get('userToken')?.value;
-  if (!token) return { error: 'Iniciá sesión para hacer la evaluación.', status: 401 };
-  let decoded: { userId?: string; _id?: string };
-  try {
-    decoded = verify(token, process.env.NEXTAUTH_SECRET as string) as { userId?: string; _id?: string };
-  } catch {
-    return { error: 'Iniciá sesión para hacer la evaluación.', status: 401 };
-  }
-  const userId = decoded?.userId || decoded?._id;
-  if (!userId) return { error: 'Iniciá sesión para hacer la evaluación.', status: 401 };
+async function openCourse(userId: string, slug: string) {
   await connectDB();
   const user = await Users.findById(userId).select('_id name email rol cursosAdquiridos assessmentPhotoConsents').lean();
   const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug })
@@ -49,9 +38,11 @@ function iso(value: Date | string | null | undefined) {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-export async function GET(_req: Request, { params }: { params: { slug: string } }) {
+export async function GET(req: Request, { params }: { params: { slug: string } }) {
+  const auth = requireUser(req);
+  if (!auth.ok) return auth.response;
   try {
-    const opened = await openCourse(params.slug?.trim().toLowerCase());
+    const opened = await openCourse(auth.userId, params.slug?.trim().toLowerCase());
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
     const state = await loadStudentState(opened.user, opened.product);
     if (!state) return NextResponse.json({ enabled: false });
@@ -114,8 +105,10 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
 }
 
 export async function PUT(req: Request, { params }: { params: { slug: string } }) {
+  const auth = requireUser(req);
+  if (!auth.ok) return auth.response;
   try {
-    const opened = await openCourse(params.slug?.trim().toLowerCase());
+    const opened = await openCourse(auth.userId, params.slug?.trim().toLowerCase());
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
     const state = await loadStudentState(opened.user, opened.product);
     if (!state?.definition.enabled) return NextResponse.json({ error: 'Esta evaluación no está disponible.' }, { status: 404 });

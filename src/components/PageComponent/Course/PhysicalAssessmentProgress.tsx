@@ -391,12 +391,12 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
       `/api/curso/${encodeURIComponent(slug)}/progreso${query}`,
       { credentials: 'include', cache: 'no-store' }
     );
-    const json = await res.json();
     if (res.status === 401 && typeof window !== 'undefined') {
       const next = window.location.pathname + window.location.search;
       saveRedirectUrl(next);
       router.push(`/iniciar-sesion?callbackUrl=${encodeURIComponent(next)}`);
     }
+    const json = await res.json();
     if (!res.ok) throw new Error(json.error || 'No se pudo abrir');
     setData(json);
     if (json.selected?.from && json.selected.from !== from) setFrom(json.selected.from);

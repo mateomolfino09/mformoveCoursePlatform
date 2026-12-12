@@ -1,6 +1,4 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
-import { verify } from 'jsonwebtoken';
 import connectDB from '../../../../../../config/connectDB';
 import Product from '../../../../../../models/productModel';
 import Users from '../../../../../../models/userModel';
@@ -10,18 +8,17 @@ import { normalizeCursoLandingConfig } from '../../../../../../types/cursoLandin
 import { assessmentMediaKey } from '../../../../../../lib/physicalAssessment/keys.mjs';
 import { signAssessmentRead } from '../../../../../../lib/physicalAssessment/r2.mjs';
 import { definitionUsesKey, ensureDefinition } from '../../../../../../lib/physicalAssessment/store.mjs';
+import { requireUser } from '../../../../../../lib/physicalAssessment/requireUser';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request, { params }: { params: { slug: string } }) {
+  const auth = requireUser(req);
+  if (!auth.ok) return auth.response;
   try {
     const key = assessmentMediaKey(new URL(req.url).searchParams.get('key'));
     if (!key) return NextResponse.json({ error: 'Video no disponible' }, { status: 400 });
-    const token = cookies().get('userToken')?.value;
-    if (!token) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    const decoded = verify(token, process.env.NEXTAUTH_SECRET as string) as { userId?: string; _id?: string };
-    const userId = decoded?.userId || decoded?._id;
-    if (!userId) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
+    const userId = auth.userId;
     await connectDB();
     const user = await Users.findById(userId).select('_id rol cursosAdquiridos').lean();
     const slug = params.slug?.trim().toLowerCase();
