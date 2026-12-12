@@ -7,10 +7,12 @@ import CursoAppShell from '../PageComponent/Course/CursoAppShell';
 import { resolveAppNavSlug } from '../../lib/cursoAppNav';
 import { routes } from '../../constants/routes';
 import { PlataformaChromeContext } from './PlataformaChromeContext';
+import { saveRedirectUrl } from '../../utils/redirectQueue';
 
 function loginRedirectUrl(pathname: string) {
-  const callback = pathname && pathname !== '/' ? pathname : '/cuerpo-autonomo/inicio';
-  return `${routes.user.login}?callbackUrl=${encodeURIComponent(callback)}`;
+  const search = typeof window !== 'undefined' ? window.location.search : '';
+  const path = pathname && pathname !== '/' ? `${pathname}${search}` : '/cuerpo-autonomo/inicio';
+  return `${routes.user.login}?callbackUrl=${encodeURIComponent(path)}`;
 }
 
 export default function PlataformaShell({ children }: { children: ReactNode }) {
@@ -37,6 +39,8 @@ export default function PlataformaShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!ready) return;
     if (!auth.user) {
+      const next = `${pathname}${typeof window !== 'undefined' ? window.location.search : ''}`;
+      saveRedirectUrl(next);
       router.replace(loginRedirectUrl(pathname));
     }
   }, [ready, auth.user, pathname, router]);

@@ -32,12 +32,16 @@ function optionLabel(options, value) {
   return match?.label || '';
 }
 
-function numberDelta(before, after, unit) {
+function optionShort(test, value, snapshot) {
+  const current = (test?.options || []).find((option) => option.value === value);
+  if (current?.shortLabel) return current.shortLabel;
+  const saved = (snapshot || []).find((option) => option.value === value);
+  return saved?.shortLabel || saved?.label || current?.label || '';
+}
+
+function arrowNumbers(before, after) {
   if (before == null || after == null) return '';
-  const diff = after - before;
-  if (diff > 0) return `+${diff} ${unit}`;
-  if (diff === 0) return `${after} ${unit}`;
-  return `${before} antes, ${after} ahora`;
+  return `${before} → ${after}`;
 }
 
 export function describeResult(test, result) {
@@ -64,22 +68,22 @@ export function describeChange(test, before, after) {
     return `${describeResult(test, before)} → ${describeResult(test, after)}`;
   }
   if (test.resultType === 'level') {
-    const from = optionLabel(before.optionsSnapshot || test.options, before.level);
-    const to = optionLabel(after.optionsSnapshot || test.options, after.level);
-    if (!from || !to || from === to) return to || from;
-    return `de ${from} a ${to}`;
+    const from = optionShort(test, before.level, before.optionsSnapshot);
+    const to = optionShort(test, after.level, after.optionsSnapshot);
+    if (!from || !to) return to || from;
+    return `${from} → ${to}`;
   }
-  if (test.resultType === 'reps') return numberDelta(before.reps, after.reps, 'repeticiones');
+  if (test.resultType === 'reps') return arrowNumbers(before.reps, after.reps);
   if (test.resultType === 'variant_reps') {
-    const from = optionLabel(before.optionsSnapshot || test.options, before.variant);
-    const to = optionLabel(after.optionsSnapshot || test.options, after.variant);
-    const variant = !from || !to || from === to ? to || from : `de ${from} a ${to}`;
-    return [variant, numberDelta(before.reps, after.reps, 'repeticiones')].filter(Boolean).join(' · ');
+    const from = optionShort(test, before.variant, before.optionsSnapshot);
+    const to = optionShort(test, after.variant, after.optionsSnapshot);
+    const variant = !from || !to ? to || from : `${from} → ${to}`;
+    return [variant, arrowNumbers(before.reps, after.reps)].filter(Boolean).join(' · ');
   }
   if (test.resultType === 'seconds_bilateral') {
     return [
-      `derecha ${numberDelta(before.secondsRight, after.secondsRight, 's')}`,
-      `izquierda ${numberDelta(before.secondsLeft, after.secondsLeft, 's')}`,
+      `derecha ${arrowNumbers(before.secondsRight, after.secondsRight)}`,
+      `izquierda ${arrowNumbers(before.secondsLeft, after.secondsLeft)}`,
     ].join(' · ');
   }
   return '';
@@ -102,7 +106,7 @@ export function describePerceptionChange(before, after, questions = PERCEPTION_Q
     return {
       key,
       label: question.prompt || question.label,
-      change: numberDelta(perceptionNumber(before, key), perceptionNumber(after, key), ''),
+      change: arrowNumbers(perceptionNumber(before, key), perceptionNumber(after, key)),
     };
   });
 }
@@ -191,7 +195,11 @@ function attachPartBFields(base, input) {
 export function normalizeAnswer(test, input) {
   const couldNotDo = input?.couldNotDo === true;
   const note = String(input?.note ?? '').trim().slice(0, 500);
-  const optionsSnapshot = (test.options || []).map((option) => ({ value: option.value, label: option.label }));
+  const optionsSnapshot = (test.options || []).map((option) => ({
+    value: option.value,
+    label: option.label,
+    shortLabel: option.shortLabel || option.label,
+  }));
   const base = attachPartBFields({
     testId: test.id,
     level: '',

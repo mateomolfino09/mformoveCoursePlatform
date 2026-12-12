@@ -11,7 +11,7 @@ import {
 } from '../../../../../lib/courseAccess';
 import { parseCursoPublicationDate } from '../../../../../lib/cursoLandingPublication';
 import { normalizeCursoLandingConfig } from '../../../../../types/cursoLanding';
-import { applyProgress, loadStudentState } from '../../../../../lib/physicalAssessment/store.mjs';
+import { applyProgress, canWriteAssessment, dismissAssessmentNotice, highlightChanges, loadStudentState, orderedCompleted } from '../../../../../lib/physicalAssessment/store.mjs';
 import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
 import { recordActivity } from '../../../../../lib/activity/recordActivity';
 
@@ -55,9 +55,21 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
     const state = await loadStudentState(opened.user, opened.product);
     if (!state) return NextResponse.json({ enabled: false });
+    if (state.current && state.notice) {
+      await dismissAssessmentNotice(opened.user._id, opened.product._id, state.current.moment, state.current.sequence);
+      state.notice = null;
+    }
     const attempt = state.current
       ? state.attempts.find((item) => item.moment === state.current.moment && item.sequence === state.current.sequence && item.status !== 'completed') || null
       : null;
+    const completed = orderedCompleted(state.attempts);
+    const history = completed.map((item, index) => ({
+      moment: item.moment,
+      sequence: item.sequence,
+      label: momentLabel(item.moment, item.sequence),
+      completedAt: iso(item.completedAt),
+      highlights: highlightChanges(state.definition.tests, completed[index - 1] || null, item),
+    }));
     return NextResponse.json({
       enabled: true,
       productId: String(opened.product._id),
@@ -66,7 +78,18 @@ export async function GET(_req: Request, { params }: { params: { slug: string } 
         ...state.current,
         label: momentLabel(state.current.moment, state.current.sequence),
         opensAt: iso(state.current.opensAt),
+        manual: Boolean(state.current.manual),
       } : null,
+      windows: state.windows.map((window) => ({
+        moment: window.moment,
+        sequence: window.sequence,
+        label: momentLabel(window.moment, window.sequence),
+        opensAt: iso(window.opensAt),
+        open: Boolean(window.open),
+        completed: Boolean(window.completed),
+        manual: Boolean(window.manual),
+      })),
+      history,
       attempt,
       notice: state.notice,
       photoConsent: {
@@ -104,9 +127,19 @@ export async function PUT(req: Request, { params }: { params: { slug: string } }
     if (moment !== current.moment || sequence !== Number(current.sequence || 0)) {
       return NextResponse.json({ error: 'Esa evaluación no está habilitada.' }, { status: 403 });
     }
+    const writable = canWriteAssessment({
+      windows: state.windows,
+      attempts: state.attempts,
+      moment: current.moment,
+      sequence: current.sequence,
+    });
+    if (!writable.ok) return NextResponse.json({ error: writable.error }, { status: 403 });
     const existing = state.attempts.find((item) => item.moment === current.moment && item.sequence === current.sequence);
     if (existing?.status === 'completed') {
       return NextResponse.json({ error: 'Esa evaluación ya quedó confirmada.' }, { status: 409 });
+    }
+    if (state.notice) {
+      await dismissAssessmentNotice(opened.user._id, opened.product._id, current.moment, current.sequence);
     }
     const progress = applyProgress(state.definition, existing, { ...body, moment: current.moment, sequence: current.sequence });
     if (!progress.ok) return NextResponse.json({ error: progress.error }, { status: 400 });

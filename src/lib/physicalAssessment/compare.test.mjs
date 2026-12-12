@@ -34,16 +34,16 @@ test('el inicio es la inscripción vigente más antigua', () => {
 test('el nivel se compara con el texto de la opción guardada', () => {
   const before = normalizeAnswer(plegado, { level: '3' }).value;
   const after = normalizeAnswer(plegado, { level: '4' }).value;
-  assert.equal(describeChange(plegado, before, after), 'de Tobillos a Dedos de los pies');
-  assert.equal(describeChange(plegado, before, before), 'Tobillos');
+  assert.equal(describeChange(plegado, before, after), 'Tobillos → Dedos de los pies');
+  assert.equal(describeChange(plegado, before, before), 'Tobillos → Tobillos');
 });
 
-test('las repeticiones suben con un más y una baja se muestra sin juicio', () => {
+test('las repeticiones se muestran con una flecha, también si bajan', () => {
   const before = normalizeAnswer(silla, { reps: 12 }).value;
   const after = normalizeAnswer(silla, { reps: 18 }).value;
   const lower = normalizeAnswer(silla, { reps: 9 }).value;
-  assert.equal(describeChange(silla, before, after), '+6 repeticiones');
-  assert.equal(describeChange(silla, before, lower), '12 antes, 9 ahora');
+  assert.equal(describeChange(silla, before, after), '12 → 18');
+  assert.equal(describeChange(silla, before, lower), '12 → 9');
 });
 
 test('flexiones guardan variante y repeticiones, y rechazan un número fuera de rango', () => {
@@ -51,7 +51,7 @@ test('flexiones guardan variante y repeticiones, y rechazan un número fuera de 
   assert.equal(answer.ok, true);
   assert.equal(normalizeAnswer(flexiones, { variant: 'rodillas', reps: 101 }).ok, false);
   const later = normalizeAnswer(flexiones, { variant: 'completas', reps: 6 }).value;
-  assert.match(describeChange(flexiones, answer.value, later), /de Con rodillas a Completas/);
+  assert.match(describeChange(flexiones, answer.value, later), /Rodillas → Completas/);
 });
 
 test('el equilibrio pide las dos piernas', () => {

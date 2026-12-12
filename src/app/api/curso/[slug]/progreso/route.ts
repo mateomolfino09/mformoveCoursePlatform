@@ -10,7 +10,7 @@ import {
 } from '../../../../../lib/courseAccess';
 import { parseCursoPublicationDate } from '../../../../../lib/cursoLandingPublication';
 import { normalizeCursoLandingConfig } from '../../../../../types/cursoLanding';
-import { buildComparison, loadStudentState, perceptionComparison, progressSnapshot } from '../../../../../lib/physicalAssessment/store.mjs';
+import { buildComparison, loadStudentState, perceptionComparison, progressSnapshot, selectComparisonRange } from '../../../../../lib/physicalAssessment/store.mjs';
 import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
 import UserProductStats from '../../../../../models/userProductStatsModel';
 import {
@@ -41,11 +41,9 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     const state = await loadStudentState(user, product);
     if (!state) return NextResponse.json({ enabled: false });
     const url = new URL(req.url);
-    const completed = state.attempts.filter((attempt) => attempt.status === 'completed');
-    const fromId = url.searchParams.get('from') || completed[0]?.id || '';
-    const toId = url.searchParams.get('to') || completed[completed.length - 1]?.id || '';
-    const before = completed.find((attempt) => attempt.id === fromId) || completed[0] || null;
-    const after = completed.find((attempt) => attempt.id === toId) || completed[completed.length - 1] || null;
+    const range = selectComparisonRange(state.attempts, url.searchParams.get('from') || '', url.searchParams.get('to') || '');
+    const before = range.before;
+    const after = range.after;
     const same = !before || !after || before.id === after.id;
     const snapshot = progressSnapshot(state.definition, state.attempts);
 
@@ -80,11 +78,11 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
       perception: snapshot.perception,
       comparison: same || !before || !after ? [] : buildComparison(state.definition.tests, before, after),
       perceptionComparison: same || !before || !after ? [] : perceptionComparison(before, after, state.definition.questions),
-      options: completed.map((attempt) => ({
-        id: attempt.id,
-        label: momentLabel(attempt.moment, attempt.sequence),
+      options: range.options.map((option) => ({
+        id: option.id,
+        label: option.label,
       })),
-      selected: { from: before?.id || '', to: after?.id || '' },
+      selected: range.selected,
       activityStats,
       quests,
     }, { headers: { 'Cache-Control': 'no-store' } });

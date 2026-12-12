@@ -44,7 +44,8 @@ export function listWindows({
 
   const week12 = attemptOf(attempts, 'week_12', 0);
   const natural12 = week0Done ? addDays(week0Done, week12AfterDays) : null;
-  const opens12 = earlier(natural12, manualOpen(manuals, 'week_12', 0));
+  const manual12 = manualOpen(manuals, 'week_12', 0);
+  const opens12 = earlier(natural12, manual12);
   const open12 = Boolean(week0Done && opens12 && opens12.getTime() <= now.getTime());
   windows.push({
     moment: 'week_12',
@@ -52,6 +53,7 @@ export function listWindows({
     opensAt: opens12,
     open: open12,
     completed: week12?.status === 'completed',
+    manual: Boolean(manual12 && (!natural12 || manual12.getTime() < natural12.getTime())),
   });
 
   if (week12?.status !== 'completed' || !hasAccess) return windows;
@@ -64,7 +66,8 @@ export function listWindows({
     const previous = sequence === 1 ? week12 : attemptOf(attempts, 'follow_up', sequence - 1);
     if (previous?.status !== 'completed' || !previous.completedAt) break;
     const natural = addDays(new Date(previous.completedAt), followUpAfterDays);
-    const opensAt = earlier(natural, manualOpen(manuals, 'follow_up', sequence));
+    const manualAt = manualOpen(manuals, 'follow_up', sequence);
+    const opensAt = earlier(natural, manualAt);
     const attempt = attemptOf(attempts, 'follow_up', sequence);
     windows.push({
       moment: 'follow_up',
@@ -72,6 +75,7 @@ export function listWindows({
       opensAt,
       open: Boolean(opensAt && opensAt.getTime() <= now.getTime()),
       completed: attempt?.status === 'completed',
+      manual: Boolean(manualAt && (!natural || manualAt.getTime() < natural.getTime())),
     });
     if (attempt?.status !== 'completed') break;
   }
@@ -80,6 +84,29 @@ export function listWindows({
 
 export function currentWindow(windows) {
   return (windows || []).find((window) => window.open && !window.completed) || null;
+}
+
+export function canWriteAssessment({ windows = [], attempts = [], moment, sequence = 0, now = new Date() } = {}) {
+  const window = (windows || []).find((item) => item.moment === moment && Number(item.sequence || 0) === Number(sequence || 0));
+  if (!window) return { ok: false, error: 'Esa evaluación no está habilitada.' };
+  if (window.completed) return { ok: false, error: 'Esa evaluación ya quedó confirmada.' };
+  if (moment === 'follow_up') {
+    const week12 = attemptOf(attempts, 'week_12', 0);
+    if (week12?.status !== 'completed') {
+      return { ok: false, error: 'El seguimiento se habilita después de la evaluación de la semana 12.' };
+    }
+  }
+  if (moment === 'week_12') {
+    const week0 = attemptOf(attempts, 'week_0', 0);
+    if (week0?.status !== 'completed') {
+      return { ok: false, error: 'La semana 12 se habilita después de la evaluación inicial.' };
+    }
+  }
+  if (!window.open) return { ok: false, error: 'Esa evaluación todavía no está habilitada.' };
+  if (window.opensAt && new Date(window.opensAt).getTime() > now.getTime() && !window.manual) {
+    return { ok: false, error: 'Esa evaluación todavía no está habilitada.' };
+  }
+  return { ok: true, window };
 }
 
 export function dueEmails({ windows = [], mails = [], now = new Date(), reminderDays = REMINDER_DAYS, hasAccess = false }) {

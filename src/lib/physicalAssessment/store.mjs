@@ -20,7 +20,7 @@ import {
   normalizeAnswers,
 } from './compare.mjs';
 import { assessmentMediaKey, assessmentPhotoKey } from './keys.mjs';
-import { currentWindow, listWindows, momentLabel } from './schedule.mjs';
+import { canWriteAssessment, currentWindow, listWindows, momentLabel } from './schedule.mjs';
 
 function productSlug(product) {
   return product?.cursoConfig?.slug || product?.slug || '';
@@ -249,8 +249,62 @@ export async function loadStudentState(user, product, now = new Date()) {
   };
 }
 
+export async function dismissAssessmentNotice(userId, productId, moment, sequence = 0) {
+  await PhysicalAssessmentNotice.updateOne(
+    { userId, productId, moment, sequence: Number(sequence || 0) },
+    { $set: { dismissedAt: new Date() } }
+  );
+}
+
+export { canWriteAssessment };
+
 function resultMap(attempt) {
   return new Map((attempt?.results || []).map((result) => [result.testId, result]));
+}
+
+export function orderedCompleted(attempts) {
+  return [...(attempts || [])]
+    .filter((attempt) => attempt.status === 'completed' && attempt.completedAt)
+    .sort((a, b) => new Date(a.completedAt) - new Date(b.completedAt));
+}
+
+export function selectComparisonRange(attempts, fromId = '', toId = '') {
+  const completed = orderedCompleted(attempts);
+  let before = completed.find((attempt) => attempt.id === fromId) || completed[0] || null;
+  let after = completed.find((attempt) => attempt.id === toId) || completed[completed.length - 1] || null;
+  if (before && after && new Date(before.completedAt).getTime() > new Date(after.completedAt).getTime()) {
+    const swap = before;
+    before = after;
+    after = swap;
+  }
+  return {
+    completed,
+    before,
+    after,
+    options: completed.map((attempt) => ({
+      id: attempt.id,
+      label: momentLabel(attempt.moment, attempt.sequence),
+      completedAt: attempt.completedAt,
+    })),
+    selected: { from: before?.id || '', to: after?.id || '' },
+  };
+}
+
+const HIGHLIGHT_NAMES = {
+  plegado: 'Plegado',
+  sentadilla: 'Sentadilla',
+  flexiones: 'Flexiones',
+  silla: 'Silla',
+  equilibrio: 'Equilibrio',
+  hombros: 'Hombros',
+};
+
+export function highlightChanges(tests, previous, current, limit = 3) {
+  if (!previous || !current) return [];
+  return buildComparison(tests, previous, current)
+    .filter((row) => row.change && row.before !== row.after)
+    .slice(0, limit)
+    .map((row) => `${HIGHLIGHT_NAMES[row.testId] || row.name}: ${row.change}`);
 }
 
 export function buildComparison(tests, beforeAttempt, afterAttempt) {

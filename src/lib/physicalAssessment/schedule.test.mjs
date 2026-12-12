@@ -32,6 +32,17 @@ test('sin semana 0 completa la semana 12 no se habilita', () => {
   assert.equal(windows.find((window) => window.moment === 'week_12').open, false);
 });
 
+test('un seguimiento no se lista si la semana 12 no está completa', () => {
+  const windows = listWindows({
+    attempts: [completed('week_0', 0, '2026-01-05'), completed('follow_up', 1, '2026-02-20')],
+    followUpAfterDays: 84,
+    now: new Date('2026-12-01T12:00:00.000Z'),
+    hasAccess: true,
+    week0Activated: true,
+  });
+  assert.equal(windows.some((window) => window.moment === 'follow_up'), false);
+});
+
 test('el seguimiento abre 84 días después de la última completada, si sigue el acceso', () => {
   const closed = listWindows({
     attempts: [completed('week_0', 0, '2026-01-05'), completed('week_12', 0, '2026-03-30')],

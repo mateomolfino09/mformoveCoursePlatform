@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import AdmimDashboardLayout from '../../AdmimDashboardLayout';
 import AssessmentVideoField from './AssessmentVideoField';
 
-type Option = { value: string; label: string };
+type Option = { value: string; label: string; shortLabel?: string };
 type AngleDef = { id: string; name: string; points: string[]; unit: string };
 type Test = {
   id: string;
@@ -41,6 +41,8 @@ type Row = {
     results?: { testId: string; photoKey?: string; photoMeta?: { bodySide?: string } }[];
   }[];
   mails: { kind: string; sentAt: string; email: string }[];
+  manuals?: { moment: string; sequence: number; label: string; opensAt?: string; manual?: boolean }[];
+  windows?: { moment: string; sequence: number; label: string; opensAt?: string | null; open?: boolean; completed?: boolean; manual?: boolean }[];
   progress: {
     tests: {
       id?: string;
@@ -232,10 +234,16 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
                 <textarea className={field} rows={3} value={test.instruction} onChange={(event) => patchTest(test.id, { instruction: event.target.value })} />
                 <p className="text-xs text-gray-600">Tipo: {test.resultType}</p>
                 {test.options.map((option, index) => (
-                  <input key={option.value} className={field} value={option.label} onChange={(event) => {
-                    const options = test.options.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item);
-                    patchTest(test.id, { options });
-                  }} />
+                  <div key={option.value} className="grid gap-2 sm:grid-cols-2">
+                    <input className={field} value={option.label} placeholder="Texto de la prueba" onChange={(event) => {
+                      const options = test.options.map((item, itemIndex) => itemIndex === index ? { ...item, label: event.target.value } : item);
+                      patchTest(test.id, { options });
+                    }} />
+                    <input className={field} value={option.shortLabel || ''} placeholder="Nombre corto para comparar" onChange={(event) => {
+                      const options = test.options.map((item, itemIndex) => itemIndex === index ? { ...item, shortLabel: event.target.value } : item);
+                      patchTest(test.id, { options });
+                    }} />
+                  </div>
                 ))}
                 <div className="grid gap-3 sm:grid-cols-2">
                   <AssessmentVideoField label="Video completo" kind="demo" videoKey={test.demoVideoKey || ''} onChange={(demoVideoKey) => patchTest(test.id, { demoVideoKey })} />
@@ -348,6 +356,21 @@ export default function PhysicalAssessmentAdmin({ productId }: { productId: stri
                       {(attempt.answers || []).map((answer) => <p key={answer.promptSnapshot}>{answer.promptSnapshot}: {answer.value}</p>)}
                     </div>
                   ))}
+                  <div>
+                    <p className="font-medium">Habilitaciones</p>
+                    {(row.windows || []).filter((window) => window.manual).length ? (
+                      (row.windows || [])
+                        .filter((window) => window.manual)
+                        .map((window) => (
+                          <p key={`${window.moment}-${window.sequence}`}>
+                            {window.label} · habilitada manualmente
+                            {window.opensAt ? ` el ${new Date(window.opensAt).toLocaleString('es-AR')}` : ''}
+                          </p>
+                        ))
+                    ) : (
+                      <p>Ninguna evaluación se abrió a mano.</p>
+                    )}
+                  </div>
                   <div>
                     <p className="font-medium">Mails</p>
                     {row.mails.length ? row.mails.map((mail) => (

@@ -79,7 +79,7 @@ export default function AssessmentClip({
       ) : null}
       {(!url || !ready) && !error ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-          <span className="h-8 w-8 animate-pulse rounded-full border-2 border-palette-cream/25 border-t-palette-sage" aria-hidden />
+          <span className="h-8 w-8 animate-pulse rounded-full border-2 border-palette-cream/25 border-t-palette-sage-cream" aria-hidden />
           <p className="text-[11px] uppercase tracking-[0.16em] text-palette-cream/55">Cargando video</p>
         </div>
       ) : null}

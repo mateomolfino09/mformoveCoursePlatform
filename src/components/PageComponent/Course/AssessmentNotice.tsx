@@ -92,7 +92,7 @@ export default function AssessmentNotice({ slug, notice }: { slug: string; notic
             exit={{ opacity: 0, y: 16 }}
             transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="h-1 bg-palette-sage" aria-hidden />
+            <div className="h-1 bg-palette-sage-cream" aria-hidden />
             <div className="px-6 pb-6 pt-7 sm:px-7">
               <p className={hubEyebrowOnLight}>{copy.eyebrow}</p>
               <h2 id="assessment-notice-title" className="mt-3 text-[1.85rem] font-medium leading-[1.12] tracking-tight text-palette-ink">
@@ -113,7 +113,7 @@ export default function AssessmentNotice({ slug, notice }: { slug: string; notic
                     transition={{ delay: 0.12 + index * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
                     className="group relative overflow-hidden rounded-[1.35rem] border border-palette-stone/20 bg-white px-2.5 pb-3.5 pt-4 text-center shadow-[0_10px_28px_-18px_rgba(20,20,17,0.35)]"
                   >
-                    <span className="absolute inset-x-5 top-0 h-px bg-palette-sage/80" aria-hidden />
+                    <span className="absolute inset-x-5 top-0 h-px bg-palette-sage-cream/80" aria-hidden />
                     <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-palette-ink text-palette-cream shadow-[0_8px_20px_-10px_rgba(20,20,17,0.55)] transition-transform duration-300 group-hover:scale-[1.04]">
                       <Icon className="h-9 w-9" />
                     </span>
@@ -125,7 +125,7 @@ export default function AssessmentNotice({ slug, notice }: { slug: string; notic
               <div className="mt-7 flex flex-col gap-2.5">
                 <button
                   type="button"
-                  className="inline-flex h-12 w-full items-center justify-center rounded-full border-2 border-palette-ink bg-palette-ink font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition-all duration-200 hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink"
+                  className="inline-flex h-12 w-full items-center justify-center rounded-full border-2 border-palette-ink bg-palette-ink font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition-all duration-200 hover:border-palette-sage-cream hover:bg-palette-sage-cream hover:text-palette-ink"
                   onClick={async () => {
                     await dismiss();
                     router.push(activeNotice.href);

@@ -87,6 +87,24 @@ export async function GET(req: Request) {
           email: item.email,
           sentAt: item.sentAt,
         })),
+        manuals: manuals
+          .filter((item) => String(item.userId) === String(student._id))
+          .map((item) => ({
+            moment: item.moment,
+            sequence: Number(item.sequence || 0),
+            label: momentLabel(item.moment, item.sequence || 0),
+            opensAt: item.opensAt,
+            manual: item.manual !== false,
+          })),
+        windows: windows.map((window) => ({
+          moment: window.moment,
+          sequence: window.sequence,
+          label: momentLabel(window.moment, window.sequence),
+          opensAt: window.opensAt,
+          open: Boolean(window.open),
+          completed: Boolean(window.completed),
+          manual: Boolean(window.manual),
+        })),
         progress: progressSnapshot(definition, presented),
       };
     });

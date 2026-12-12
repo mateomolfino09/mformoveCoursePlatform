@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
 
 const optionSchema = new mongoose.Schema(
-  { value: { type: String, default: '' }, label: { type: String, default: '' } },
+  { value: { type: String, default: '' }, label: { type: String, default: '' }, shortLabel: { type: String, default: '' } },
   { _id: false }
 );
 

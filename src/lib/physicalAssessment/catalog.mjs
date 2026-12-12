@@ -61,11 +61,11 @@ export const DEFAULT_TESTS = [
     resultType: 'level',
     max: 5,
     options: [
-      { value: '1', label: 'Rodillas' },
-      { value: '2', label: 'Media canilla' },
-      { value: '3', label: 'Tobillos' },
-      { value: '4', label: 'Dedos de los pies' },
-      { value: '5', label: 'Palmas en el piso' },
+      { value: '1', label: 'Rodillas', shortLabel: 'Rodillas' },
+      { value: '2', label: 'Media canilla', shortLabel: 'Media canilla' },
+      { value: '3', label: 'Tobillos', shortLabel: 'Tobillos' },
+      { value: '4', label: 'Dedos de los pies', shortLabel: 'Dedos de los pies' },
+      { value: '5', label: 'Palmas en el piso', shortLabel: 'Palmas' },
     ],
     photoEnabled: true,
     angles: DEFAULT_TEST_ANGLES.plegado,
@@ -78,10 +78,10 @@ export const DEFAULT_TESTS = [
     resultType: 'level',
     max: 4,
     options: [
-      { value: '1', label: 'No paso de media sentadilla' },
-      { value: '2', label: 'Llego abajo con talones levantados' },
-      { value: '3', label: 'Abajo con talones apoyados pero necesito agarrarme' },
-      { value: '4', label: 'Abajo con talones apoyados, sin ayuda, 30 s' },
+      { value: '1', label: 'No paso de media sentadilla', shortLabel: 'Media sentadilla' },
+      { value: '2', label: 'Llego abajo con talones levantados', shortLabel: 'Abajo, talones arriba' },
+      { value: '3', label: 'Abajo con talones apoyados pero necesito agarrarme', shortLabel: 'Abajo con apoyo' },
+      { value: '4', label: 'Abajo con talones apoyados, sin ayuda, 30 s', shortLabel: 'Abajo, sin apoyo' },
     ],
     photoEnabled: true,
     angles: DEFAULT_TEST_ANGLES.sentadilla,
@@ -94,10 +94,10 @@ export const DEFAULT_TESTS = [
     resultType: 'variant_reps',
     max: 100,
     options: [
-      { value: 'pared', label: 'En pared' },
-      { value: 'inclinadas', label: 'Inclinadas (mesa o silla)' },
-      { value: 'rodillas', label: 'Con rodillas' },
-      { value: 'completas', label: 'Completas' },
+      { value: 'pared', label: 'En pared', shortLabel: 'Pared' },
+      { value: 'inclinadas', label: 'Inclinadas (mesa o silla)', shortLabel: 'Inclinadas' },
+      { value: 'rodillas', label: 'Con rodillas', shortLabel: 'Rodillas' },
+      { value: 'completas', label: 'Completas', shortLabel: 'Completas' },
     ],
     photoEnabled: false,
     angles: [],
@@ -132,10 +132,10 @@ export const DEFAULT_TESTS = [
     resultType: 'level',
     max: 4,
     options: [
-      { value: '1', label: 'No llego a la pared' },
-      { value: '2', label: 'Llego con los codos doblados' },
-      { value: '3', label: 'Toco la pared pero se despega la espalda baja' },
-      { value: '4', label: 'Toco la pared con brazos estirados y espalda apoyada' },
+      { value: '1', label: 'No llego a la pared', shortLabel: 'No llega' },
+      { value: '2', label: 'Llego con los codos doblados', shortLabel: 'Codos doblados' },
+      { value: '3', label: 'Toco la pared pero se despega la espalda baja', shortLabel: 'Pared, espalda se despega' },
+      { value: '4', label: 'Toco la pared con brazos estirados y espalda apoyada', shortLabel: 'Brazos estirados' },
     ],
     photoEnabled: true,
     angles: DEFAULT_TEST_ANGLES.hombros,
@@ -212,6 +212,7 @@ export function normalizeOptions(options) {
     .map((option) => ({
       value: text(option?.value, 40),
       label: text(option?.label, 160),
+      shortLabel: text(option?.shortLabel || option?.label, 80),
     }))
     .filter((option) => option.value && option.label)
     .slice(0, 8);
@@ -236,7 +237,11 @@ export function normalizeTests(tests) {
         instruction: text(test?.instruction || fallback?.instruction, 800),
         resultType,
         max: Math.min(100, Math.max(1, Math.round(max) || 1)),
-        options: normalizeOptions(test?.options?.length ? test.options : fallback?.options),
+        options: normalizeOptions(test?.options?.length ? test.options : fallback?.options).map((option) => {
+          if (option.shortLabel && option.shortLabel !== option.label) return option;
+          const fallbackOption = (fallback?.options || []).find((item) => item.value === option.value);
+          return { ...option, shortLabel: fallbackOption?.shortLabel || option.shortLabel || option.label };
+        }),
         demoVideoKey: text(test?.demoVideoKey, 180),
         previewVideoKey: text(test?.previewVideoKey, 180),
         photoEnabled,

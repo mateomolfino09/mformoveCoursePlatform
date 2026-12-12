@@ -276,13 +276,13 @@ function ConstancyGrid({
     <div className="overflow-x-auto pb-1">
       <div className="mb-4 flex flex-wrap items-center gap-4 text-[12px] text-palette-cream/50">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage/45" /> Poco
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage-cream/45" /> Poco
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage/70" /> Medio
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage-cream/70" /> Medio
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage" /> Más minutos
+          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage-cream" /> Más minutos
         </span>
       </div>
 
@@ -296,7 +296,7 @@ function ConstancyGrid({
             <span
               key={`h-${i}`}
               className={`text-center font-montserrat text-[14px] font-medium ${
-                i + 1 === current ? 'text-palette-sage' : 'text-palette-cream/55'
+                i + 1 === current ? 'text-palette-sage-cream' : 'text-palette-cream/55'
               }`}
             >
               S{i + 1}
@@ -346,7 +346,7 @@ function ConstancyGrid({
               <div key={`mrow-${week}`} className="contents">
                 <span
                   className={`flex items-center font-montserrat text-[14px] font-medium ${
-                    week === current ? 'text-palette-sage' : 'text-palette-cream/55'
+                    week === current ? 'text-palette-sage-cream' : 'text-palette-cream/55'
                   }`}
                 >
                   S{week}
@@ -393,13 +393,14 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
     );
     const json = await res.json();
     if (res.status === 401 && typeof window !== 'undefined') {
-      saveRedirectUrl(window.location.pathname + window.location.search);
-      router.push('/iniciar-sesion');
+      const next = window.location.pathname + window.location.search;
+      saveRedirectUrl(next);
+      router.push(`/iniciar-sesion?callbackUrl=${encodeURIComponent(next)}`);
     }
     if (!res.ok) throw new Error(json.error || 'No se pudo abrir');
     setData(json);
-    if (!from && json.selected?.from) setFrom(json.selected.from);
-    if (!to && json.selected?.to) setTo(json.selected.to);
+    if (json.selected?.from && json.selected.from !== from) setFrom(json.selected.from);
+    if (json.selected?.to && json.selected.to !== to) setTo(json.selected.to);
   }
 
   useEffect(() => {
@@ -517,15 +518,15 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                 {data?.current ? (
                   <Link
                     href={data.current.href}
-                    className="group mb-6 flex flex-col gap-1 rounded-[1.25rem] border border-palette-sage/40 bg-gradient-to-br from-palette-sage/20 to-transparent px-5 py-5 shadow-[0_0_40px_-16px_rgba(172,174,137,0.55)] transition hover:from-palette-sage/25"
+                    className="group mb-6 flex flex-col gap-1 rounded-[1.25rem] border border-palette-sage-cream/40 bg-gradient-to-br from-palette-sage-cream/20 to-transparent px-5 py-5 shadow-[0_0_40px_-16px_rgba(232,233,212,0.55)] transition hover:from-palette-sage-cream/25"
                   >
-                    <span className="font-montserrat text-[11px] font-medium uppercase tracking-[0.16em] text-palette-sage">
+                    <span className="font-montserrat text-[11px] font-medium uppercase tracking-[0.16em] text-palette-sage-cream">
                       Pendiente
                     </span>
                     <span className="font-montserrat text-[18px] font-medium tracking-tight text-white">
                       {data.current.label}
                     </span>
-                    <span className="mt-2 text-[13px] text-palette-sage transition group-hover:translate-x-0.5">
+                    <span className="mt-2 text-[13px] text-palette-sage-cream transition group-hover:translate-x-0.5">
                       Continuar →
                     </span>
                   </Link>
@@ -699,7 +700,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                 {data && data.options.length > 1 ? (
                   <div className="mt-10 border-t border-white/10 pt-8">
                     <p className={hubEyebrow}>Comparar</p>
-                    <h3 className={`mt-2 ${hubSectionTitle}`}>Entre momentos</h3>
+                    <h3 className={`mt-2 ${hubSectionTitle}`}>Comparar</h3>
                     <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <label className="block text-[14px] text-palette-cream/65">
                         Desde
@@ -831,7 +832,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                       {data!.quests!.completed.map((q) => (
                         <li
                           key={q.id}
-                          className="rounded-xl border border-palette-sage/20 bg-palette-sage/[0.06] px-4 py-3"
+                          className="rounded-xl border border-palette-sage-cream/20 bg-palette-sage-cream/[0.06] px-4 py-3"
                         >
                           <p className={hubBlockTitle}>{q.title}</p>
                           {q.completedAt ? (

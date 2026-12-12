@@ -4,7 +4,7 @@ import { verify } from 'jsonwebtoken';
 import connectDB from '../../../../../../config/connectDB';
 import Product from '../../../../../../models/productModel';
 import Users from '../../../../../../models/userModel';
-import PhysicalAssessmentNotice from '../../../../../../models/physicalAssessmentNoticeModel';
+import { dismissAssessmentNotice } from '../../../../../../lib/physicalAssessment/store.mjs';
 import {
   canUserAccessCursoContenido,
   cursoContenidoBlockedMessage,
@@ -34,10 +34,7 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
     const body = await req.json().catch(() => ({}));
     const moment = ['week_0', 'week_12', 'follow_up'].includes(body?.moment) ? body.moment : '';
     if (!moment) return NextResponse.json({ error: 'Falta el aviso.' }, { status: 400 });
-    await PhysicalAssessmentNotice.updateOne(
-      { userId: user._id, productId: product._id, moment, sequence: Number(body?.sequence || 0) },
-      { $set: { dismissedAt: new Date() } }
-    );
+    await dismissAssessmentNotice(user._id, product._id, moment, Number(body?.sequence || 0));
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('[evaluacion aviso]', error);

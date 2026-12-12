@@ -5,18 +5,19 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import MainSideBar from '../../MainSidebar/MainSideBar';
-import Footer from '../../Footer';
-import { cursoContenidoPath, cursoProgresoPath } from '../../../lib/cursoPaths';
+import { cursoContenidoPath, cursoEvaluacionPath, cursoProgresoPath } from '../../../lib/cursoPaths';
 import { saveRedirectUrl } from '../../../utils/redirectQueue';
 import AssessmentClip from './AssessmentClip';
 import AssessmentPhotoCapture from './AssessmentPhotoCapture';
 import AssessmentPhotoConsent from './AssessmentPhotoConsent';
 import { ASSESSMENT_NEEDS } from './AssessmentNeedIcons';
 import {
-  hubBodyMutedOnLight,
-  hubBodyOnLight,
-  hubEyebrowOnLight,
-  hubSectionTitleOnLight,
+  hubBody,
+  hubBodyMuted,
+  hubEyebrow,
+  hubPrimaryCta,
+  hubSecondaryCta,
+  hubSectionTitle,
 } from './courseHubTypography';
 import CursoAppShell from './CursoAppShell';
 import { capturePostHog } from '../../../lib/analytics/posthogClient';
@@ -85,7 +86,10 @@ type Attempt = {
 type Payload = {
   enabled: boolean;
   definition: { introVideoKey: string; tests: Test[]; questions: Question[]; week12AfterDays: number };
-  current: { moment: string; sequence: number; label: string; opensAt: string | null } | null;
+  current: { moment: string; sequence: number; label: string; opensAt: string | null; manual?: boolean } | null;
+  windows?: { moment: string; sequence: number; label: string; opensAt: string | null; open: boolean; completed: boolean; manual?: boolean }[];
+  history?: { moment: string; sequence: number; label: string; completedAt: string | null; highlights?: string[] }[];
+  notice?: { moment: string; sequence: number } | null;
   attempt: Attempt | null;
   photoConsent?: {
     privacyAcceptedAt: string | null;
@@ -146,6 +150,33 @@ function hydrateAnswers(attempt: Attempt | null): Record<string, string> {
   return answers;
 }
 
+const evaluationLoads = new Map<string, Promise<Payload>>();
+
+function loadEvaluation(slug: string) {
+  const cached = evaluationLoads.get(slug);
+  if (cached) return cached;
+  const request = fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion`, { credentials: 'include', cache: 'no-store' })
+    .then(async (res) => {
+      const json = await res.json();
+      if (!res.ok) {
+        const error = new Error(json.error || 'No se pudo abrir la evaluación') as Error & { status?: number };
+        error.status = res.status;
+        throw error;
+      }
+      return json as Payload;
+    })
+    .finally(() => {
+      setTimeout(() => evaluationLoads.delete(slug), 1500);
+    });
+  evaluationLoads.set(slug, request);
+  return request;
+}
+
+function formatLongDate(value: string | null | undefined) {
+  if (!value) return '';
+  return new Date(value).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
+}
+
 function stepTitle(step: string) {
   if (step === 'intro') return 'Preparación';
   if (step === 'context') return 'Antes de las pruebas';
@@ -195,16 +226,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion`, { credentials: 'include', cache: 'no-store' })
-      .then(async (res) => {
-        const json = await res.json();
-        if (res.status === 401 && typeof window !== 'undefined') {
-          saveRedirectUrl(window.location.pathname + window.location.search);
-          router.push('/iniciar-sesion');
-        }
-        if (!res.ok) throw new Error(json.error || 'No se pudo abrir la evaluación');
-        return json as Payload;
-      })
+    loadEvaluation(slug)
       .then((json) => {
         if (!cancelled) {
           setData(json);
@@ -218,6 +240,11 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
         }
       })
       .catch((err) => {
+        if (err?.status === 401 && typeof window !== 'undefined') {
+          const next = window.location.pathname + window.location.search;
+          saveRedirectUrl(next);
+          router.push(`/iniciar-sesion?callbackUrl=${encodeURIComponent(next)}`);
+        }
         if (!cancelled) setError(err instanceof Error ? err.message : 'Error');
       });
     return () => {
@@ -317,53 +344,102 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   const test = step.startsWith('test:') ? tests[Number(step.split(':')[1])] : null;
   const result = test ? results.find((item) => item.testId === test.id) || emptyResult(test.id) : null;
   const requested = search?.get('moment');
-  const requestedSequence = search?.get('sequence');
-  const requestedMatches = !requested || Boolean(data?.current && data.current.moment === requested && (requested !== 'follow_up' || String(data.current.sequence) === (requestedSequence || '1')));
+  const requestedSequence = requested === 'follow_up' ? search?.get('sequence') || '1' : '0';
+  const requestedHistory = (data?.history || []).find((item) => item.moment === requested && String(item.sequence || 0) === requestedSequence);
+  const requestedWindow = (data?.windows || []).find((item) => item.moment === requested && String(item.sequence || 0) === requestedSequence);
+  const requestedMatches = !requested || Boolean(data?.current && data.current.moment === requested && String(data.current.sequence || 0) === requestedSequence);
   const groupQuestions = (group: Question['group']) => questions.filter((question) => question.group === group);
   const progress = steps.length ? ((cursor + 1) / steps.length) * 100 : 0;
   const active = Boolean(data?.enabled && data.current && requestedMatches);
 
+  useEffect(() => {
+    if (!data?.enabled || !requested || requestedMatches) return;
+    if (requestedHistory) return;
+    if (data.current) router.replace(cursoEvaluacionPath(slug));
+  }, [data, requested, requestedMatches, requestedHistory, router, slug]);
+
   return (
     <MainSideBar where="membership" flowLayout>
-      <CursoAppShell slug={slug} hideMobileDock={active}>
-      <div className="min-h-screen bg-palette-cream pb-32 pt-20 font-montserrat text-palette-ink">
+      <CursoAppShell slug={slug} hideMobileDock={active} theme="dark">
+      <div className="min-h-screen bg-palette-ink pb-32 pt-20 font-montserrat text-palette-cream">
         <div className="mx-auto w-full max-w-3xl px-3 sm:px-4 md:px-5">
           <div className="flex items-center gap-4 text-[13px]">
-            <Link href={cursoContenidoPath(slug)} className="text-palette-stone transition hover:text-palette-ink">
+            <Link href={cursoContenidoPath(slug)} className="text-palette-cream/60 transition hover:text-palette-cream">
               Programa
             </Link>
-            <span className="text-palette-stone/40" aria-hidden>
+            <span className="text-palette-cream/30" aria-hidden>
               /
             </span>
-            <Link href={cursoProgresoPath(slug)} className="text-palette-stone transition hover:text-palette-ink">
+            <Link href={cursoProgresoPath(slug)} className="text-palette-cream/60 transition hover:text-palette-cream">
               Mi progreso
             </Link>
           </div>
 
           {error ? (
-            <p className="mt-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>
+            <p className="mt-4 rounded-2xl border border-red-400/30 bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</p>
           ) : null}
 
           {!data ? (
             <div className="mt-10 space-y-4">
-              <div className="h-3 w-28 animate-pulse rounded-full bg-palette-stone/20" />
-              <div className="h-8 w-3/4 animate-pulse rounded-full bg-palette-stone/15" />
-              <div className="aspect-video animate-pulse rounded-[1.35rem] bg-palette-stone/10" />
+              <div className="h-3 w-28 animate-pulse rounded-full bg-white/10" />
+              <div className="h-8 w-3/4 animate-pulse rounded-full bg-white/10" />
+              <div className="aspect-video animate-pulse rounded-[1.35rem] bg-white/5" />
             </div>
           ) : null}
 
           {data && !data.enabled ? (
-            <p className={`mt-8 ${hubBodyOnLight}`}>Esta evaluación todavía no está disponible.</p>
+            <p className={`mt-8 ${hubBody}`}>Esta evaluación todavía no está disponible.</p>
           ) : null}
 
-          {data?.enabled && (!data.current || !requestedMatches) ? (
+          {data?.enabled && requested && requestedHistory && !requestedMatches ? (
+            <div className="mt-8 space-y-4">
+              <h1 className={hubSectionTitle}>Esta evaluación ya la hiciste el {formatLongDate(requestedHistory.completedAt)}</h1>
+              {requestedHistory.highlights?.length ? (
+                <ul className="space-y-2">
+                  {requestedHistory.highlights.map((line) => (
+                    <li key={line} className={`rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3 ${hubBody}`}>
+                      {line}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={hubBodyMuted}>La hiciste y quedó guardada en Mi progreso.</p>
+              )}
+              <div className="flex flex-wrap gap-3">
+                <Link href={cursoProgresoPath(slug)} className={hubSecondaryCta}>
+                  Ver en Mi progreso
+                </Link>
+                {data.current ? (
+                  <Link href={cursoEvaluacionPath(slug)} className={hubPrimaryCta}>
+                    Hacer {data.current.label}
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
+          {data?.enabled && requested && !requestedHistory && requestedWindow && !requestedWindow.open && !data.current ? (
             <div className="mt-8 space-y-3">
-              <h1 className={hubSectionTitleOnLight}>Todavía no hay una evaluación abierta</h1>
-              <p className={hubBodyMutedOnLight}>
+              <h1 className={hubSectionTitle}>Se habilita el {formatLongDate(requestedWindow.opensAt)}</h1>
+              <p className={hubBodyMuted}>Cuando se habilite, la vas a ver en Mi progreso.</p>
+            </div>
+          ) : null}
+
+          {data?.enabled && !requested && !data.current ? (
+            <div className="mt-8 space-y-3">
+              <h1 className={hubSectionTitle}>Todavía no hay una evaluación abierta</h1>
+              <p className={hubBodyMuted}>
                 {data.schedule.week12OpensAt && !data.schedule.week12Open
-                  ? `La siguiente se habilita el ${new Date(data.schedule.week12OpensAt).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' })}.`
+                  ? `La siguiente se habilita el ${formatLongDate(data.schedule.week12OpensAt)}.`
                   : 'Cuando se habilite, la vas a ver en Mi progreso.'}
               </p>
+            </div>
+          ) : null}
+
+          {data?.enabled && requested && !requestedMatches && !requestedHistory && !data.current && !(requestedWindow && !requestedWindow.open) ? (
+            <div className="mt-8 space-y-3">
+              <h1 className={hubSectionTitle}>Todavía no hay una evaluación abierta</h1>
+              <p className={hubBodyMuted}>Cuando se habilite, la vas a ver en Mi progreso.</p>
             </div>
           ) : null}
 
@@ -371,14 +447,14 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
             <section className="mt-6">
               <div className="mb-6">
                 <div className="flex items-end justify-between gap-3">
-                  <p className={hubEyebrowOnLight}>{data?.current?.label}</p>
-                  <p className="font-montserrat text-[12px] tabular-nums text-palette-stone">
+                  <p className={hubEyebrow}>{data?.current?.label}</p>
+                  <p className="font-montserrat text-[12px] tabular-nums text-palette-cream/55">
                     {cursor + 1} / {steps.length}
                   </p>
                 </div>
-                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-palette-stone/15">
+                <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
                   <motion.div
-                    className="h-full rounded-full bg-palette-sage"
+                    className="h-full rounded-full bg-palette-sage-cream"
                     initial={false}
                     animate={{ width: `${progress}%` }}
                     transition={{ duration: 0.35, ease: stepEase }}
@@ -399,9 +475,9 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   {step === 'intro' ? (
                     <div className="space-y-5">
                       <div>
-                        <p className={hubEyebrowOnLight}>{stepTitle(step)}</p>
-                        <h1 className={`mt-2 ${hubSectionTitleOnLight}`}>{data?.current?.label}</h1>
-                        <p className={`mt-4 ${hubBodyOnLight}`}>
+                        <p className={hubEyebrow}>{stepTitle(step)}</p>
+                        <h1 className={`mt-2 ${hubSectionTitle}`}>{data?.current?.label}</h1>
+                        <p className={`mt-4 ${hubBody}`}>
                           No es un examen ni un diagnóstico. Son seis pruebas simples, en casa, en unos 15 minutos. Si alguna genera dolor, la frenás y marcás que no la pudiste hacer.
                         </p>
                       </div>
@@ -415,13 +491,13 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                             initial={{ opacity: 0, y: 10 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: 0.08 + index * 0.05, duration: 0.35, ease: stepEase }}
-                            className="rounded-[1.35rem] border border-palette-stone/20 bg-white px-2.5 pb-3.5 pt-4 text-center shadow-[0_10px_28px_-18px_rgba(20,20,17,0.35)]"
+                            className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] px-2.5 pb-3.5 pt-4 text-center"
                           >
-                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-palette-ink text-palette-cream">
+                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-palette-sage-cream text-palette-ink">
                               <Icon className="h-8 w-8" />
                             </span>
-                            <span className="mt-2.5 block text-[13px] font-semibold tracking-tight text-palette-ink">{label}</span>
-                            <span className="mt-0.5 block text-[11px] leading-snug text-palette-stone">{note}</span>
+                            <span className="mt-2.5 block text-[13px] font-semibold tracking-tight text-palette-cream">{label}</span>
+                            <span className="mt-0.5 block text-[11px] leading-snug text-palette-cream/60">{note}</span>
                           </motion.li>
                         ))}
                       </ul>
@@ -431,11 +507,11 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   {step === 'context' || step === 'reflection' || step === 'perception' ? (
                     <div className="space-y-5">
                       <div>
-                        <p className={hubEyebrowOnLight}>{stepTitle(step)}</p>
-                        <h1 className={`mt-2 ${hubSectionTitleOnLight}`}>
+                        <p className={hubEyebrow}>{stepTitle(step)}</p>
+                        <h1 className={`mt-2 ${hubSectionTitle}`}>
                           {step === 'perception' ? 'Cómo te sentís' : step === 'reflection' ? 'Desde la última vez' : 'Antes de las pruebas'}
                         </h1>
-                        {step === 'perception' ? <p className={`mt-3 ${hubBodyMutedOnLight}`}>De 1 a 10.</p> : null}
+                        {step === 'perception' ? <p className={`mt-3 ${hubBodyMuted}`}>De 1 a 10.</p> : null}
                       </div>
                       {groupQuestions(step === 'context' ? 'context' : step === 'reflection' ? 'reflection' : 'perception').map((question, index) => (
                         <motion.label
@@ -443,7 +519,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           transition={{ delay: index * 0.04, duration: 0.3, ease: stepEase }}
-                          className="block text-[14px] leading-relaxed text-palette-ink"
+                          className="block text-[14px] leading-relaxed text-palette-cream"
                         >
                           {question.prompt}
                           {question.inputType === 'short' || question.inputType === 'scale' ? (
@@ -471,23 +547,23 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   {test && result ? (
                     <div className="space-y-5">
                       <div>
-                        <p className={hubEyebrowOnLight}>
+                        <p className={hubEyebrow}>
                           Prueba {tests.indexOf(test) + 1} de {tests.length}
                         </p>
-                        <h1 className={`mt-2 ${hubSectionTitleOnLight}`}>{test.name}</h1>
+                        <h1 className={`mt-2 ${hubSectionTitle}`}>{test.name}</h1>
                       </div>
                       {test.previewVideoKey ? <AssessmentClip slug={slug} videoKey={test.previewVideoKey} mode="preview" /> : null}
                       {test.demoVideoKey ? (
                         <button
                           type="button"
-                          className="text-[13px] font-medium text-palette-ink underline decoration-palette-stone/40 underline-offset-4 transition hover:decoration-palette-ink"
+                          className="text-[13px] font-medium text-palette-cream underline decoration-palette-cream/40 underline-offset-4 transition hover:decoration-palette-cream"
                           onClick={() => setFullVideo((current) => !current)}
                         >
                           {fullVideo ? 'Ocultar explicación' : 'Ver explicación completa'}
                         </button>
                       ) : null}
                       {fullVideo && test.demoVideoKey ? <AssessmentClip slug={slug} videoKey={test.demoVideoKey} mode="full" /> : null}
-                      <p className={hubBodyOnLight}>{test.instruction}</p>
+                      <p className={hubBody}>{test.instruction}</p>
 
                       {test.resultType === 'level' ? (
                         <div className="space-y-2.5">
@@ -501,11 +577,11 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                                 onClick={() => updateResult(test.id, { level: option.value })}
                                 className={`block w-full rounded-2xl border px-4 py-3.5 text-left text-[14px] transition ${
                                   selected
-                                    ? 'border-palette-ink bg-palette-ink text-palette-cream shadow-[0_12px_28px_-18px_rgba(20,20,17,0.55)]'
-                                    : 'border-palette-stone/25 bg-white text-gray-900 hover:border-palette-ink/35'
+                                    ? 'border-palette-sage-cream bg-palette-sage-cream text-palette-ink'
+                                    : 'border-white/15 bg-white/[0.04] text-palette-cream hover:border-palette-cream/35'
                                 } disabled:opacity-45`}
                               >
-                                <span className={`mr-2 tabular-nums ${selected ? 'text-palette-sage' : 'text-palette-stone'}`}>{option.value}.</span>
+                                <span className={`mr-2 tabular-nums ${selected ? 'text-palette-ink/70' : 'text-palette-cream/55'}`}>{option.value}.</span>
                                 {option.label}
                               </button>
                             );
@@ -571,7 +647,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                         </div>
                       ) : null}
 
-                      <label className="flex items-center gap-3 rounded-2xl border border-palette-stone/20 bg-white px-4 py-3.5 text-[14px] text-gray-900">
+                      <label className="flex items-center gap-3 rounded-2xl border border-white/15 bg-white px-4 py-3.5 text-[14px] text-gray-900">
                         <input
                           type="checkbox"
                           className="h-4 w-4 rounded border-palette-stone/40 bg-white text-palette-ink"
@@ -651,9 +727,9 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   {step === 'review' ? (
                     <div className="space-y-4">
                       <div>
-                        <p className={hubEyebrowOnLight}>{stepTitle(step)}</p>
-                        <h1 className={`mt-2 ${hubSectionTitleOnLight}`}>Revisá y confirmá</h1>
-                        <p className={`mt-3 ${hubBodyMutedOnLight}`}>Tocá una respuesta para cambiarla antes de confirmar.</p>
+                        <p className={hubEyebrow}>{stepTitle(step)}</p>
+                        <h1 className={`mt-2 ${hubSectionTitle}`}>Revisá y confirmá</h1>
+                        <p className={`mt-3 ${hubBodyMuted}`}>Tocá una respuesta para cambiarla antes de confirmar.</p>
                       </div>
                       {(['context', 'reflection', 'perception'] as const).map((group) => {
                         const items = groupQuestions(group);
@@ -662,12 +738,12 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                           <button
                             key={group}
                             type="button"
-                            className="block w-full rounded-[1.35rem] border border-palette-stone/15 bg-white p-4 text-left shadow-[0_10px_28px_-20px_rgba(20,20,17,0.35)] transition hover:border-palette-ink/25"
+                            className="block w-full rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4 text-left transition hover:border-palette-cream/25"
                             onClick={() => goTo(steps.indexOf(group))}
                           >
                             {items.map((question) => (
-                              <span key={question.id} className="mt-1 block text-[14px] text-gray-900 first:mt-0">
-                                <span className="text-palette-stone">{question.prompt}: </span>
+                              <span key={question.id} className="mt-1 block text-[14px] text-palette-cream first:mt-0">
+                                <span className="text-palette-cream/55">{question.prompt}: </span>
                                 {answers[question.id] || 'Sin respuesta'}
                                 {question.inputType === 'scale' && answers[question.id] ? '/10' : ''}
                               </span>
@@ -681,11 +757,11 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                           <button
                             key={item.id}
                             type="button"
-                            className="block w-full rounded-[1.35rem] border border-palette-stone/15 bg-white p-4 text-left shadow-[0_10px_28px_-20px_rgba(20,20,17,0.35)] transition hover:border-palette-ink/25"
+                            className="block w-full rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4 text-left transition hover:border-palette-cream/25"
                             onClick={() => goTo(steps.indexOf(`test:${index}`))}
                           >
-                            <span className="block text-[15px] font-semibold tracking-tight text-palette-ink">{item.name}</span>
-                            <span className="mt-1 block text-[14px] text-gray-800">{answerText(item, saved)}</span>
+                            <span className="block text-[15px] font-semibold tracking-tight text-palette-cream">{item.name}</span>
+                            <span className="mt-1 block text-[14px] text-palette-cream/80">{answerText(item, saved)}</span>
                           </button>
                         );
                       })}
@@ -698,11 +774,11 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
         </div>
 
         {active ? (
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-palette-stone/15 bg-palette-cream/95 px-4 py-3.5 backdrop-blur-md">
+          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-palette-ink/95 px-4 py-3.5 backdrop-blur-md">
             <div className="mx-auto flex max-w-3xl gap-2.5">
               <button
                 type="button"
-                className="inline-flex h-12 items-center justify-center rounded-full border-2 border-palette-ink/20 px-5 font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-ink transition hover:border-palette-ink disabled:opacity-35"
+                className="inline-flex h-12 items-center justify-center rounded-full border-2 border-palette-cream/25 px-5 font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition hover:border-palette-cream disabled:opacity-35"
                 disabled={cursor === 0 || saving}
                 onClick={() => goTo(Math.max(0, cursor - 1))}
               >
@@ -711,7 +787,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
               {step === 'review' ? (
                 <button
                   type="button"
-                  className="inline-flex h-12 flex-1 items-center justify-center rounded-full border-2 border-palette-ink bg-palette-ink font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink disabled:opacity-50"
+                  className="inline-flex h-12 flex-1 items-center justify-center rounded-full border-2 border-palette-sage-cream bg-palette-sage-cream font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-ink transition hover:border-palette-cream hover:bg-palette-cream disabled:opacity-50"
                   disabled={saving}
                   onClick={() => persist('complete')}
                 >
@@ -720,7 +796,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
               ) : (
                 <button
                   type="button"
-                  className="inline-flex h-12 flex-1 items-center justify-center rounded-full border-2 border-palette-ink bg-palette-ink font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink disabled:opacity-50"
+                  className="inline-flex h-12 flex-1 items-center justify-center rounded-full border-2 border-palette-sage-cream bg-palette-sage-cream font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-ink transition hover:border-palette-cream hover:bg-palette-cream disabled:opacity-50"
                   disabled={saving}
                   onClick={async () => {
                     const next = Math.min(steps.length - 1, cursor + 1);
@@ -734,7 +810,6 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
             </div>
           </div>
         ) : null}
-        <Footer />
       </div>
       </CursoAppShell>
     </MainSideBar>

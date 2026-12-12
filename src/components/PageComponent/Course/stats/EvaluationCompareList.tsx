@@ -53,7 +53,7 @@ export default function EvaluationCompareList({ items }: Props) {
               <p className={`mt-2 ${hubBodyMuted}`}>{item.levelText}</p>
             ) : null}
             {item.changeText ? (
-              <p className={`mt-2 font-montserrat text-[14px] font-medium text-palette-sage`}>
+              <p className={`mt-2 font-montserrat text-[14px] font-medium text-palette-sage-cream`}>
                 {item.changeText}
               </p>
             ) : null}
