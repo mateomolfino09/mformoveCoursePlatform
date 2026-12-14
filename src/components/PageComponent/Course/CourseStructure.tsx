@@ -49,7 +49,7 @@ const CourseStructure = () => {
       id="membership-structure"
     >
       <div className="pointer-events-none absolute -top-40 right-[-15%] h-[380px] w-[380px] rounded-full bg-palette-steel/25 blur-[100px]" aria-hidden />
-      <div className="pointer-events-none absolute bottom-[-30%] left-[-18%] h-[440px] w-[440px] rounded-full bg-palette-sage/12 blur-[110px]" aria-hidden />
+      <div className="pointer-events-none absolute bottom-[-30%] left-[-18%] h-[440px] w-[440px] rounded-full bg-palette-sage-cream/12 blur-[110px]" aria-hidden />
       <div className="relative w-[85%] max-w-6xl mx-auto px-4 text-center">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -77,7 +77,7 @@ const CourseStructure = () => {
               whileInView={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: index * 0.1 }}
               viewport={{ once: true }}
-              className="relative border-t-2 border-palette-sage/45 pt-5 md:pt-6 py-4 md:py-5 text-center"
+              className="relative border-t-2 border-palette-sage-cream/45 pt-5 md:pt-6 py-4 md:py-5 text-center"
             >
               <h3 className="mc-text-glow-ink-title text-xl md:text-2xl font-montserrat font-semibold text-palette-cream mb-3 tracking-tight">
                 {pillar.title}
@@ -91,7 +91,7 @@ const CourseStructure = () => {
                     key={bullet}
                     className="flex flex-col items-center gap-2 text-palette-cream/90 text-base md:text-lg font-light leading-snug md:leading-relaxed"
                   >
-                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-palette-sage" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-palette-sage-cream" />
                     <span className="mc-text-glow-ink max-w-md">{bullet}</span>
                   </li>
                 ))}

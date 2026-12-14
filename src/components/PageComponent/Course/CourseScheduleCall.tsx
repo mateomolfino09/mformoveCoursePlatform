@@ -125,7 +125,7 @@ export default function CourseScheduleCall({
       {/* Orbes extra sobre el fondo compartido */}
       <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden" aria-hidden>
         <motion.div
-          className="absolute -left-[12%] top-[18%] h-56 w-56 rounded-full bg-palette-sage/20 blur-[90px] md:h-72 md:w-72"
+          className="absolute -left-[12%] top-[18%] h-56 w-56 rounded-full bg-palette-sage-cream/20 blur-[90px] md:h-72 md:w-72"
           animate={
             reduceMotion
               ? { opacity: 0.35 }
@@ -153,11 +153,11 @@ export default function CourseScheduleCall({
           className="relative w-full overflow-hidden border-y border-palette-cream/15 bg-palette-ink/72 shadow-[0_28px_80px_-32px_rgba(0,0,0,0.75)] backdrop-blur-xl md:mx-auto md:max-w-3xl md:rounded-[2rem] md:border"
         >
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-palette-sage/12 via-transparent to-palette-cream/8"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-palette-sage-cream/12 via-transparent to-palette-cream/8"
             aria-hidden
           />
           <div
-            className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[min(100%,28rem)] -translate-x-1/2 rounded-full bg-palette-sage/25 blur-3xl"
+            className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[min(100%,28rem)] -translate-x-1/2 rounded-full bg-palette-sage-cream/25 blur-3xl"
             aria-hidden
           />
 
@@ -170,14 +170,14 @@ export default function CourseScheduleCall({
           >
             {showEyebrow ? (
               <motion.div variants={itemVariants} className="mb-4 flex justify-center">
-                <span className="inline-flex items-center gap-2 rounded-full border border-palette-sage/40 bg-palette-sage/15 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-palette-cream/90 backdrop-blur-sm">
+                <span className="inline-flex items-center gap-2 rounded-full border border-palette-sage-cream/40 bg-palette-sage-cream/15 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-palette-cream/90 backdrop-blur-sm">
                   <motion.span
                     className="relative flex h-2 w-2"
                     animate={reduceMotion ? undefined : { scale: [1, 1.35, 1] }}
                     transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
                   >
-                    <span className="absolute inline-flex h-full w-full rounded-full bg-palette-sage opacity-75" />
-                    <span className="relative inline-flex h-2 w-2 rounded-full bg-palette-sage" />
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-palette-sage-cream opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-palette-sage-cream" />
                   </motion.span>
                   ¿Todavía tenés dudas?
                 </span>
@@ -219,7 +219,7 @@ export default function CourseScheduleCall({
               className="mx-auto mt-8 max-w-xl text-left md:max-w-2xl"
             >
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-palette-cream/12 bg-palette-ink/45 p-5 backdrop-blur-sm md:flex-row md:items-start md:gap-5 md:p-6">
-                <div className="relative flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-palette-sage/35 bg-palette-sage/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:h-[4.75rem] md:w-[4.75rem]">
+                <div className="relative flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-palette-sage-cream/35 bg-palette-sage-cream/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:h-[4.75rem] md:w-[4.75rem]">
                   {hostPhoto.kind === 'cloudinary' ? (
                     <CldImage
                       src={hostPhoto.publicId}
@@ -240,7 +240,7 @@ export default function CourseScheduleCall({
                   ) : (
                     <span
                       aria-hidden
-                      className="font-montserrat text-lg font-semibold text-palette-sage md:text-xl"
+                      className="font-montserrat text-lg font-semibold text-palette-sage-cream md:text-xl"
                     >
                       {initialsOf(CURSO_SALES_CALL_HOST.name)}
                     </span>

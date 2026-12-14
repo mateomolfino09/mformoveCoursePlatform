@@ -7,6 +7,10 @@ import state from '../../valtio';
 import LoginModal from '../PageComponent/Login/LoginModal';
 import HeaderUnified from '../HeaderUnified';
 import { MembershipNavProvider } from './MembershipNavContext';
+import CursoAppShell from '../PageComponent/Course/CursoAppShell';
+import { resolveAppNavSlug } from '../../lib/cursoAppNav';
+import { useSitioChrome } from '../sitio/SitioChromeContext';
+import { usePlataformaChrome } from '../plataforma/PlataformaChromeContext';
 
 interface Props {
   children: any;
@@ -18,6 +22,8 @@ interface Props {
   /** Evita absolute/h-full para que el scroll de ventana funcione (hub de contenido, etc.). */
   flowLayout?: boolean;
   className?: string;
+  /** Desactivar el rail del programa (checkout, login, landings comerciales). */
+  skipAppNav?: boolean;
 }
 
 const MainSideBar = ({
@@ -29,16 +35,17 @@ const MainSideBar = ({
   forceLightTheme = false,
   flowLayout = false,
   className = '',
+  skipAppNav = false,
 }: Props) => {  
   const auth = useAuth()
   const [showNav, setShowNav] = useState(false);
   const snap = useSnapshot(state);
+  const inSitio = useSitioChrome();
+  const inPlataforma = usePlataformaChrome();
 
   const toggleNav = () => {
     setShowNav(!showNav)
   }
-
-  const isAnyMenuOpen = showNav || snap.weeklyPathNavOpen;
 
   useEffect(() => {
     state.systemNavOpen = showNav;
@@ -47,30 +54,45 @@ const MainSideBar = ({
     };
   }, [showNav]);
 
+  // Sitio: header público en layout. Plataforma: CursoAppShell en layout.
+  const showLegacyHeader = !inSitio && !inPlataforma;
+  const wrapWithAppNav =
+    Boolean(auth.user) && !skipAppNav && !inSitio && !inPlataforma;
+  const appNavSlug = resolveAppNavSlug(auth.user);
+
+  const content = where === 'membership' ? (
+    <MembershipNavProvider value={{ toggleNav, showNav }}>
+      {children}
+    </MembershipNavProvider>
+  ) : (
+    children
+  );
+
   return (
     <div
       className={`${flowLayout ? 'relative w-full min-h-screen' : 'absolute w-full h-full'} ${className}`.trim()}
     >
-      <HeaderUnified
-        user={auth.user}
-        toggleNav={toggleNav}
-        where={where}
-        showNav={showNav}
-        forceStandardHeader={forceStandardHeader}
-        onMenuClick={onMenuClick}
-        sidebarOpen={sidebarOpen}
-        forceLightTheme={forceLightTheme}
-      />
-      {showNav ? (
+      {showLegacyHeader ? (
+        <HeaderUnified
+          user={auth.user}
+          toggleNav={toggleNav}
+          where={where}
+          showNav={showNav}
+          forceStandardHeader={forceStandardHeader}
+          onMenuClick={onMenuClick}
+          sidebarOpen={sidebarOpen}
+          forceLightTheme={forceLightTheme}
+        />
+      ) : null}
+      {showLegacyHeader && showNav ? (
         <MainSideBarDash showNav={showNav} where={where} toggleNav={toggleNav}/>
       ) : null}
-      {snap.loginForm ? <LoginModal /> : null}
-      {where === 'membership' ? (
-        <MembershipNavProvider value={{ toggleNav, showNav }}>
-          {children}
-        </MembershipNavProvider>
+      {/* En sitio el modal vive en SitioShell (evita doble mount). */}
+      {snap.loginForm && !inSitio ? <LoginModal /> : null}
+      {wrapWithAppNav ? (
+        <CursoAppShell slug={appNavSlug}>{content}</CursoAppShell>
       ) : (
-        children
+        content
       )}
     </div>
   )

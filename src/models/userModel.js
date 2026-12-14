@@ -72,6 +72,27 @@ const mentorshipSchema = new mongoose.Schema(
     moneda: {
       type: String,
     },
+    /** habitual en contratos viejos. personalizada_en_vivo cuando se contrata esa modalidad. */
+    modalidad: {
+      type: String,
+      enum: ['habitual', 'personalizada_en_vivo'],
+      default: 'habitual',
+    },
+    duracionMeses: {
+      type: Number,
+    },
+    endDate: {
+      type: Date,
+    },
+    llamadasSeguimientoContratadas: {
+      type: Number,
+    },
+    entrenamientosEnVivoContratados: {
+      type: Number,
+    },
+    duracionEntrenamientoMinutos: {
+      type: Number,
+    },
   },
   { _id: false },
 );
@@ -161,7 +182,7 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: true
+      required: false,
     },
     isMember: {
       type: Boolean,
@@ -213,8 +234,33 @@ const userSchema = new mongoose.Schema(
     }],
     mentorship: mentorshipSchema,
     pendingMentorshipDlocal: pendingMentorshipDlocalSchema,
+    /** Consentimiento de fotos de la evaluación física, por producto. */
+    assessmentPhotoConsents: [{
+      productId: { type: mongoose.Types.ObjectId, ref: 'Product', required: true },
+      privacyAcceptedAt: { type: Date, default: null },
+      researchAcceptedAt: { type: Date, default: null },
+      declinedAt: { type: Date, default: null },
+    }],
+    /** Cuentas de Google o Apple ya vinculadas. No es required: los usuarios de email/contraseña no lo tienen. */
+    oauthAccounts: [
+      {
+        provider: {
+          type: String,
+          enum: ['google', 'apple'],
+        },
+        providerAccountId: {
+          type: String,
+        },
+      },
+    ],
   },
   { timestamps: true }
+);
+
+/** Sparse: usuarios sin OAuth no tienen el campo y no deben chocar en el índice. */
+userSchema.index(
+  { 'oauthAccounts.providerAccountId': 1 },
+  { sparse: true, name: 'oauthAccounts_providerAccountId_sparse' }
 );
 
 let Dataset = mongoose.models.User || mongoose.model('User', userSchema);

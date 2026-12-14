@@ -1,5 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import dbConnect from '../../../../config/mongodb';
+import {
+  isPersonalizadaEnVivoPlan,
+  LIVE_MENTORSHIP_CHECKOUT_ERROR,
+} from '../../../../lib/mentorshipLiveOffer';
 const MentorshipPlan = require('../../../../models/mentorshipPlanModel');
 
 // Aquí deberías importar tus utilidades de Stripe y DLocal
@@ -16,6 +20,10 @@ export async function POST(request: NextRequest) {
     const plan = await MentorshipPlan.findById(planId);
     if (!plan) {
       return NextResponse.json({ error: 'Plan de mentoría no encontrado' }, { status: 404 });
+    }
+
+    if (isPersonalizadaEnVivoPlan(plan)) {
+      return NextResponse.json({ error: LIVE_MENTORSHIP_CHECKOUT_ERROR }, { status: 400 });
     }
 
     // Lógica para Stripe

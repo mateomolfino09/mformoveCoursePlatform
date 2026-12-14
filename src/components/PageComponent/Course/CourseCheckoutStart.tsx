@@ -924,7 +924,7 @@ export default function CourseCheckoutStart({
                 selectedMethod === 'mercadopago' ||
                 (selectedMethod === 'transferencia' && transferCooldownRemainingSec > 0)
               }
-              className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-full border-2 bg-palette-ink px-6 py-3.5 font-montserrat text-sm font-semibold uppercase tracking-[0.14em] text-palette-cream transition-colors hover:bg-palette-sage hover:text-palette-ink disabled:cursor-not-allowed disabled:opacity-60 md:w-auto ${
+              className={`mt-8 inline-flex w-full items-center justify-center gap-2 rounded-full border-2 bg-palette-ink px-6 py-3.5 font-montserrat text-sm font-semibold uppercase tracking-[0.14em] text-palette-cream transition-colors hover:bg-palette-sage-cream hover:text-palette-ink disabled:cursor-not-allowed disabled:opacity-60 md:w-auto ${
                 selectedMethod === 'mercadopago' ? 'hidden' : ''
               }`}
             >

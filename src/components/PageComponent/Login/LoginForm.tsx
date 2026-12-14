@@ -1,25 +1,39 @@
 'use client';
 
-import imageLoader from '../../../../imageLoader';
-import { routes } from '../../../constants/routes';
 import { useAuth } from '../../../hooks/useAuth';
-import { MiniLoadingSpinner } from '../../MiniLoadingSpinner';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import './loginStyle.css';
 import { alertTypes } from '../../../constants/alertTypes';
-import state from '../../../valtio';
-import Footer from '../../Footer';
-import FooterProfile from '../Profile/FooterProfile';
 import AlertComponent from '../../AlertComponent';
-import MainSideBar from '../../MainSidebar/MainSideBar';
 import LoginModalForm from './AccountForm';
-import NewsletterF from '../Index/NewsletterForm';
-import { CldImage } from 'next-cloudinary';
 import { getAndClearRedirectUrl, getCourseCheckoutIntent } from '../../../utils/redirectQueue';
 import { executePlanIntent } from '../../../utils/executePlanIntent';
 import AuthSkeleton from '../../AuthSkeleton';
+import { resolveAppNavSlug } from '../../../lib/cursoAppNav';
+import { cursoInicioPath } from '../../../lib/cursoPaths';
+import OAuthButtons from '../../auth/OAuthButtons';
+import { isOAuthHandoff } from '../../../utils/oauthHandoff';
+import AuthPageShell from '../../auth/AuthPageShell';
+import CourseDarkSectionBackground from '../Course/CourseDarkSectionBackground';
+import {
+  authFormCardInnerClass,
+  authFormCardShellClass,
+  authFormEyebrowClass,
+  authFormSubtitleClass,
+  authFormTitleClass,
+} from '../../../constants/authFormDesign';
+
+function safeCallbackPath(raw: string | null): string | null {
+  if (!raw) return null;
+  try {
+    const decoded = decodeURIComponent(raw);
+    if (!decoded.startsWith('/') || decoded.startsWith('//')) return null;
+    return decoded;
+  } catch {
+    return null;
+  }
+}
 
 function LoginForm() {
   const [initialLoading, setInitialLoading] = useState(true);
@@ -29,7 +43,11 @@ function LoginForm() {
   const [cooldown, setCooldown] = useState(0);
   const auth = useAuth();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [capsLock, setCapsLock] = useState<boolean>(false);
+
+  const defaultAlumnoInicio = (user?: any) =>
+    cursoInicioPath(resolveAppNavSlug(user));
 
   useEffect(() => {
     if (typeof window != 'undefined' && document != undefined) {
@@ -47,8 +65,9 @@ function LoginForm() {
     return () => clearTimeout(timer);
   }, []);
 
-  // Si ya está logueado, redirigir según rol y suscripción
+  // Si ya está logueado, redirigir (callbackUrl > inicio alumno; Admin → panel)
   useEffect(() => {
+    if (isOAuthHandoff()) return;
     if (!auth.user) {
       auth.fetchUser();
       return;
@@ -57,12 +76,9 @@ function LoginForm() {
       router.replace('/admin');
       return;
     }
-    if (auth.user.subscription?.active || auth.user.isVip) {
-      router.replace('/biblioteca');
-      return;
-    }
-    router.replace('/');
-  }, [auth, auth.user, router]);
+    const callback = safeCallbackPath(searchParams?.get('callbackUrl') || null);
+    router.replace(callback || defaultAlumnoInicio(auth.user));
+  }, [auth, auth.user, router, searchParams]);
 
   function testCapsLock(event: any) {
     if (event.code === 'CapsLock') {
@@ -107,7 +123,10 @@ function LoginForm() {
             // Si el usuario no tiene suscripción, no necesita onboarding
             if (onboardingData.sinSuscripcion) {
               setTimeout(() => {
-                router.push(routes.navegation.moveCrew);
+                router.push(
+                  safeCallbackPath(searchParams?.get('callbackUrl') || null) ||
+                    defaultAlumnoInicio(res?.user || auth.user)
+                );
               }, 1000);
               return;
             }
@@ -151,21 +170,17 @@ function LoginForm() {
           return;
         }
         
-        // Si no hay intención de plan, verificar si hay una URL guardada para redirigir
+        // URL guardada (checkout) > callbackUrl de query > inicio alumno
         const redirectUrl = getAndClearRedirectUrl();
-        
-        if (redirectUrl) {
-          // Si hay una URL guardada, redirigir ahí
-          setTimeout(() => {
-            router.push(redirectUrl);
-          }, 1000);
-        } else {
-          // Si el onboarding está completo o no es necesario, redirigir normalmente
-          const hasActiveSub = res?.user?.subscription?.active || auth.user?.subscription?.active;
-          setTimeout(() => {
-            router.push(hasActiveSub ? routes.navegation.membership.library : routes.navegation.moveCrew);
-          }, 1000);
-        }
+        const callback = safeCallbackPath(searchParams?.get('callbackUrl') || null);
+        const destination =
+          redirectUrl ||
+          callback ||
+          defaultAlumnoInicio(res?.user || auth.user);
+
+        setTimeout(() => {
+          router.push(destination);
+        }, 1000);
       } else {
         if (res.validate) {
           setVerifyInfo({ email, message: res.message });
@@ -227,103 +242,75 @@ function LoginForm() {
   }
 
   return (
-    <div>
-      <MainSideBar where={'index'}>
-        <section className="relative min-h-screen bg-black text-white font-montserrat overflow-hidden">
-          <div className="absolute inset-0">
-            <CldImage
-              src="my_uploads/fondos/DSC01436_sy7os9"
-              alt="Login MFM"
-              fill
-              priority
-              className="hidden md:block object-cover opacity-65"
-              style={{ objectPosition: 'center top' }}
-              loader={imageLoader}
-            />
-            <CldImage
-              src="my_uploads/fondos/DSC01429_kbgawc"
-              alt="Login MFM mobile"
-              fill
-              priority
-              className="md:hidden object-cover opacity-65"
-              style={{ objectPosition: 'center top' }}
-              loader={imageLoader}
-            />
-            <div className="absolute inset-0 bg-black/50" />
+    <AuthPageShell>
+      <div className={`${authFormCardShellClass} max-w-md`}>
+        <CourseDarkSectionBackground />
+        <div className={authFormCardInnerClass}>
+          <div className="space-y-2 text-center">
+            <p className={authFormEyebrowClass}>Acceso seguro</p>
+            <h1 className={authFormTitleClass}>Ingresá a tu cuenta</h1>
+            <p className={authFormSubtitleClass}>
+              Si no tenés cuenta, registrate para empezar.
+            </p>
           </div>
 
-          <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 pt-28 md:py-24 md:pt-32">
-            <div className="grid gap-10 justify-items-center">
-              <div className="text-center max-w-2xl space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/20 text-white/80 text-xs uppercase tracking-[0.2em]">
-                  <span>Acceso seguro</span>
-                </div>
-  
-                <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold leading-tight text-white drop-shadow-2xl">
-                  Ingresá a tu cuenta
-                </h1>
-                <p className="text-sm sm:text-base text-white/70 font-light">
-                  Si no tenés cuenta, registrate para empezar.
-                </p>
-              </div>
+          <OAuthButtons variant="dark" />
 
-              <div className="w-full max-w-md">
-                <div className="relative rounded-3xl  overflow-hidden backdrop-blur">
-                  <div className="absolute inset-0 pointer-events-none" />
-      
-                    <LoginModalForm
-                      submitFunction={signinUser}
-                      buttonTitle={'Ingresar'}
-                      showEmail={true}
-                      showPassword={true}
-                      title=""
-                      showForget={true}
-                      showLogIn={false}
-                      isLoading={loading}
-                    />
-                    {message?.map((mes: any) => (
-                      <AlertComponent key={mes.message} type={mes.type} message={mes.message} />
-                    ))}
-                    {verifyInfo && (
-                      <div className="mt-2 rounded-2xl border border-amber-300/30 bg-amber-500/10 text-amber-50 p-4 space-y-2">
-                        <div className="flex items-start gap-3">
-                          <span className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full bg-amber-500/20 border border-amber-300/40 text-amber-100 text-sm font-bold">!</span>
-                          <div className="text-sm leading-snug flex-1">
-                            <p className="font-semibold">Confirma tu cuenta</p>
-                            <p className="text-amber-100/80">{verifyInfo.message || 'Necesitas validar tu email antes de ingresar.'}</p>
-                          </div>
-                        </div>
-                        <div className="flex flex-col sm:flex-row gap-3 pt-2">
-                          <button
-                            type="button"
-                            disabled={cooldown > 0 || loading}
-                            onClick={handleResendVerification}
-                            className="w-full inline-flex items-center justify-center gap-2 rounded-xl border border-amber-300/60 text-amber-50 py-2.5 px-4 text-sm font-semibold hover:-translate-y-0.5 hover:shadow-lg transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-                          >
-                            {cooldown > 0 ? `Reenviar en ${cooldown}s` : 'Reenviar verificación'}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setVerifyInfo(null);
-                              setMessage([]);
-                              setCooldown(0);
-                            }}
-                            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-white text-black py-2.5 px-4 text-sm font-semibold shadow-md hover:-translate-y-0.5 hover:shadow-lg transition-all"
-                          >
-                            Cambiar correo
-                          </button>
-                        </div>
-                      </div>
-                    )}
+          <LoginModalForm
+            submitFunction={signinUser}
+            buttonTitle={'Ingresar'}
+            showEmail={true}
+            showPassword={true}
+            title=""
+            showForget={true}
+            showLogIn={false}
+            isLoading={loading}
+          />
+
+          {message?.map((mes: any) => (
+            <AlertComponent key={mes.message} type={mes.type} message={mes.message} />
+          ))}
+
+          {verifyInfo ? (
+            <div className="rounded-2xl border border-amber-300/30 bg-amber-500/10 p-4 text-amber-50 space-y-2">
+              <div className="flex items-start gap-3">
+                <span className="inline-flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-amber-300/40 bg-amber-500/20 text-sm font-bold text-amber-100">
+                  !
+                </span>
+                <div className="flex-1 text-sm leading-snug">
+                  <p className="font-semibold">Confirmá tu cuenta</p>
+                  <p className="text-amber-100/80">
+                    {verifyInfo.message ||
+                      'Necesitás validar tu email antes de ingresar.'}
+                  </p>
                 </div>
+              </div>
+              <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+                <button
+                  type="button"
+                  disabled={cooldown > 0 || loading}
+                  onClick={handleResendVerification}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-amber-300/60 px-4 py-2.5 text-sm font-semibold text-amber-50 transition hover:bg-amber-500/10 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {cooldown > 0 ? `Reenviar en ${cooldown}s` : 'Reenviar verificación'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVerifyInfo(null);
+                    setMessage([]);
+                    setCooldown(0);
+                  }}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-black transition hover:bg-white/90"
+                >
+                  Cambiar correo
+                </button>
               </div>
             </div>
-          </div>
-        </section>
-        <Footer />
-      </MainSideBar>
-    </div>
+          ) : null}
+        </div>
+      </div>
+    </AuthPageShell>
   );
 }
 

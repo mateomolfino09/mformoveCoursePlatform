@@ -17,6 +17,7 @@ import { executePlanIntent } from '../../../utils/executePlanIntent';
 import endpoints from '../../../services/api';
 import { dlocalCountries } from '../../../constants/dlocalCountries';
 import { useDetectedCountry } from '../../../hooks/useDetectedCountry';
+import OAuthButtons from '../../auth/OAuthButtons';
 
 const overlayVariants = {
   hidden: { opacity: 0 },
@@ -223,6 +224,7 @@ const LoginModal = () => {
       </div>
 
       <div className="px-6 py-5">
+        {!forgetForm && !forgetSend && !loading && <OAuthButtons variant="light" />}
         {loading ? (
           <div className="flex justify-center py-10">
             <MiniLoadingSpinner />

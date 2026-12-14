@@ -11,7 +11,9 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import { Analytics } from '@vercel/analytics/react';
 import OnboardingChecker from '../components/OnboardingChecker';
 import WeeklyPathNavigator from '../components/WeeklyPathNavigator/WeeklyPathNavigator';
+import PostHogProvider from '../components/analytics/PostHogProvider';
 import { globalSiteMetadata } from '../lib/siteMetadata';
+import OAuthSessionBridge from '../components/auth/OAuthSessionBridge';
 
 export const metadata: Metadata = globalSiteMetadata;
 
@@ -32,12 +34,15 @@ export default function RootLayout({
         className={`${BoldFont.variable} ${MontserratFont.variable} ${LoraFont.variable} ${RalewayFont.variable}`}
       >
         <ProviderAuth>
+          <OAuthSessionBridge />
           <Providers>
             <ToasterProvider>
               <ProgressBarProvider>
-                <OnboardingChecker />
-                {children}
-                <WeeklyPathNavigator />
+                <PostHogProvider>
+                  <OnboardingChecker />
+                  {children}
+                  <WeeklyPathNavigator />
+                </PostHogProvider>
               </ProgressBarProvider>
             </ToasterProvider>
           </Providers>

@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import FooterProfile from '../Profile/FooterProfile';
 import { useAppDispatch } from '../../../hooks/useTypeSelector';
@@ -21,6 +22,7 @@ import PromocionFooter from '../Membership/PromocionFooter';
 import { useCursoLanding } from './CursoLandingContext';
 import { userHasCourseAccessBySlug } from '../../../lib/clientCourseAccess';
 import { CURSO_SALES_CALL_BOOKING_URL } from '../../../constants/cursoSalesCall';
+import { cursoInicioPath } from '../../../lib/cursoPaths';
 
 // Below-the-fold: se cargan aparte del bundle inicial para no bloquear el primer render del hero.
 const CourseHighlights = dynamic(() => import('./CourseHighlights'), { ssr: false });
@@ -47,15 +49,23 @@ interface CourseProps {
 
 const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProps) => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const auth = useAuth();
   const { scrollToPlans, slug, cursoConfig } = useCursoLanding();
   const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
   const [promocionActiva, setPromocionActiva] = useState<Promocion | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasAccess = userHasCourseAccessBySlug(auth.user, slug);
 
   useEffect(() => {
     dispatch(toggleScroll(false));
   }, [dispatch]);
+
+  // Alumno con acceso: el home del producto es /inicio, no la landing comercial.
+  useEffect(() => {
+    if (!auth.user || !hasAccess) return;
+    router.replace(cursoInicioPath(slug));
+  }, [auth.user, hasAccess, router, slug]);
 
   // Propaga el scroll del contenedor a un evento global para que el header reaccione
   useEffect(() => {
@@ -136,47 +146,65 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
 
 
 
+  if (hasAccess) {
+    return (
+      <div className="relative min-h-screen bg-palette-ink">
+        <MainSideBar where="membership" flowLayout>
+          <div className="flex min-h-screen items-center justify-center px-5">
+            <p className="font-montserrat text-[15px] text-palette-cream/70">Abriendo tu inicio…</p>
+          </div>
+        </MainSideBar>
+      </div>
+    );
+  }
+
+  const landingBody = (
+    <>
+      <CourseHero />
+      <CourseBetweenHeroSection />
+      <CourseHighlightsIntro />
+      <CourseFullWidthBanner />
+      <CourseOutcomesHighlights />
+      <CourseHighlights hideIntro />
+      <CourseFounder />
+      <CourseTestimonials variant="written" showCta={false} />
+      <CourseWhatWeTeach showModulos={false} />
+      <CoursePlans plans={plans} promociones={promociones} checkoutPlans={checkoutPlans} />
+      {ventaPorLlamada || slug === 'cuerpo-autonomo' ? (
+        <CourseScheduleCall
+          tone="quiet"
+          hideHost
+          showEyebrow={false}
+          title="Si tenés dudas, podemos conversarlo."
+          body="Si querés saber si Cuerpo Autónomo encaja con lo que estás buscando, podés agendar una llamada corta y sin compromiso."
+          ctaLabel="Tengo una duda, quiero conversar"
+        />
+      ) : null}
+      <CourseFAQ />
+      <CourseCTA />
+
+      <FooterProfile />
+      {promocionActiva && !ventaPorLlamada ? (
+        <div className="pb-24 md:pb-28">
+          <PromocionFooter
+            promocion={promocionActiva}
+            onCtaClick={handlePromocionClick}
+            variant="movecrew"
+            plans={plans}
+          />
+        </div>
+      ) : null}
+      {ventaPorLlamada || !promocionActiva ? <CourseMobileBottomBar /> : null}
+    </>
+  );
+
   return (
     <div
       ref={scrollContainerRef}
       className="relative lg:h-full min-h-screen overflow-scroll overflow-x-hidden bg-palette-cream"
     >
-      <MainSideBar where={'membership'}>
-        <CourseHero />
-        <CourseBetweenHeroSection />
-        <CourseHighlightsIntro />
-        <CourseFullWidthBanner />
-        <CourseOutcomesHighlights />
-        <CourseHighlights hideIntro />
-        <CourseFounder />
-        <CourseTestimonials variant="written" showCta={false} />
-        <CourseWhatWeTeach showModulos={false} />
-        <CoursePlans plans={plans} promociones={promociones} checkoutPlans={checkoutPlans} />
-        {ventaPorLlamada || slug === 'cuerpo-autonomo' ? (
-          <CourseScheduleCall
-            tone="quiet"
-            hideHost
-            showEyebrow={false}
-            title="Si tenés dudas, podemos conversarlo."
-            body="Si querés saber si Cuerpo Autónomo encaja con lo que estás buscando, podés agendar una llamada corta y sin compromiso."
-            ctaLabel="Tengo una duda, quiero conversar"
-          />
-        ) : null}
-        <CourseFAQ />
-        <CourseCTA />
-
-        <FooterProfile />
-        {promocionActiva && !ventaPorLlamada && !userHasCourseAccessBySlug(auth.user, slug) && (
-          <div className="pb-24 md:pb-28">
-            <PromocionFooter
-              promocion={promocionActiva}
-              onCtaClick={handlePromocionClick}
-              variant="movecrew"
-              plans={plans}
-            />
-          </div>
-        )}
-        {(ventaPorLlamada || !promocionActiva) && <CourseMobileBottomBar />}
+      <MainSideBar where="membership">
+        {landingBody}
       </MainSideBar>
     </div>
   );

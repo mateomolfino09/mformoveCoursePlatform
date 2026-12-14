@@ -550,12 +550,12 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         whileInView={disableViewportEnter ? undefined : { opacity: 1, y: 0 }}
         transition={{ duration: 0.42, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
         viewport={disableViewportEnter ? undefined : { once: true }}
-        className={`group relative isolate flex h-auto w-full min-w-0 flex-col self-start overflow-hidden ${landingPlanCard} p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-palette-sage/40 hover:shadow-[0_28px_60px_-28px_rgba(20,20,17,0.2)] md:p-5`}
+        className={`group relative isolate flex h-auto w-full min-w-0 flex-col self-start overflow-hidden ${landingPlanCard} p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-palette-sage-cream/40 hover:shadow-[0_28px_60px_-28px_rgba(20,20,17,0.2)] md:p-5`}
       >
         {/* Acentos sutiles (debajo del contenido y del precio) */}
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/35 to-transparent opacity-90" />
-          <div className="absolute -top-20 -right-20 h-72 w-72 rounded-full bg-palette-sage/[0.12] blur-3xl opacity-65" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/35 to-transparent opacity-90" />
+          <div className="absolute -top-20 -right-20 h-72 w-72 rounded-full bg-palette-sage-cream/[0.12] blur-3xl opacity-65" />
           <div className="absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-palette-stone/10 blur-3xl opacity-70" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_60%_at_50%_0%,rgba(255,253,253,0.9),transparent_62%)] opacity-60" />
         </div>
@@ -706,7 +706,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         className={`relative isolate flex w-full min-w-0 flex-col items-center gap-2 overflow-hidden ${landingPlanCardSide} px-4 py-3.5 text-center text-palette-ink md:h-full md:min-h-[20rem] md:items-stretch md:gap-0 md:p-5`}
       >
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage/[0.1] blur-3xl" />
+          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage-cream/[0.1] blur-3xl" />
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-stone/30 to-transparent opacity-80" />
         </div>
 
@@ -767,8 +767,8 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         className={`relative isolate flex h-full min-h-[20.5rem] w-full min-w-0 flex-col overflow-hidden ${landingPlanCardSide} p-5 text-center text-palette-ink sm:min-h-[21rem] md:min-h-[20rem] md:p-5`}
       >
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-palette-sage/[0.12] blur-3xl" />
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/30 to-transparent opacity-80" />
+          <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-palette-sage-cream/[0.12] blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/30 to-transparent opacity-80" />
         </div>
 
         {/* Ilustración medios de pago — centrada en la tarjeta */}
@@ -822,8 +822,8 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         className={`relative isolate flex h-full min-h-[20.5rem] w-full min-w-0 flex-col overflow-hidden ${landingPlanCardSide} p-5 text-center text-palette-ink sm:min-h-[21rem] md:min-h-[20rem] md:p-5`}
       >
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage/[0.12] blur-3xl" />
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/30 to-transparent opacity-80" />
+          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage-cream/[0.12] blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/30 to-transparent opacity-80" />
         </div>
 
         <div className="relative z-20 shrink-0 px-1 pt-2 text-center md:pt-3">
@@ -1029,17 +1029,17 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
               />
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/55 to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/55 to-transparent"
               />
             </figure>
             <article className={`${landingPlanCard} relative order-1 overflow-hidden px-6 py-7 text-left sm:px-8 sm:py-8 md:order-2`}>
               <span
                 aria-hidden
-                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/40 to-transparent"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/40 to-transparent"
               />
               <span
                 aria-hidden
-                className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-palette-sage/10 blur-3xl"
+                className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-palette-sage-cream/10 blur-3xl"
               />
               <p className="relative font-montserrat text-[11px] font-semibold uppercase tracking-[0.18em] text-palette-stone">
                 Cuerpo Autónomo · 3 meses
@@ -1328,7 +1328,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
     if (activePlans.length === 0) {
       return (
         <div className={`relative ${landingPlanCard} p-8 text-center font-light text-palette-stone md:p-10`}>
-          <div className="absolute top-0 right-0 w-32 h-32 bg-palette-sage/15 rounded-full blur-3xl" />
+          <div className="absolute top-0 right-0 w-32 h-32 bg-palette-sage-cream/15 rounded-full blur-3xl" />
           <div className="relative z-10">
             <p className="text-lg md:text-xl leading-relaxed">
               {planes.mensajeSinPlanes}{' '}
@@ -1342,7 +1342,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
                   window.open(`mailto:${planes.emailSinPlanes}`);
                 }
               }}
-              className="mt-6 font-montserrat font-semibold text-base uppercase tracking-[0.18em] rounded-full px-7 py-3.5 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage hover:border-palette-sage hover:text-palette-ink transition-all duration-200"
+              className="mt-6 font-montserrat font-semibold text-base uppercase tracking-[0.18em] rounded-full px-7 py-3.5 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage-cream hover:border-palette-sage-cream hover:text-palette-ink transition-all duration-200"
             >
               {planes.ctaSinPlanes}
             </button>
@@ -1498,7 +1498,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
             className="flex flex-col items-center gap-3 rounded-2xl border border-palette-stone/20 bg-palette-ink/90 px-8 py-6 shadow-xl"
           >
             <motion.div
-              className="h-9 w-9 rounded-full border-2 border-palette-stone/30 border-t-palette-sage"
+              className="h-9 w-9 rounded-full border-2 border-palette-stone/30 border-t-palette-sage-cream"
               animate={{ rotate: 360 }}
               transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
             />

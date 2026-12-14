@@ -71,8 +71,11 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
       path.startsWith(`${routes.navegation.mentorship}/exito`);
     const cursoPublicPath = parseCursoPublicPath(path);
     const isCursoLanding = isCursoPublicPath(path);
-    /** Hub de contenido del curso (fondo oscuro, header claro). */
+    /** Hub de contenido del curso (fondo cream). */
     const isCursoContenidoHub = cursoPublicPath?.subpath === 'contenido';
+    /** Evaluación / progreso: pantallas cream con header tinta. */
+    const isCursoCreamApp =
+      cursoPublicPath?.subpath === 'evaluacion' || cursoPublicPath?.subpath === 'progreso';
     const isCursoBiblioteca = cursoPublicPath?.subpath === 'biblioteca';
     /** Reproductor de clase del curso. */
     const isCursoClasePage = cursoPublicPath?.subpath === 'clase';
@@ -84,11 +87,12 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
     const isClasesGratisPage = path.startsWith('/clases-gratis');
     const isClasesGratisClasePage = /^\/clases-gratis\/[^/]+\/clase\//.test(path);
     const isDarkCoursePlayer = isCursoClasePage || isClasesGratisClasePage || isCursoRecursoPage;
-    /** Landing comercial: mentoría, landing y checkout de curso (no contenido/clase). */
+    /** Landing comercial: mentoría, landing y checkout de curso (no contenido/clase/app cream). */
     const isCursoCommercialLanding =
-      isCursoLanding && !isCursoContenidoHub && !isCursoClasePage && !isCursoBiblioteca;
+      isCursoLanding && !isCursoContenidoHub && !isCursoClasePage && !isCursoBiblioteca && !isCursoCreamApp;
 	const isMembershipLanding = isMentorship || isMentorshipCheckout || isCursoCommercialLanding;
-	const showHeaderSecondaryNav = !isCursoCommercialLanding;
+	/** Con rail del programa: no repetir Mentoría/Eventos (van en el sidebar). */
+	const showHeaderSecondaryNav = !isCursoCommercialLanding && !snap.cursoAppNavActive;
     const isPaymentSuccess = path === routes.navegation.paymentSuccess;
     const isAccount = path === routes.user.perfil || path.startsWith(routes.navegation.account);
 
@@ -342,7 +346,7 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
     // el texto debe ser oscuro para mantener contraste.
     const isLightTextBaseEffective = isInfoLight ? false : isLightTextBase;
     // En weekly path y práctica (video): texto blanco. En módulo de biblioteca o hub de curso: sin scroll blanco, con scroll negro. Resto de library: texto negro. Con navegación abierta: texto claro.
-    const isLightText = isWeeklyPath
+    let isLightText = isWeeklyPath
         ? true
         : (isLibraryPracticePage
             ? true
@@ -350,11 +354,13 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
                 ? !scrolled
                 : (isDarkCoursePlayer
                     ? true
-                    : (isCursoContenidoHub
-                        ? !scrolled
-                        : (isLibraryArea
-                            ? (forceLight ? true : false)
-                            : (forceLight ? true : isLightTextBaseEffective))))));
+                    : (isCursoCreamApp
+                        ? Boolean(forceLight)
+                        : (isCursoContenidoHub
+                            ? !scrolled
+                            : (isLibraryArea
+                                ? (forceLight ? true : false)
+                                : (forceLight ? true : isLightTextBaseEffective)))))));
 
     // Si el texto es claro y hay scroll, aplicar fondo difuminado para contraste (no en etapa 1 index). Cuerpo autónomo no cambia.
     if (!isMembershipLanding && !isLibraryArea && scrolled && isLightText && !isIndexStage1) {
@@ -380,6 +386,10 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
     if (isCursoContenidoHub && scrolled) {
         headerBgClass = 'bg-palette-cream';
     }
+    // Evaluación y progreso: fondo cream desde el primer scroll (y sutil al inicio).
+    if (isCursoCreamApp && !(showNav || snap.weeklyPathNavOpen)) {
+        headerBgClass = scrolled ? 'bg-palette-cream' : 'bg-palette-cream/90 backdrop-blur-sm';
+    }
     // Resto de library (/biblioteca, /biblioteca/clases-individuales...) al hacer scroll: fondo crema
     if (isLibraryArea && !isLibraryModulePage && !isCursoRecursoPage && scrolled) {
         headerBgClass = 'bg-palette-cream/70 backdrop-blur-sm';
@@ -400,12 +410,22 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
     if (showNav || snap.weeklyPathNavOpen) {
         headerBgClass = 'bg-transparent';
     }
+
+	// Nav del programa: mismo color que el rail desde el primer paint (sin franja transparente).
+	const appNavMenusOpen = showNav || snap.weeklyPathNavOpen;
+	if (snap.cursoAppNavActive && !appNavMenusOpen) {
+		const appNavDark = snap.cursoAppNavTheme === 'dark';
+		headerBgClass = appNavDark ? 'bg-palette-ink' : 'bg-white';
+		// Dark rail / hero: texto claro. Light rail: texto oscuro.
+		isLightText = appNavDark;
+	}
+
 	const textColorMain = isIndexStage1 ? 'text-black' : (isLightText ? 'text-white' : (isAuth || isIndex ? 'text-gray-200' : 'text-gray-800'));
 	const textColorMuted = isIndexStage1 ? 'text-gray-600 hover:text-black' : (isLightText ? 'text-white/60 hover:text-white' : (isAuth || isIndex ? 'text-gray-300 hover:text-gray-100' : 'text-gray-600 hover:text-gray-800'));
 	const underlineFill = isWeeklyPath ? 'white' : (isLightText ? 'white' : 'black');
 
-	// Color del título ACADEMIA DE MOVIMIENTO / logo: en weekly path y práctica (video) siempre blanco; en módulo de biblioteca o hub de curso blanco sin scroll, negro con scroll; resto de library negro. Con navegación abierta: siempre claro.
-	const headerTitleLight = (isWeeklyPath
+	// Color del título ESCUELA DE MOVIMIENTO / logo: en weekly path y práctica (video) siempre blanco; en módulo de biblioteca o hub de curso blanco sin scroll, negro con scroll; resto de library negro. Con navegación abierta: siempre claro.
+	let headerTitleLight = (isWeeklyPath
 		? true
 		: (isLibraryPracticePage
 		? true
@@ -413,6 +433,8 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 		? !scrolled
 		: (isDarkCoursePlayer
 		? true
+		: (isCursoCreamApp
+		? false
 		: (isCursoContenidoHub
 		? !scrolled
 		: (isLibraryArea
@@ -425,7 +447,10 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 						? false
 							: (isAccount
 							? forceLight
-							: ((isAuth || isIndex) ? true : isLightText))))))))))) || forceLightByNav;
+							: ((isAuth || isIndex) ? true : isLightText)))))))))))) || forceLightByNav;
+	if (snap.cursoAppNavActive && !appNavMenusOpen) {
+		headerTitleLight = snap.cursoAppNavTheme === 'dark';
+	}
 
 	// En página de práctica (video) los botones del header con fondo opaco para que se vean
 	const headerButtonsOpaque = isLibraryPracticePage || isCursoClasePage || isCursoRecursoPage;
@@ -466,7 +491,11 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 	const cursoTitleClass = `font-montserrat font-medium tracking-tight truncate max-w-[42vw] sm:max-w-[280px] md:max-w-[360px] ${logoLight ? 'text-white' : 'text-palette-ink'}`;
 
 	const brandBlock = (logoSizeClass: string, hideLogoOnMobileSidebar?: boolean) => (
-		<div className="flex items-center gap-2 md:gap-3 min-w-0">
+		<div
+			className={`flex items-center gap-2 md:gap-3 min-w-0 ${
+				snap.cursoAppNavActive ? 'md:hidden' : ''
+			}`}
+		>
 			<Link
 				href={logoHref}
 				className={`${logoTitleClass} ${logoSizeClass} ${hideLogoOnMobileSidebar && sidebarOpen && isMobile ? 'opacity-0' : 'opacity-100'}`}
@@ -474,7 +503,7 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 			>
 				MMOVE
 			</Link>
-			{cursoTitleInHeader ? (
+			{cursoTitleInHeader && !snap.cursoAppNavActive ? (
 				<>
 					<span className={`hidden sm:inline shrink-0 ${logoLight ? 'text-white/50' : 'text-palette-stone/50'}`} aria-hidden>
 						|
@@ -487,11 +516,22 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 		</div>
 	);
 
+	// Con nav del programa: el header empalma con el rail (1px de solape evita el separador).
+	const appNavHeaderLayout = snap.cursoAppNavActive
+		? 'left-0 w-full md:left-[calc(13.5rem-1px)] md:w-[calc(100%-13.5rem+1px)] md:pl-4 md:pr-8'
+		: 'left-0 w-full md:px-8';
+	const headerPy = snap.cursoAppNavActive
+		? 'py-3'
+		: `${isDarkCoursePlayer && sidebarOpen ? 'md:py-4' : 'md:py-12'} py-3`;
+	const appNavInnerPad = snap.cursoAppNavActive
+		? 'pl-2 pr-4 md:pl-3 md:pr-8'
+		: 'pl-3 pr-4 md:pl-8 md:pr-8';
+
 	const headerContent = domLoaded ? (
 				<m.div
 					initial={{ y: 0, opacity: 1 }}
 					animate={{ y: 0, opacity: 1 }}
-					className={`fixed w-full h-16 min-h-14 px-4 py-3 ${isDarkCoursePlayer && sidebarOpen ? 'md:py-4' : 'md:py-12'} md:px-8 transition-all duration-500 ease-in-out ${(snap.weeklyPathNavOpen || snap.bitacoraNavOpen) ? 'z-[300]' : 'z-[250]'} ${headerBgClass}`}
+					className={`fixed h-16 min-h-14 px-4 ${headerPy} ${appNavHeaderLayout} transition-all duration-500 ease-in-out ${(snap.weeklyPathNavOpen || snap.bitacoraNavOpen) ? 'z-[300]' : 'z-[250]'} ${headerBgClass}`}
 				>
 					{isWeeklyPath ? (
 						// Distribución especial para camino: flex en 3 zonas; más espacio a la derecha del logo solo aquí
@@ -677,21 +717,23 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 						</div>
 					) : (
 						// Distribución normal
-						<div className="flex justify-between items-center pl-3 pr-4 md:pl-8 md:pr-8 lg:gap-x-8 h-full">
+						<div className={`flex justify-between items-center lg:gap-x-8 h-full ${appNavInnerPad}`}>
 					<div className="flex min-w-0 shrink-0 items-center justify-start">
 						{brandBlock('text-sm md:text-2xl', false)}
 					</div>
 					{/* Centro: separador fijo + links (oculto en landing comercial del curso) */}
 					{showHeaderSecondaryNav ? (
-					<div className="hidden relative right-4 md:flex flex-1 w-full justify-start items-center min-h-[2rem]">
+					<div className={`hidden md:flex flex-1 w-full justify-start items-center min-h-[2rem] ${snap.cursoAppNavActive ? '' : 'relative right-4'}`}>
 						<div className="flex items-center">
-							<span
-								className={`shrink-0 ${headerTitleLight ? 'text-white/60' : 'text-palette-stone/60'}`}
-								aria-hidden
-							>
-								|
-							</span>
-							<div className="flex items-center relative top-0.5 gap-6 pl-6 -translate-x-16 lg:translate-x-0">
+							{!snap.cursoAppNavActive ? (
+								<span
+									className={`shrink-0 ${headerTitleLight ? 'text-white/60' : 'text-palette-stone/60'}`}
+									aria-hidden
+								>
+									|
+								</span>
+							) : null}
+							<div className={`flex items-center relative top-0.5 gap-6 ${snap.cursoAppNavActive ? 'pl-0' : 'pl-6 -translate-x-16 lg:translate-x-0'}`}>
 								<Link href={routes.navegation.mentorship} className={headerNavLinkClass(isMentorship)}>
 									Mentoría
 								</Link>
@@ -707,10 +749,13 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 					) : (
 						<div className="hidden md:block flex-1 min-w-0" aria-hidden />
 					)}
-					{/* Móvil (layout normal): con acceso = menú navegación (bitácora en index, weekly en resto); sin acceso = popover */}
+					{/* Móvil (layout normal): con acceso = menú navegación (bitácora en index, weekly en resto); sin acceso = popover. Con app nav: el dock inferior alcanza. */}
 					<div className="flex md:hidden items-center gap-2 shrink-0">
 						{(() => {
 							const hasNavAccess = auth && auth.user;
+							if (hasNavAccess && snap.cursoAppNavActive) {
+								return null;
+							}
 							if (hasNavAccess) {
 								const navOpen = isIndex ? snap.bitacoraNavOpen : snap.weeklyPathNavOpen;
 								return (
@@ -796,10 +841,10 @@ const HeaderUnified = ({ user, toggleNav, where, showNav, forceStandardHeader = 
 							</div>
 						) : null}
 					</div>
-					{/* Desktop: Menú (navegador Cuerpo autónomo), Admin, avatar */}
+					{/* Desktop: Menú (oculto con app nav — el sidebar lo reemplaza), Admin, avatar */}
 					<div className='hidden md:flex items-center gap-3 shrink-0'>
 						<div className='flex items-center gap-3'>
-								{auth && auth.user && (!isBienvenida) && (
+								{auth && auth.user && (!isBienvenida) && !snap.cursoAppNavActive && (
 									<button
 										type='button'
 										data-tutorial-membership-target

@@ -16,6 +16,10 @@ import {
 } from '../../../../../lib/ensureMentorshipCuerpoAutonomoDiscount';
 import { applyCuerpoAutonomoDiscount } from '../../../../../constants/mentorshipCuerpoAutonomoDiscount';
 import type { MentorshipBillingInterval } from '../../../../../lib/mentorshipPricing';
+import {
+  isPersonalizadaEnVivoPlan,
+  LIVE_MENTORSHIP_CHECKOUT_ERROR,
+} from '../../../../../lib/mentorshipLiveOffer';
 
 export const runtime = 'nodejs';
 
@@ -51,6 +55,10 @@ export async function POST(req: NextRequest) {
     const plan = await MentorshipPlan.findById(planId);
     if (!plan || !plan.active) {
       return NextResponse.json({ error: 'Plan no disponible' }, { status: 404 });
+    }
+
+    if (isPersonalizadaEnVivoPlan(plan)) {
+      return NextResponse.json({ error: LIVE_MENTORSHIP_CHECKOUT_ERROR }, { status: 400 });
     }
 
     if (!isProveedorHabilitado(plan.proveedoresHabilitados, 'mercadopago')) {

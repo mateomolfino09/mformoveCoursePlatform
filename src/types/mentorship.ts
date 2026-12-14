@@ -23,6 +23,10 @@ export type PlanPrice = {
   price: number;
   currency: string;
   stripePriceId: string;
+  duracionMeses?: number;
+  llamadasSeguimiento?: number;
+  entrenamientosEnVivo?: number;
+  duracionEntrenamientoMinutos?: number;
   opcionesPago?: MentorshipPlanPagoOption[];
 };
 
@@ -32,6 +36,7 @@ export type MentorshipPlan = {
   description: string;
   features: string[];
   level: string;
+  modalidad?: 'habitual' | 'personalizada_en_vivo';
   active: boolean;
   prices: PlanPrice[];
   /** stripe | dlocalgo | mercadopago */

@@ -20,6 +20,27 @@ const AUTH_PATHS = [
   '/verificar-correo',
 ];
 
+let welcomeInflight: Promise<any> | null = null;
+let welcomeCache: { at: number; payload: any } | null = null;
+
+async function fetchWelcomePending() {
+  if (welcomeCache && Date.now() - welcomeCache.at < 20000) return welcomeCache.payload;
+  if (welcomeInflight) return welcomeInflight;
+  welcomeInflight = fetch('/api/user/cursos/bienvenida-pendiente', {
+    credentials: 'include',
+    cache: 'no-store',
+  })
+    .then(async (response) => {
+      const payload = { ok: response.ok, data: response.ok ? await response.json() : null };
+      welcomeCache = { at: Date.now(), payload };
+      return payload;
+    })
+    .finally(() => {
+      welcomeInflight = null;
+    });
+  return welcomeInflight;
+}
+
 const MEMBERSHIP_ONBOARDING_EXCLUDED = [
   '/incorporacion',
   '/iniciar-sesion',
@@ -81,13 +102,10 @@ export default function OnboardingChecker() {
       }
 
       try {
-        const response = await fetch('/api/user/cursos/bienvenida-pendiente', {
-          credentials: 'include',
-          cache: 'no-store',
-        });
+        const response = await fetchWelcomePending();
 
         if (response.ok) {
-          const data = await response.json();
+          const data = response.data;
           if (data.pendiente && data.successPath && data.productId) {
             setCursoBienvenidaPendiente(data.productId);
             if (!isOnMatchingCourseWelcomePage(data.successPath, data.productId)) {
@@ -168,7 +186,7 @@ export default function OnboardingChecker() {
     const interval = setInterval(run, 15000);
 
     return () => clearInterval(interval);
-  }, [pathname, searchParams, auth.user, router, auth]);
+  }, [pathname, searchParams, auth.user, router]);
 
   return null;
 }

@@ -18,6 +18,10 @@ const courseClassProgressSchema = new mongoose.Schema(
     status: { type: String, enum: ['started', 'completed'], default: 'started' },
     startedAt: { type: Date, default: () => new Date() },
     completedAt: { type: Date, default: null },
+    /** Segundo donde el alumno dejó la clase (retomar). */
+    lastPositionSec: { type: Number, default: 0 },
+    /** Segundos acumulados de reproducción (aprox. vía heartbeats). */
+    watchedSeconds: { type: Number, default: 0 },
   },
   { timestamps: true }
 );

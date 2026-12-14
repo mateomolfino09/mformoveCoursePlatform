@@ -1,5 +1,10 @@
 import type { MentorshipBillingInterval } from './mentorshipPricing';
 import { mentorshipIntervalLabel } from './mentorshipPricing';
+import {
+  liveMentorshipApplyHref,
+  type LiveMentorshipInterval,
+  type MentorshipModalidad,
+} from './mentorshipLiveOffer';
 
 export type UserMentorship = {
   active?: boolean;
@@ -11,9 +16,15 @@ export type UserMentorship = {
   subscriptionId?: string;
   startDate?: string | Date;
   lastPaymentDate?: string | Date;
+  endDate?: string | Date;
   status?: string;
   amount?: number;
   moneda?: string;
+  modalidad?: MentorshipModalidad;
+  duracionMeses?: number;
+  llamadasSeguimientoContratadas?: number;
+  entrenamientosEnVivoContratados?: number;
+  duracionEntrenamientoMinutos?: number;
 };
 
 export function hasActiveMentorship(
@@ -100,13 +111,23 @@ export function canCancelMentorshipStripe(mentorship?: UserMentorship | null): b
 
 export function canRenewMentorship(mentorship?: UserMentorship | null): boolean {
   if (!mentorship) return false;
+  if (mentorship.modalidad === 'personalizada_en_vivo') {
+    return !mentorship.active;
+  }
   if (!mentorship.active) return true;
   if (mentorship.provider === 'dlocalgo') return true;
   const status = String(mentorship.status || '').toLowerCase();
   return status === 'cancel_at_period_end';
 }
 
-export function mentorshipRenewPath(interval?: MentorshipBillingInterval): string {
+export function mentorshipRenewPath(
+  interval?: MentorshipBillingInterval,
+  modalidad?: MentorshipModalidad,
+): string {
+  if (modalidad === 'personalizada_en_vivo') {
+    const liveInterval: LiveMentorshipInterval = interval === 'trimestral' ? 'trimestral' : 'mensual';
+    return liveMentorshipApplyHref(liveInterval);
+  }
   const resolved = interval || 'mensual';
   return `/mentoria/empezar?interval=${encodeURIComponent(resolved)}`;
 }

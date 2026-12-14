@@ -83,7 +83,7 @@ export default function CourseDarkSectionBackground({ enableMotion = true }: Pro
     <div ref={rootRef} className="pointer-events-none absolute inset-0 z-0" aria-hidden>
       <div className="absolute inset-0 overflow-hidden">
         <motion.div
-          className="absolute -top-28 right-[-12%] h-[min(420px,45vw)] w-[min(420px,85vw)] rounded-full bg-palette-sage/12 blur-[100px]"
+          className="absolute -top-28 right-[-12%] h-[min(420px,45vw)] w-[min(420px,85vw)] rounded-full bg-palette-sage-cream/12 blur-[100px]"
           animate={
             shouldAnimate
               ? {
@@ -122,7 +122,7 @@ export default function CourseDarkSectionBackground({ enableMotion = true }: Pro
           }
         />
         <motion.div
-          className="absolute top-[42%] right-[8%] h-[180px] w-[180px] rounded-full bg-palette-sage/10 blur-[72px] md:h-[220px] md:w-[220px]"
+          className="absolute top-[42%] right-[8%] h-[180px] w-[180px] rounded-full bg-palette-sage-cream/10 blur-[72px] md:h-[220px] md:w-[220px]"
           animate={
             shouldAnimate
               ? { opacity: [0.35, 0.55, 0.38], scale: [1, 1.12, 1] }
@@ -143,7 +143,7 @@ export default function CourseDarkSectionBackground({ enableMotion = true }: Pro
           className="absolute inset-0 opacity-[0.14]"
           style={{
             background:
-              'conic-gradient(from 220deg at 65% 35%, transparent 0deg, rgba(172,174,137,0.35) 100deg, transparent 220deg)',
+              'conic-gradient(from 220deg at 65% 35%, transparent 0deg, rgba(232,233,212,0.35) 100deg, transparent 220deg)',
           }}
           animate={shouldAnimate ? { rotate: [0, 360] } : { rotate: 0 }}
           transition={

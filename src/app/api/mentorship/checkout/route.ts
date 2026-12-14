@@ -21,6 +21,7 @@ import {
   type MentorshipCuerpoAutonomoDiscount,
 } from '../../../../lib/ensureMentorshipCuerpoAutonomoDiscount';
 import { userHasCuerpoAutonomo } from '../../../../lib/userHasCuerpoAutonomo';
+import { habitualMentorshipQuery } from '../../../../lib/mentorshipLiveOffer';
 import {
   CUERPO_AUTONOMO_DISCOUNT_CODE_ANUAL,
   CUERPO_AUTONOMO_DISCOUNT_CODE_SHORT,
@@ -97,7 +98,10 @@ export async function GET(req: NextRequest) {
         ? (intervalParam as MentorshipBillingInterval)
         : null;
 
-    const plans = await MentorshipPlan.find({ active: true }).sort({ createdAt: -1 });
+    const plans = await MentorshipPlan.find({
+      active: true,
+      ...habitualMentorshipQuery(),
+    }).sort({ createdAt: -1 });
     const plan = resolveActivePlan(plans, preferredInterval);
 
     if (!plan) {
