@@ -6,7 +6,11 @@ import UserProductStats from '../../models/userProductStatsModel.js';
 import CourseClass from '../../models/courseClassModel.js';
 import { processWeekFromInitial } from './processWeek';
 import PhysicalAssessment from '../../models/physicalAssessmentModel.js';
-import { weekKeyMontevideo } from './montevideo';
+import { dayKeyMontevideo, weekKeyMontevideo } from './montevideo';
+import { activeCivilWeekCount } from './progressConsistency.mjs';
+
+const ACTIVE_WEEKS_DESCRIPTION =
+  'Una semana activa es una semana, de lunes a domingo, con al menos un día de práctica.';
 
 const MAX_ACTIVE = 3;
 
@@ -113,10 +117,20 @@ async function evaluateCondition(
   }
 
   if (eventType === 'active_weeks_total') {
-    const stats = await UserProductStats.findOne({ userId, productId })
-      .select('activeWeeksTotal')
+    const events = await ActivityEvent.find({
+      userId,
+      productId,
+      type: { $in: ['class_started', 'class_progress', 'class_completed'] },
+    })
+      .select('dayKey occurredAt')
       .lean();
-    const progress = Math.min(target, Number(stats?.activeWeeksTotal) || 0);
+    const dayKeys = new Set<string>();
+    for (const ev of events) {
+      const at = ev.occurredAt ? new Date(ev.occurredAt) : null;
+      const dk = ev.dayKey || (at ? dayKeyMontevideo(at) : '');
+      if (dk) dayKeys.add(dk);
+    }
+    const progress = Math.min(target, activeCivilWeekCount(dayKeys));
     return { progress, target, done: progress >= target };
   }
 
@@ -174,11 +188,27 @@ export async function syncUserQuests(
 
   const newlyCompleted: any[] = [];
 
-  // Actualizar progreso de quests existentes (active + completed no se reabren)
+  // Actualizar progreso. Un logro que ya no cumple la regla vuelve a activo.
   for (const def of definitions) {
     const uq = byDef.get(String(def._id));
-    if (!uq || uq.status === 'completed') continue;
+    if (!uq) continue;
     const evalResult = await evaluateCondition(def, uid, pid);
+    if (uq.status === 'completed') {
+      if (!evalResult.done) {
+        await UserQuest.updateOne(
+          { _id: uq._id },
+          {
+            $set: {
+              status: 'active',
+              progress: evalResult.progress,
+              target: evalResult.target,
+              completedAt: null,
+            },
+          }
+        );
+      }
+      continue;
+    }
     if (evalResult.done) {
       const updated = await UserQuest.findByIdAndUpdate(
         uq._id,
@@ -284,6 +314,15 @@ export async function getQuestsForUser(
 
   // Asegurar que haya quests asignados
   await syncUserQuests(uid, pid);
+
+  await QuestDefinition.updateOne(
+    {
+      productId: pid,
+      key: 'cuatro_semanas_activas',
+      description: { $ne: ACTIVE_WEEKS_DESCRIPTION },
+    },
+    { $set: { description: ACTIVE_WEEKS_DESCRIPTION } }
+  );
 
   const userQuests = await UserQuest.find({ userId: uid, productId: pid })
     .sort({ status: 1, updatedAt: -1 })

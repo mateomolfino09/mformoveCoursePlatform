@@ -14,7 +14,7 @@ const userProductStatsSchema = new mongoose.Schema(
     activeDaysThisWeek: { type: Number, default: 0 },
     /** Meta de días por semana que elige el alumno (1–7). */
     weeklyGoalDays: { type: Number, default: 2, min: 1, max: 7 },
-    /** Semanas en las que llegó a la meta (acumuladas, nunca se resetean). */
+    /** Semanas civiles con al menos un día practicado. */
     activeWeeksTotal: { type: Number, default: 0 },
     classesCompleted: { type: Number, default: 0 },
     /**
@@ -32,7 +32,7 @@ const userProductStatsSchema = new mongoose.Schema(
      * Clave: "1"…"12" → array de dayKeys YYYY-MM-DD.
      */
     practiceDaysByProcessWeek: { type: Map, of: [String], default: () => ({}) },
-    /** Minutos de práctica por dayKey (YYYY-MM-DD) — tonos del calendario. */
+    /** Minutos reales por dayKey. Un día practicado sin minutos queda en 0. */
     practiceMinutesByDayKey: { type: Map, of: Number, default: () => ({}) },
     /** dayKeys de la semana civil actual (Montevideo) con práctica. */
     activeDayKeysThisWeek: { type: [String], default: () => [] },

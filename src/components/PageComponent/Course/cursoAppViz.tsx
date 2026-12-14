@@ -284,9 +284,9 @@ export function HeatCell({
   delay?: number;
 }) {
   const reduce = useReducedMotion();
-  const hit = minutes != null && minutes > 0;
+  const hit = minutes != null;
   let tone = 'bg-white/[0.08]';
-  if (hit) tone = oliveCellClass(minutes!);
+  if (hit) tone = oliveCellClass(Math.max(0, minutes!));
   else if (future) tone = 'bg-white/[0.04]';
 
   return (

@@ -28,8 +28,13 @@ import {
 } from './cursoAppViz';
 import ProgressSummaryCards from './stats/ProgressSummaryCards';
 import {
+  addDayKey,
+  civilWeekStart,
+  practiceDayKeys,
   progressConsistencyErrors,
+  recentCivilWeekStarts,
   summarizePractice,
+  summarizeVisibleDays,
 } from '../../../lib/activity/progressConsistency.mjs';
 
 const compareSelectClass =
@@ -71,6 +76,7 @@ type ActivityStats = {
   moduleProgress: Record<string, number>;
   practiceDaysByProcessWeek: Record<string, string[]>;
   practiceMinutesByDayKey?: Record<string, number>;
+  weekDayKeys?: string[];
 };
 
 type Payload = {
@@ -105,6 +111,7 @@ type Payload = {
   options: { id: string; label: string }[];
   selected: { from: string; to: string };
   activityStats?: ActivityStats | null;
+  demoPreview?: boolean;
   quests?: {
     active: Array<{
       id: string;
@@ -130,6 +137,25 @@ const MODULE_LABELS: Record<string, string> = {
 };
 
 const WEEKDAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function shortDayLabel(dayKey: string) {
+  const [, month, day] = String(dayKey || '').split('-').map(Number);
+  if (!month || !day) return '';
+  return `${day} ${MONTHS_SHORT[month - 1]}`;
+}
+
+function dayKeyFromIso(value?: string | null) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Montevideo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(date);
+}
 
 const cardClass =
   'rounded-[1.5rem] border border-white/[0.08] bg-white/[0.04] px-5 py-6 md:px-7 md:py-7';
@@ -169,7 +195,7 @@ function SectionCard({
       delay={delay}
       className={`mt-8 md:mt-10 ${
         compact
-          ? 'rounded-[1.5rem] border border-white/[0.08] bg-white/[0.04] px-4 py-3 md:px-5 md:py-3'
+          ? 'rounded-[1.5rem] border border-white/[0.08] bg-white/[0.04] px-4 py-2 md:px-5 md:py-2'
           : cardClass
       }`}
     >
@@ -279,49 +305,58 @@ function buildDemoStats(vista: string): ActivityStats | null {
   return null;
 }
 
+type GridColumn = {
+  key: string;
+  label: string;
+  title: string;
+  days: string[];
+  current: boolean;
+  future: boolean;
+};
+
+function ConstancyLegend() {
+  return (
+    <span className="inline-flex flex-wrap items-center gap-3 text-[14px] text-palette-cream/60">
+      <span className="inline-flex items-center gap-1.5">
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/45" /> Poco
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/70" /> Medio
+      </span>
+      <span className="inline-flex items-center gap-1.5">
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream" /> Más minutos
+      </span>
+    </span>
+  );
+}
+
 function ConstancyGrid({
-  processWeek,
-  processComplete,
-  byWeek,
+  columns,
   minutesByDay,
 }: {
-  processWeek: number;
-  processComplete?: boolean;
-  byWeek: Record<string, string[]>;
+  columns: GridColumn[];
   minutesByDay: Record<string, number>;
 }) {
-  const current = processComplete ? 0 : Math.min(12, Math.max(1, processWeek || 1));
-
   const cells = useMemo(() => {
     const map = new Map<string, { minutes: number; dayKey: string }>();
-    for (let w = 1; w <= 12; w += 1) {
-      for (const dk of byWeek[String(w)] || []) {
-        map.set(`${w}-${weekdayMon0(dk)}`, {
-          minutes: minutesByDay[dk] || 1,
+    columns.forEach((column, weekIdx) => {
+      for (const dk of column.days) {
+        map.set(`${weekIdx}-${weekdayMon0(dk)}`, {
+          minutes: Number(minutesByDay[dk]) || 0,
           dayKey: dk,
         });
       }
-    }
+    });
     return map;
-  }, [byWeek, minutesByDay]);
+  }, [columns, minutesByDay]);
+
+  const dateLabels = columns.some((column) => column.label.length > 3);
 
   return (
     <div>
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-[14px] text-palette-cream/60">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/45" /> Poco
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/70" /> Medio
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream" /> Más minutos
-        </span>
-      </div>
-
       <div className="hidden md:block">
         <div className="flex w-max items-start gap-1">
-          <div className="flex w-5 flex-col gap-1 pt-5">
+          <div className={`flex w-5 flex-col gap-1 ${dateLabels ? 'pt-5' : 'pt-5'}`}>
             {WEEKDAY_LABELS.map((label) => (
               <span
                 key={label}
@@ -331,43 +366,40 @@ function ConstancyGrid({
               </span>
             ))}
           </div>
-          {Array.from({ length: 12 }, (_, weekIdx) => {
-            const week = weekIdx + 1;
-            const isCurrent = week === current;
-            return (
-              <div
-                key={`col-${week}`}
-                className={`flex flex-col gap-1 ${
-                  isCurrent ? 'rounded-md border border-palette-sage-cream/70 px-0.5 py-0.5' : 'px-0.5 py-0.5'
+          {columns.map((column, weekIdx) => (
+            <div
+              key={`col-${column.key}`}
+              className={`flex flex-col items-center gap-1 ${
+                column.current ? 'rounded-md border border-palette-sage-cream/70 px-0.5 py-0.5' : 'px-0.5 py-0.5'
+              } ${dateLabels ? 'min-w-[3.4rem]' : ''}`}
+            >
+              <span
+                title={column.title}
+                className={`h-4 whitespace-nowrap text-center font-montserrat text-[14px] font-medium leading-none ${
+                  column.current ? 'text-palette-sage-cream' : 'text-palette-cream/60'
                 }`}
               >
-                <span
-                  className={`h-4 text-center font-montserrat text-[14px] font-medium leading-none ${
-                    isCurrent ? 'text-palette-sage-cream' : 'text-palette-cream/60'
-                  }`}
-                >
-                  S{week}
-                </span>
-                {WEEKDAY_LABELS.map((_, dayIdx) => {
-                  const hit = cells.get(`${week}-${dayIdx}`);
-                  return (
-                    <HeatCell
-                      key={`${week}-${dayIdx}`}
-                      minutes={hit ? hit.minutes : null}
-                      future={current > 0 && week > current}
-                      title={hit?.dayKey}
-                      delay={0.01 * (weekIdx + dayIdx * 0.3)}
-                    />
-                  );
-                })}
-              </div>
-            );
-          })}
+                {column.label}
+              </span>
+              {WEEKDAY_LABELS.map((_, dayIdx) => {
+                const hit = cells.get(`${weekIdx}-${dayIdx}`);
+                return (
+                  <HeatCell
+                    key={`${column.key}-${dayIdx}`}
+                    minutes={hit ? hit.minutes : null}
+                    future={column.future}
+                    title={hit?.dayKey || column.title}
+                    delay={0.01 * (weekIdx + dayIdx * 0.3)}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
 
       <div className="md:hidden">
-        <div className="mb-1 flex w-max gap-1 pl-8">
+        <div className={`mb-1 flex w-max gap-1 ${dateLabels ? 'pl-14' : 'pl-8'}`}>
           {WEEKDAY_LABELS.map((label) => (
             <span
               key={`mh-${label}`}
@@ -378,37 +410,35 @@ function ConstancyGrid({
           ))}
         </div>
         <div className="flex w-max flex-col gap-1">
-          {Array.from({ length: 12 }, (_, weekIdx) => {
-            const week = weekIdx + 1;
-            const isCurrent = week === current;
-            return (
-              <div
-                key={`mrow-${week}`}
-                className={`flex items-center gap-1 ${
-                  isCurrent ? 'rounded-md border border-palette-sage-cream/70 px-1 py-0.5' : 'px-1 py-0.5'
-                }`}
+          {columns.map((column, weekIdx) => (
+            <div
+              key={`mrow-${column.key}`}
+              className={`flex items-center gap-1 ${
+                column.current ? 'rounded-md border border-palette-sage-cream/70 px-1 py-0.5' : 'px-1 py-0.5'
+              }`}
+            >
+              <span
+                title={column.title}
+                className={`whitespace-nowrap font-montserrat text-[14px] font-medium ${
+                  dateLabels ? 'w-12' : 'w-6'
+                } ${column.current ? 'text-palette-sage-cream' : 'text-palette-cream/60'}`}
               >
-                <span
-                  className={`w-6 font-montserrat text-[14px] font-medium ${
-                    isCurrent ? 'text-palette-sage-cream' : 'text-palette-cream/60'
-                  }`}
-                >
-                  S{week}
-                </span>
-                {WEEKDAY_LABELS.map((_, dayIdx) => {
-                  const hit = cells.get(`${week}-${dayIdx}`);
-                  return (
-                    <HeatCell
-                      key={`m-${week}-${dayIdx}`}
-                      minutes={hit ? hit.minutes : null}
-                      future={current > 0 && week > current}
-                      delay={0.012 * (weekIdx + dayIdx)}
-                    />
-                  );
-                })}
-              </div>
-            );
-          })}
+                {column.label}
+              </span>
+              {WEEKDAY_LABELS.map((_, dayIdx) => {
+                const hit = cells.get(`${weekIdx}-${dayIdx}`);
+                return (
+                  <HeatCell
+                    key={`m-${column.key}-${dayIdx}`}
+                    minutes={hit ? hit.minutes : null}
+                    future={column.future}
+                    title={hit?.dayKey || column.title}
+                    delay={0.012 * (weekIdx + dayIdx)}
+                  />
+                );
+              })}
+            </div>
+          ))}
         </div>
       </div>
     </div>
@@ -424,6 +454,8 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [busyKey, setBusyKey] = useState('');
+  const [showProcessWeeks, setShowProcessWeeks] = useState(false);
+  const [openPhoto, setOpenPhoto] = useState('');
 
   async function load() {
     const query =
@@ -446,13 +478,16 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
     if (json.selected?.to && json.selected.to !== to) setTo(json.selected.to);
   }
 
+  const vistaRequested = vista === 'vacia' || vista === 'semana3' || vista === 'semana12';
+  const devPreview = process.env.NODE_ENV !== 'production';
+
   useEffect(() => {
-    if (vista === 'vacia' || vista === 'semana3' || vista === 'semana12') {
+    if (vistaRequested && devPreview) {
       setError('');
       return;
     }
     load().catch((err) => setError(err instanceof Error ? err.message : 'Error'));
-  }, [slug, from, to, router, vista]);
+  }, [slug, from, to, router, vista, vistaRequested, devPreview]);
 
   async function deletePhoto(photoKey: string) {
     setBusyKey(photoKey);
@@ -474,18 +509,57 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
     }
   }
 
-  const demoStats = buildDemoStats(vista);
+  const demoAllowed = devPreview || Boolean(data?.demoPreview);
+  const demoStats = vistaRequested && demoAllowed ? buildDemoStats(vista) : null;
   const stats = demoStats || data?.activityStats || null;
   const practice = summarizePractice(stats);
   const processWeek = Math.min(12, Math.max(1, stats?.processWeek || 1));
   const processComplete = Boolean(stats?.processComplete);
   const practiceDaysTotal = practice.practiceDaysTotal;
+  const allPracticeDays = useMemo(
+    () => [...practiceDayKeys(stats?.practiceMinutesByDayKey || {}, stats?.practiceDaysByProcessWeek || {})],
+    [stats]
+  );
+  const processStartKey = dayKeyFromIso(data?.timeline?.[0]?.completedAt || null);
+  const showingProcessGrid = !processComplete || showProcessWeeks;
+  const gridColumns = useMemo<GridColumn[]>(() => {
+    if (!stats) return [];
+    if (showingProcessGrid) {
+      const byWeek = stats.practiceDaysByProcessWeek || {};
+      const current = processComplete ? 0 : processWeek;
+      return Array.from({ length: 12 }, (_, index) => {
+        const week = index + 1;
+        const start = processStartKey ? addDayKey(processStartKey, (week - 1) * 7) : '';
+        return {
+          key: `p-${week}`,
+          label: start ? `S${week} ${shortDayLabel(start)}` : `S${week}`,
+          title: start ? `S${week} · ${shortDayLabel(start)}` : `S${week}`,
+          days: byWeek[String(week)] || [],
+          current: week === current,
+          future: current > 0 && week > current,
+        };
+      });
+    }
+    const todayKey = dayKeyFromIso(new Date().toISOString());
+    const starts = recentCivilWeekStarts(todayKey);
+    const currentStart = civilWeekStart(todayKey);
+    return starts.map((start) => ({
+      key: start,
+      label: shortDayLabel(start),
+      title: `Semana del ${shortDayLabel(start)}`,
+      days: allPracticeDays.filter((dayKey) => civilWeekStart(dayKey) === start),
+      current: start === currentStart,
+      future: false,
+    }));
+  }, [stats, showingProcessGrid, processComplete, processWeek, processStartKey, allPracticeDays]);
+  const visibleDays = gridColumns.flatMap((column) => column.days);
+  const visibleLine = summarizeVisibleDays(visibleDays, stats?.practiceMinutesByDayKey || {});
   const hasActivity =
     practiceDaysTotal > 0 ||
     practice.classesCompleted > 0 ||
     practice.practiceMinutesTotal > 0;
   const practicaHref = cursoContenidoPath(slug);
-  const demoEvaluation = vista === 'semana12';
+  const demoEvaluation = demoAllowed && vista === 'semana12';
   const compareFrom = from || data?.selected?.from || data?.timeline?.[0]?.id || '';
   const compareTo = to || data?.selected?.to || data?.timeline?.[data.timeline.length - 1]?.id || '';
 
@@ -495,11 +569,14 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
       ...stats,
       practiceMinutesTotal: practice.practiceMinutesTotal,
     });
-    if (practiceDaysTotal !== practice.practiceDaysTotal) {
-      errors.push('El resumen y la grilla no cuentan los mismos días.');
+    if (visibleLine.practiceDays !== visibleDays.length) {
+      errors.push('La línea de constancia y la grilla no cuentan los mismos días.');
+    }
+    if (visibleLine.paintedWeeks !== gridColumns.filter((column) => column.days.length > 0).length) {
+      errors.push('Las semanas de la línea no coinciden con las columnas pintadas.');
     }
     if (errors.length) console.warn('[progreso]', errors.join(' '));
-  }, [stats, practice.practiceDaysTotal, practice.practiceMinutesTotal, practiceDaysTotal]);
+  }, [stats, practice.practiceDaysTotal, practice.practiceMinutesTotal, practiceDaysTotal, visibleLine.practiceDays, visibleLine.paintedWeeks, visibleDays.length, gridColumns]);
 
   return (
     <MainSideBar where="membership" flowLayout>
@@ -540,7 +617,18 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
             ) : null}
 
             {stats ? (
-              <SectionCard eyebrow="Práctica" title="Constancia" delay={0.08} compact>
+              <SectionCard
+                eyebrow="Práctica"
+                title={
+                  processComplete
+                    ? showProcessWeeks
+                      ? 'Constancia · 12 semanas del proceso'
+                      : 'Constancia · últimas 12 semanas'
+                    : 'Constancia'
+                }
+                delay={0.08}
+                compact
+              >
                 {!hasActivity ? (
                   <div className="flex flex-col items-start gap-4">
                     <p className={hubBodyMuted}>
@@ -552,23 +640,35 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   </div>
                 ) : (
                   <>
-                    <p className={`mb-3 ${hubBodyMuted}`}>
-                      {practice.paintedWeeks}{' '}
-                      {practice.paintedWeeks === 1
-                        ? 'semana activa'
-                        : 'semanas activas'}{' '}
-                      · {practiceDaysTotal}{' '}
-                      {practiceDaysTotal === 1 ? 'día' : 'días'}
-                      {practice.practiceMinutesTotal > 0
-                        ? ` · ${practice.practiceMinutesTotal} min`
-                        : ''}
-                    </p>
+                    <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1">
+                      <p className={hubBodyMuted}>
+                        {visibleLine.paintedWeeks}{' '}
+                        {visibleLine.paintedWeeks === 1
+                          ? 'semana activa'
+                          : 'semanas activas'}{' '}
+                        · {visibleLine.practiceDays}{' '}
+                        {visibleLine.practiceDays === 1 ? 'día' : 'días'}
+                        {visibleLine.showMinutes
+                          ? ` · ${visibleLine.practiceMinutes} min`
+                          : ''}
+                      </p>
+                      <ConstancyLegend />
+                    </div>
                     <ConstancyGrid
-                      processWeek={processWeek}
-                      processComplete={processComplete}
-                      byWeek={stats.practiceDaysByProcessWeek || {}}
+                      columns={gridColumns}
                       minutesByDay={stats.practiceMinutesByDayKey || {}}
                     />
+                    {processComplete ? (
+                      <button
+                        type="button"
+                        className="mt-2 font-montserrat text-[14px] text-palette-sage-cream underline"
+                        onClick={() => setShowProcessWeeks((value) => !value)}
+                      >
+                        {showProcessWeeks
+                          ? 'Ver las últimas 12 semanas'
+                          : 'Ver tus 12 semanas del proceso'}
+                      </button>
+                    ) : null}
                   </>
                 )}
               </SectionCard>
@@ -697,6 +797,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                                 <span className="mx-1 text-palette-cream/40">→</span>
                                 <span className="text-palette-sage-cream">{after?.number ?? '—'}</span>
                               </p>
+                              <p className="mt-0.5 font-montserrat text-[14px] text-palette-cream/55">de 10</p>
                             </div>
                           );
                         })}
@@ -720,52 +821,75 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                     <p className={`mt-2 ${hubBodyMuted}`}>
                       Antes y después, de costado, en plegado, sentadilla y hombros.
                     </p>
+                    <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-3">
                     {data.tests.filter((test) => test.photoEnabled).map((test) => {
                       const photoPoints = test.points.filter((point) => point.photoKey);
-                      const first = photoPoints[0];
-                      const last = photoPoints[photoPoints.length - 1];
-                      const pair = first && last && first.photoKey !== last.photoKey ? [first, last] : first ? [first] : [];
-                      if (!pair.length) {
+                      const beforePoint = photoPoints[0] || null;
+                      const afterPoint = photoPoints.length > 1 ? photoPoints[photoPoints.length - 1] : null;
+                      const onlyPoint = photoPoints.length === 1 ? photoPoints[0] : null;
+                      const firstEval = data.timeline[0];
+                      const lastEval = data.timeline[data.timeline.length - 1];
+                      const slots = onlyPoint
+                        ? [
+                            onlyPoint.assessmentId && onlyPoint.assessmentId === lastEval?.id
+                              ? { point: null, missing: `Sin foto en ${firstEval?.label || 'la inicial'}`, side: 'Antes' }
+                              : { point: onlyPoint, missing: '', side: onlyPoint.label },
+                            onlyPoint.assessmentId && onlyPoint.assessmentId === lastEval?.id
+                              ? { point: onlyPoint, missing: '', side: onlyPoint.label }
+                              : { point: null, missing: `Sin foto en ${lastEval?.label || 'la última evaluación'}`, side: 'Después' },
+                          ]
+                        : [
+                            { point: beforePoint, missing: beforePoint ? '' : `Sin foto en ${firstEval?.label || 'la inicial'}`, side: 'Antes' },
+                            { point: afterPoint, missing: afterPoint ? '' : `Sin foto en ${lastEval?.label || 'la última evaluación'}`, side: 'Después' },
+                          ];
+                      if (!photoPoints.length) {
                         return (
-                          <p key={`photos-${test.id}`} className={`mt-4 ${hubBodyMuted}`}>
+                          <p key={`photos-${test.id}`} className={hubBodyMuted}>
                             {test.name}: todavía no hay una foto guardada.
                           </p>
                         );
                       }
                       return (
-                        <div key={`photos-${test.id}`} className="mt-5">
+                        <div key={`photos-${test.id}`}>
                           <p className={hubBlockTitle}>{test.name}</p>
-                          <div className="mt-3 grid grid-cols-2 gap-3">
-                            {pair.map((point, index) => (
-                              <div
-                                key={`${point.label}-${point.photoKey}`}
-                                className="relative overflow-hidden rounded-2xl bg-black/40 ring-1 ring-white/10"
-                                data-ph-block
-                              >
-                                <AssessmentPhotoThumb slug={slug} photoKey={point.photoKey || ''} />
-                                <div className="flex items-center justify-between bg-white/[0.06] px-3 py-2">
-                                  <div>
-                                    <p className="font-montserrat text-[14px] font-medium text-palette-cream">
-                                      {pair.length === 1 ? point.label : index === 0 ? 'Antes' : 'Después'}
-                                    </p>
-                                    <p className={hubMeta}>{point.label}</p>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            {slots.map((slot) => (
+                              <div key={`${test.id}-${slot.side}`} className="w-full max-w-[240px]">
+                                {slot.point?.photoKey ? (
+                                  <div className="relative overflow-hidden rounded-2xl bg-black/40 ring-1 ring-white/10">
+                                    <AssessmentPhotoThumb
+                                      slug={slug}
+                                      photoKey={slot.point.photoKey}
+                                      onOpen={setOpenPhoto}
+                                    />
+                                    <button
+                                      type="button"
+                                      aria-label={`Borrar foto de ${test.name}`}
+                                      disabled={busyKey === slot.point.photoKey}
+                                      className="absolute right-1 top-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-palette-cream/80 transition hover:bg-black/70 hover:text-palette-cream disabled:opacity-50"
+                                      onClick={() => slot.point?.photoKey && deletePhoto(slot.point.photoKey)}
+                                    >
+                                      {busyKey === slot.point.photoKey ? '…' : '×'}
+                                    </button>
                                   </div>
-                                  <button
-                                    type="button"
-                                    aria-label={`Borrar foto de ${test.name}`}
-                                    disabled={busyKey === point.photoKey}
-                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-palette-cream/70 transition hover:bg-white/10 hover:text-palette-cream disabled:opacity-50"
-                                    onClick={() => point.photoKey && deletePhoto(point.photoKey)}
-                                  >
-                                    {busyKey === point.photoKey ? '…' : '×'}
-                                  </button>
-                                </div>
+                                ) : (
+                                  <div className="flex aspect-[3/4] items-center justify-center rounded-2xl border border-dashed border-white/25 px-2 text-center font-montserrat text-[14px] text-palette-cream/60">
+                                    {slot.missing}
+                                  </div>
+                                )}
+                                <p className="mt-2 font-montserrat text-[14px] font-medium text-palette-cream">
+                                  {slot.point?.label || (slot.side === 'Antes' ? firstEval?.label || 'Inicial' : lastEval?.label || 'Última')}
+                                </p>
+                                <p className={hubMeta}>
+                                  {slot.point?.completedAt ? formatDate(slot.point.completedAt) : ''}
+                                </p>
                               </div>
                             ))}
                           </div>
                         </div>
                       );
                     })}
+                    </div>
                   </div>
                 ) : null}
 
@@ -822,23 +946,22 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                         );
                       })}
                     </ol>
+                    {data.perception?.length ? (
+                      <div className="mt-6">
+                        <h3 className={hubSectionTitle}>Evolución de cómo te sentís</h3>
+                        <div className="mt-4">
+                          <PerceptionLineChart
+                            series={data.perception.map((item) => ({
+                              id: item.id,
+                              label: item.label,
+                              prompt: item.prompt,
+                              points: item.points,
+                            }))}
+                          />
+                        </div>
+                      </div>
+                    ) : null}
                   </details>
-                ) : null}
-
-                {data?.perception?.length ? (
-                  <div className="mt-8 border-t border-white/10 pt-6">
-                    <h3 className={hubSectionTitle}>Cómo te sentís</h3>
-                    <div className="mt-5">
-                      <PerceptionLineChart
-                        series={data.perception.map((item) => ({
-                          id: item.id,
-                          label: item.label,
-                          prompt: item.prompt,
-                          points: item.points,
-                        }))}
-                      />
-                    </div>
-                  </div>
                 ) : null}
               </SectionCard>
             ) : null}
@@ -947,6 +1070,18 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
               </SectionCard>
             ) : null}
           </main>
+
+          {openPhoto ? (
+            <button
+              type="button"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4"
+              onClick={() => setOpenPhoto('')}
+              aria-label="Cerrar foto"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={openPhoto} alt="Foto de la evaluación" className="max-h-[90vh] max-w-[90vw] object-contain" />
+            </button>
+          ) : null}
 
           <AssessmentNotice slug={slug} notice={data?.notice || null} />
         </div>

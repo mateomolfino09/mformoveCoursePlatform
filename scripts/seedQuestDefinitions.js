@@ -83,7 +83,7 @@ const QUESTS = [
   {
     key: 'cuatro_semanas_activas',
     title: 'Llegá a 4 semanas activas',
-    description: 'Semanas en las que cumpliste tu meta de días. Se acumulan; no se pierden.',
+    description: 'Una semana activa es una semana, de lunes a domingo, con al menos un día de práctica.',
     kind: 'count',
     condition: { eventType: 'active_weeks_total', count: 4 },
     availableFrom: 1,

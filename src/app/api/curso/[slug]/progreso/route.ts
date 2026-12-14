@@ -70,6 +70,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
       selected: range.selected,
       activityStats,
       quests,
+      demoPreview: process.env.NODE_ENV !== 'production' || user.rol === 'Admin',
     }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[progreso]', error);

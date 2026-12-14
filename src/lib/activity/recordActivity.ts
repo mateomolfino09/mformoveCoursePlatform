@@ -10,6 +10,7 @@ import {
   weekKeyMontevideo,
 } from './montevideo';
 import { processIsComplete, processWeekFromInitial } from './processWeek';
+import { bucketProcessWeeks } from './progressConsistency.mjs';
 
 export type ActivitySource = 'web' | 'admin' | 'system';
 
@@ -244,11 +245,11 @@ export async function recomputeUserProductStats(
     }
   }
 
-  // Semanas activas acumuladas: semanas civiles donde días ≥ meta
+  // Semana activa: al menos un día practicado, de lunes a domingo.
   let activeWeeksTotal = 0;
   let lastCountedActiveWeekKey = '';
   for (const [wk, days] of practiceDaysByCivilWeek) {
-    if (days.size >= weeklyGoalDays) {
+    if (days.size >= 1) {
       activeWeeksTotal += 1;
       if (wk > lastCountedActiveWeekKey) lastCountedActiveWeekKey = wk;
     }
@@ -288,33 +289,14 @@ export async function recomputeUserProductStats(
     moduleProgress[key] = total > 0 ? Math.round((done / total) * 100) : 0;
   }
 
-  // Calendario de constancia por semana del proceso (1–12)
-  const practiceDaysByProcessWeek: Record<string, string[]> = {};
-  if (initial?.completedAt) {
-    const start = new Date(initial.completedAt);
-    for (const dk of practiceDayKeys) {
-      const [y, m, d] = dk.split('-').map(Number);
-      const dayDate = new Date(Date.UTC(y, m - 1, d, 15)); // noon-ish UY
-      const days = Math.max(
-        0,
-        Math.floor((dayDate.getTime() - start.getTime()) / (24 * 60 * 60 * 1000))
-      );
-      const week = Math.min(12, Math.max(1, Math.floor(days / 7) + 1));
-      const k = String(week);
-      if (!practiceDaysByProcessWeek[k]) practiceDaysByProcessWeek[k] = [];
-      if (!practiceDaysByProcessWeek[k].includes(dk)) {
-        practiceDaysByProcessWeek[k].push(dk);
-      }
-    }
-  }
+  // Calendario del proceso: solo semanas 1–12. Lo posterior no se amontona en S12.
+  const practiceDaysByProcessWeek = initial?.completedAt
+    ? bucketProcessWeeks(initial.completedAt, [...practiceDayKeys])
+    : {};
 
   const practiceMinutesByDayKey: Record<string, number> = {};
-  for (const [dk, secs] of practiceSecondsByDayKey) {
-    practiceMinutesByDayKey[dk] = Math.round(secs / 60);
-  }
-  // Días con práctica sin minutos de video (p. ej. en vivo): marcar al menos 1 min
   for (const dk of practiceDayKeys) {
-    if (!practiceMinutesByDayKey[dk]) practiceMinutesByDayKey[dk] = 1;
+    practiceMinutesByDayKey[dk] = Math.round((practiceSecondsByDayKey.get(dk) || 0) / 60);
   }
 
   const doc = await UserProductStats.findOneAndUpdate(

@@ -6,10 +6,12 @@ export default function AssessmentPhotoThumb({
   slug,
   photoKey,
   className = '',
+  onOpen,
 }: {
   slug: string;
   photoKey: string;
   className?: string;
+  onOpen?: (url: string) => void;
 }) {
   const [url, setUrl] = useState('');
   const [failed, setFailed] = useState(false);
@@ -44,5 +46,14 @@ export default function AssessmentPhotoThumb({
     return <p className="px-4 py-10 text-center text-xs text-palette-cream/70">Cargando foto…</p>;
   }
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt="Foto de la evaluación" className={`max-h-72 w-full object-contain ${className}`} />;
+  const image = (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="Foto de la evaluación" className={`max-h-72 w-full object-contain ${className}`} />
+  );
+  if (!onOpen) return image;
+  return (
+    <button type="button" className="block w-full" onClick={() => onOpen(url)} aria-label="Ver foto grande">
+      {image}
+    </button>
+  );
 }
