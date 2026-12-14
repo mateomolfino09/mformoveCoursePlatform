@@ -59,7 +59,7 @@ Ver `.env.example` para la lista completa. Claves principales: `MONGODB_URI`, `G
 | # | Regla |
 |---|-------|
 | 1 | **Nunca commitear valores reales de `.env`.** Hay variables opcionales de producción (`MONGODB_URI_PRODUCTION`, etc.) que deben vivir solo en el servidor (Vercel). |
-| 2 | **Formularios: texto siempre visible.** Todo `<input>`, `<textarea>` y `<select>` (admin o público) debe llevar clases explícitas: texto `text-gray-900` (o `text-black`), fondo `bg-white`, y `placeholder:text-gray-500` en input/textarea. Ver detalle abajo y en `.claude/Agents.MDs/AGENTS-frontend.md`. |
+| 2 | **Formularios: texto siempre visible.** Todo `<input>`, `<textarea>` y `<select>` (admin o público) debe llevar color de texto y fondo explícitos, con contraste AA. En formularios claros: texto `text-gray-900` (o `text-black`), fondo `bg-white`, y `placeholder:text-gray-500`. En una superficie oscura de la plataforma se acepta texto claro (`text-palette-cream`) sobre un fondo oscuro explícito, si el contraste llega a AA. Ver detalle abajo y en `.claude/Agents.MDs/AGENTS-frontend.md`. |
 | 3 | **Rutas duplicadas en/es.** Antes de tocar una sección con par en/es (`classes`/`clases`, `events`/`eventos`, `products`/`productos`, `privacy`/`privacidad`, etc.), verificar cuál está realmente enlazada/activa — no asumir. Ver `.claude/frontend-architecture.md`. |
 | 4 | **Webhooks de pago (Stripe/MercadoPago) no se tocan a la ligera.** Cambios en `src/app/api/webhooks/**` o en los handlers de checkout/suscripción requieren entender el flujo completo primero (idempotencia, verificación de firma) — ver `.claude/backend-architecture.md`. |
 | 5 | **No hay test harness en este repo.** No proponer "agregar tests unitarios" como acción — no hay framework que los aloje. Ver `.claude/testing.md`. |
@@ -67,13 +67,23 @@ Ver `.env.example` para la lista completa. Claves principales: `MONGODB_URI`, `G
 
 ### Formularios: texto siempre visible (detalle)
 
-En este proyecto es común que los inputs hereden color de texto claro (blanco) y queden ilegibles sobre fondos claros del admin.
+En este proyecto es común que los inputs hereden un color que no contrasta con el fondo.
+
+Formulario claro (admin y pantallas claras):
 
 ```jsx
 className="... text-gray-900 bg-white placeholder:text-gray-500"
 ```
 
 Para `<select>` no hace falta `placeholder:text-gray-500`, pero sí `text-gray-900 bg-white`.
+
+Superficie oscura de la plataforma: el campo lleva texto y fondo explícitos, con contraste AA. Un `<select>` nativo en oscuro usa `color-scheme: dark` para que el menú desplegable se lea.
+
+```jsx
+className="... text-palette-cream bg-white/[0.05] border border-white/[0.12] [color-scheme:dark]"
+```
+
+No se acepta un input sin color de texto explícito, ni texto oscuro sobre fondo oscuro, ni texto claro sobre fondo claro.
 
 ---
 

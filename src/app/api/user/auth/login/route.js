@@ -27,6 +27,13 @@ export async function POST(req) {
               validate: true
             }, { status: 401 })
         }
+
+        if (!user.password) {
+            return NextResponse.json({
+              message: 'Esta cuenta entra con Google o Apple. Para usar email, elegí "Olvidé mi contraseña".',
+              type: 'error'
+            }, { status: 401 })
+        }
   
         const exists = await bcrypt.compare(password, user.password);
   

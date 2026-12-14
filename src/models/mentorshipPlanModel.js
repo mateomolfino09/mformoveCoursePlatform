@@ -23,6 +23,13 @@ const PriceSchema = new mongoose.Schema({
   price: { type: Number, required: true },
   currency: { type: String, default: 'USD' },
   stripePriceId: { type: String, required: true },
+  /** Meses del contrato de esa opción. Vacío en planes habituales ya cargados. */
+  duracionMeses: { type: Number },
+  /** Llamadas de seguimiento. Distintas de los entrenamientos en vivo. */
+  llamadasSeguimiento: { type: Number },
+  /** Entrenamientos personalizados en vivo contratados en esa opción. */
+  entrenamientosEnVivo: { type: Number },
+  duracionEntrenamientoMinutos: { type: Number },
   opcionesPago: [mentorshipPlanPagoSchema],
 }, { _id: false });
 
@@ -31,6 +38,12 @@ const mentorshipPlanSchema = new mongoose.Schema({
   description: { type: String },
   features: [{ type: String }],
   level: { type: String, enum: ['explorer', 'practitioner', 'student'], required: true },
+  /** habitual: mentoría actual. personalizada_en_vivo: entrenamientos por videollamada. */
+  modalidad: {
+    type: String,
+    enum: ['habitual', 'personalizada_en_vivo'],
+    default: 'habitual',
+  },
   prices: [PriceSchema],
   active: { type: Boolean, default: true },
   /** Métodos de pago habilitados: stripe | dlocalgo | mercadopago */

@@ -12,6 +12,10 @@ import { buildMentorshipMercadoPagoSuccessUrl } from '../../../../../lib/mentors
 import { coursePaymentDebug, coursePaymentWarn } from '../../../../../lib/coursePaymentDebug';
 import { isProveedorHabilitado } from '../../../../../constants/paymentProveedores';
 import {
+  isPersonalizadaEnVivoPlan,
+  LIVE_MENTORSHIP_CHECKOUT_ERROR,
+} from '../../../../../lib/mentorshipLiveOffer';
+import {
   getMercadoPagoApiErrorMessage,
   getMercadoPagoApiStatus,
   messageFromMercadoPagoStatusDetail,
@@ -71,6 +75,10 @@ export async function POST(req: NextRequest) {
     const plan = await MentorshipPlan.findById(planId);
     if (!plan || !plan.active) {
       return NextResponse.json({ error: 'Plan no disponible' }, { status: 404 });
+    }
+
+    if (isPersonalizadaEnVivoPlan(plan)) {
+      return NextResponse.json({ error: LIVE_MENTORSHIP_CHECKOUT_ERROR }, { status: 400 });
     }
 
     if (!isProveedorHabilitado(plan.proveedoresHabilitados, 'mercadopago')) {

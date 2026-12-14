@@ -17,6 +17,7 @@ import { executePlanIntent } from '../../../utils/executePlanIntent';
 import endpoints from '../../../services/api';
 import { dlocalCountries } from '../../../constants/dlocalCountries';
 import { useDetectedCountry } from '../../../hooks/useDetectedCountry';
+import OAuthButtons from '../../auth/OAuthButtons';
 
 const overlayVariants = {
   hidden: { opacity: 0 },
@@ -120,7 +121,7 @@ const LoginModal = () => {
       if (data.ok) {
         const { token, newUser } = data;
         await auth.signInPostRegister(token).then(async (res: any) => {
-          toast.success('¡Cuenta creada! Revisa tu correo para confirmar.');
+          toast.success('¡Cuenta creada!');
           close({ allowForced: true });
           const userEmail = newUser?.email || res?.user?.email || auth.user?.email;
           const userId = newUser?._id || res?.user?._id || auth.user?._id;
@@ -223,6 +224,7 @@ const LoginModal = () => {
       </div>
 
       <div className="px-6 py-5">
+        {!forgetForm && !forgetSend && !loading && <OAuthButtons variant="light" />}
         {loading ? (
           <div className="flex justify-center py-10">
             <MiniLoadingSpinner />

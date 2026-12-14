@@ -227,6 +227,14 @@ const AllProducts = ({ products }: Props) => {
                         <td className="whitespace-nowrap">{product.activo ? "Sí" : "No"}</td>
                         <td className="whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1">
+                            {product.tipo === 'curso' ? (
+                              <Link
+                                href={`/admin/productos/${productId}/evaluacion`}
+                                className="rounded-[var(--admin-radius)] px-2 py-1.5 text-[12px] text-[var(--admin-fg)] hover:bg-[var(--admin-hover)]"
+                              >
+                                Evaluación
+                              </Link>
+                            ) : null}
                             <button
                               type="button"
                               onClick={() => openEdit(product)}

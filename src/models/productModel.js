@@ -286,6 +286,11 @@ const cursoLandingConfigSchema = new mongoose.Schema({
     /** @deprecated usar invitacionGrupoWhatsapp */
     grupoWhatsapp: { type: String, default: '' },
   },
+  /** Nota corta de Mateo en la tarjeta del programa en /cuenta. Vacío = no se muestra. */
+  cuentaNota: {
+    mensaje: { type: String, default: '' },
+    fotoPublicId: { type: String, default: '' },
+  },
   faq: {
     anclaId: { type: String, default: 'membership-faq' },
     titulo: { type: String, default: '' },

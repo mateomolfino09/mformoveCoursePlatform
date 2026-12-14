@@ -51,9 +51,9 @@ const offerCardVariants = {
 /** Grilla 2 columnas en desktop (módulos). */
 const modulesGridClass = 'grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:gap-6';
 
-export default function CourseWhatWeTeach() {
+export default function CourseWhatWeTeach({ showModulos = true }: { showModulos?: boolean }) {
   const reduceMotion = useReducedMotion();
-  const { cursoConfig } = useCursoLanding();
+  const { cursoConfig, slug } = useCursoLanding();
   const { queIncluye } = cursoConfig;
 
   const offerBlocks = queIncluye.offerBlocks.map((block, index) => ({
@@ -81,7 +81,7 @@ export default function CourseWhatWeTeach() {
 
         <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden" aria-hidden>
           <motion.div
-            className="absolute -left-[10%] top-[12%] h-64 w-64 rounded-full bg-palette-sage/18 blur-[100px] md:h-80 md:w-80"
+            className="absolute -left-[10%] top-[12%] h-64 w-64 rounded-full bg-palette-sage-cream/18 blur-[100px] md:h-80 md:w-80"
             animate={
               reduceMotion
                 ? { opacity: 0.3 }
@@ -121,18 +121,22 @@ export default function CourseWhatWeTeach() {
             className="mx-auto max-w-5xl"
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 md:gap-6">
-              {offerBlocks.map((block) => {
+              {offerBlocks.map((block, index) => {
                 const Icon = block.Icon;
+                const centerOrphan =
+                  slug === 'cuerpo-autonomo' &&
+                  offerBlocks.length % 2 === 1 &&
+                  index === offerBlocks.length - 1;
                 return (
                   <motion.article
                     key={block.step}
                     variants={offerCardVariants}
                     whileHover={reduceMotion ? undefined : { y: -4, transition: { duration: 0.22 } }}
-                    className="group/offer-card relative flex min-h-[16rem] flex-col overflow-hidden rounded-2xl border border-palette-cream/20 bg-palette-ink/75 p-5 text-left shadow-[0_18px_50px_-26px_rgba(0,0,0,0.6)] backdrop-blur-md transition-[border-color,box-shadow] duration-300 hover:border-palette-sage/40 hover:shadow-[0_22px_56px_-22px_rgba(0,0,0,0.68)] md:min-h-0 md:flex-row md:items-start md:gap-6 md:p-7 md:rounded-[1.35rem]"
+                    className={`group/offer-card relative flex min-h-[16rem] flex-col overflow-hidden rounded-2xl border border-palette-cream/20 bg-palette-ink/75 p-5 text-left shadow-[0_18px_50px_-26px_rgba(0,0,0,0.6)] backdrop-blur-md transition-[border-color,box-shadow] duration-300 hover:border-palette-sage-cream/40 hover:shadow-[0_22px_56px_-22px_rgba(0,0,0,0.68)] md:min-h-0 md:flex-row md:items-start md:gap-6 md:p-7 md:rounded-[1.35rem]${centerOrphan ? ' sm:col-span-2 sm:w-[calc(50%-0.625rem)] sm:justify-self-center md:w-[calc(50%-0.75rem)]' : ''}`}
                   >
                     <span
                       aria-hidden
-                      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-palette-sage/8 via-transparent to-palette-cream/5"
+                      className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-palette-sage-cream/8 via-transparent to-palette-cream/5"
                     />
 
                     <div className="relative z-[1] flex shrink-0 items-start gap-4 md:w-[7.5rem] md:flex-col md:gap-5">
@@ -142,8 +146,8 @@ export default function CourseWhatWeTeach() {
                       >
                         {block.step}
                       </span>
-                      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-palette-sage/35 bg-palette-ink/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-transform duration-300 group-hover/offer-card:scale-[1.04] motion-reduce:transition-none md:h-14 md:w-14 md:rounded-2xl">
-                        <Icon className="h-7 w-7 text-palette-sage" aria-hidden />
+                      <span className="relative flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-palette-sage-cream/35 bg-palette-ink/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] transition-transform duration-300 group-hover/offer-card:scale-[1.04] motion-reduce:transition-none md:h-14 md:w-14 md:rounded-2xl">
+                        <Icon className="h-7 w-7 text-palette-sage-cream" aria-hidden />
                       </span>
                     </div>
 
@@ -164,7 +168,7 @@ export default function CourseWhatWeTeach() {
         </div>
       </section>
 
-      <section
+      {showModulos ? <section
         className="border-t border-palette-stone/20 bg-palette-cream font-montserrat py-16 md:py-24"
         aria-label="Módulos del programa"
       >
@@ -202,7 +206,7 @@ export default function CourseWhatWeTeach() {
                 >
                   <span
                     aria-hidden
-                    className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-palette-sage/[0.06] via-transparent to-white/40"
+                    className="pointer-events-none absolute inset-0 rounded-[inherit] bg-gradient-to-br from-palette-sage-cream/[0.06] via-transparent to-white/40"
                   />
 
                   <div className="relative z-[1] flex shrink-0 flex-col gap-3 md:w-[8.5rem] lg:w-[9.5rem]">
@@ -237,7 +241,7 @@ export default function CourseWhatWeTeach() {
             </div>
           </motion.div>
         </div>
-      </section>
+      </section> : null}
     </>
   );
 }

@@ -6,7 +6,7 @@ import imageLoader from '../../../../imageLoader';
 import { useCursoLanding } from './CursoLandingContext';
 import {
   CURSO_SALES_CALL_BOOKING_URL,
-  cursoSalesCallCtaLabel,
+  CURSO_SALES_CALL_CTA_LABEL,
 } from '../../../constants/cursoSalesCall';
 import CourseDarkSectionBackground from './CourseDarkSectionBackground';
 import {
@@ -31,7 +31,7 @@ const CourseTestimonials = ({
   variant = 'community',
   showCta = true,
 }: CourseTestimonialsProps) => {
-  const { cursoConfig, scrollToPlans, productName } = useCursoLanding();
+  const { cursoConfig, scrollToPlans } = useCursoLanding();
   const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
   const { presentacionTestimonios } = cursoConfig;
   const testimonials = cursoConfig.testimoniosEscritos.map((item) => ({
@@ -188,7 +188,7 @@ const CourseTestimonials = ({
                 >
                   <div className="relative shrink-0">
                     <div
-                      className="absolute -inset-1 rounded-full bg-gradient-to-br from-palette-sage/20 to-transparent blur-sm"
+                      className="absolute -inset-1 rounded-full bg-gradient-to-br from-palette-sage-cream/20 to-transparent blur-sm"
                       aria-hidden
                     />
                     <div className="relative h-[min(13rem,72vw)] w-[min(13rem,72vw)] overflow-hidden rounded-full ring-2 ring-white/15 ring-offset-2 ring-offset-palette-ink sm:h-56 sm:w-56 md:h-60 md:w-60">
@@ -231,15 +231,15 @@ const CourseTestimonials = ({
                 href={CURSO_SALES_CALL_BOOKING_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-montserrat text-sm font-medium text-palette-cream underline decoration-palette-cream/30 underline-offset-[3px] transition-colors hover:decoration-palette-sage"
+                className="font-montserrat text-sm font-medium text-palette-cream underline decoration-palette-cream/30 underline-offset-[3px] transition-colors hover:decoration-palette-sage-cream"
               >
-                {cursoSalesCallCtaLabel(productName)}
+                {CURSO_SALES_CALL_CTA_LABEL}
               </a>
             ) : (
               <button
                 type="button"
                 onClick={scrollToPlans}
-                className="font-montserrat text-sm font-medium text-palette-cream underline decoration-palette-cream/30 underline-offset-[3px] transition-colors hover:decoration-palette-sage"
+                className="font-montserrat text-sm font-medium text-palette-cream underline decoration-palette-cream/30 underline-offset-[3px] transition-colors hover:decoration-palette-sage-cream"
               >
                 Ver planes
               </button>

@@ -8,7 +8,7 @@ import CourseHighlightsIntro from './CourseHighlightsIntro';
 import { useCursoLanding } from './CursoLandingContext';
 import {
   CURSO_SALES_CALL_BOOKING_URL,
-  cursoSalesCallCtaLabel,
+  CURSO_SALES_CALL_CTA_LABEL,
 } from '../../../constants/cursoSalesCall';
 import {
   landingCardBody,
@@ -35,7 +35,7 @@ type TimelineHighlightItem = {
 };
 
 const CourseHighlights = ({ hideIntro = false }: CourseHighlightsProps) => {
-  const { cursoConfig, scrollToPlans, productName } = useCursoLanding();
+  const { cursoConfig, scrollToPlans } = useCursoLanding();
   const { highlights } = cursoConfig;
   const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
 
@@ -66,7 +66,7 @@ const CourseHighlights = ({ hideIntro = false }: CourseHighlightsProps) => {
   return (
     <>
       {!hideIntro && <CourseHighlightsIntro />}
-      <section className={`${landingSectionShell} relative isolate overflow-hidden py-10 md:py-14`}>
+      <section id="modulos" className={`${landingSectionShell} relative isolate scroll-mt-28 overflow-hidden py-10 md:py-14`}>
         <div className={`${landingSectionContainer} relative z-10 text-left`}>
           <motion.div
             initial={{ opacity: 0, y: 12 }}
@@ -153,7 +153,7 @@ const CourseHighlights = ({ hideIntro = false }: CourseHighlightsProps) => {
               ))}
           </ol>
 
-          <motion.div
+          {highlights.ctaTitulo?.trim() ? <motion.div
             initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
@@ -175,7 +175,7 @@ const CourseHighlights = ({ hideIntro = false }: CourseHighlightsProps) => {
                   rel="noopener noreferrer"
                   className={`${landingCtaPrimaryCompact} group shrink-0 self-start md:self-end`}
                 >
-                  <span>{cursoSalesCallCtaLabel(productName)}</span>
+                  <span>{CURSO_SALES_CALL_CTA_LABEL}</span>
                   <span className="transition-transform duration-200 group-hover:translate-x-0.5">→</span>
                 </a>
               ) : (
@@ -189,7 +189,7 @@ const CourseHighlights = ({ hideIntro = false }: CourseHighlightsProps) => {
                 </button>
               )}
             </div>
-          </motion.div>
+          </motion.div> : null}
         </div>
       </section>
     </>

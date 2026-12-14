@@ -37,8 +37,8 @@ const IncludesCheckItem = ({
       aria-hidden
       className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full font-montserrat text-xs font-bold md:h-6 md:w-6 md:text-[13px] ${
         highlight
-          ? 'bg-palette-sage/40 text-palette-sage shadow-[0_0_0_1px_rgba(166,184,154,0.55)]'
-          : 'bg-palette-sage/20 text-palette-sage'
+          ? 'bg-palette-sage-cream/40 text-palette-sage-cream shadow-[0_0_0_1px_rgba(166,184,154,0.55)]'
+          : 'bg-palette-sage-cream/20 text-palette-sage-cream'
       }`}
     >
       ✓
@@ -77,7 +77,7 @@ const IncludesAccordion = ({
         {title}
       </span>
       <ChevronDownIcon
-        className={`h-5 w-5 shrink-0 text-palette-sage/80 transition-transform duration-200 md:h-6 md:w-6 ${
+        className={`h-5 w-5 shrink-0 text-palette-sage-cream/80 transition-transform duration-200 md:h-6 md:w-6 ${
           open ? 'rotate-180' : ''
         }`}
       />
@@ -126,7 +126,7 @@ export default function CourseIncludesBlock({ isOferta }: { isOferta: boolean })
         }
         className={`relative isolate mt-10 scroll-mt-28 overflow-hidden rounded-[1.75rem] border text-palette-cream md:mt-12 md:scroll-mt-32 md:rounded-[2rem] ${
           isOferta
-            ? 'border-palette-sage/30 bg-palette-ink shadow-[0_40px_100px_-36px_rgba(20,20,17,0.7),0_0_0_1px_rgba(166,184,154,0.2)]'
+            ? 'border-palette-sage-cream/30 bg-palette-ink shadow-[0_40px_100px_-36px_rgba(20,20,17,0.7),0_0_0_1px_rgba(166,184,154,0.2)]'
             : 'border-palette-ink/15 bg-palette-ink shadow-[0_32px_80px_-36px_rgba(20,20,17,0.55)]'
         }`}
       >
@@ -140,8 +140,8 @@ export default function CourseIncludesBlock({ isOferta }: { isOferta: boolean })
             animate={{ opacity: 0 }}
             transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="absolute inset-0 bg-gradient-to-b from-palette-sage/35 via-palette-sage/10 to-transparent" />
-            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-palette-sage-cream/35 via-palette-sage-cream/10 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream to-transparent" />
           </motion.div>
         ) : null}
 
@@ -169,9 +169,9 @@ export default function CourseIncludesBlock({ isOferta }: { isOferta: boolean })
             initial={isOferta ? { opacity: 0, y: 8 } : false}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: isOferta ? 0.15 : 0, duration: 0.4 }}
-            className="mb-1 font-montserrat text-xs font-semibold uppercase tracking-[0.22em] text-palette-sage md:text-[13px]"
+            className="mb-1 font-montserrat text-xs font-semibold uppercase tracking-[0.22em] text-palette-sage-cream md:text-[13px]"
           >
-            {isOferta ? 'Oferta' : 'Mensual'}
+            3 meses
           </motion.p>
           <motion.p
             initial={isOferta ? { opacity: 0, y: 10 } : false}

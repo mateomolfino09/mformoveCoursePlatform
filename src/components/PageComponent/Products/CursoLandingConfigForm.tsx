@@ -1539,6 +1539,43 @@ export default function CursoLandingConfigForm({ value, onChange, productName }:
         </Field>
       </Section>
 
+      <Section
+        title="Nota en la cuenta del alumno"
+        description="Una línea de Mateo en la tarjeta del programa en /cuenta. Si el mensaje está vacío, no se muestra nada."
+      >
+        <Field label="Mensaje (opcional)">
+          <textarea
+            className={textareaClass}
+            placeholder="Esta semana trabajamos piernas y caderas. Nos vemos el sábado en el encuentro."
+            value={value.cuentaNota?.mensaje || ''}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                cuentaNota: {
+                  mensaje: e.target.value,
+                  fotoPublicId: value.cuentaNota?.fotoPublicId || '',
+                },
+              })
+            }
+          />
+        </Field>
+        <Field label="Foto chica de Mateo (Cloudinary public id, opcional)">
+          <input
+            className={inputClass}
+            value={value.cuentaNota?.fotoPublicId || ''}
+            onChange={(e) =>
+              onChange({
+                ...value,
+                cuentaNota: {
+                  mensaje: value.cuentaNota?.mensaje || '',
+                  fotoPublicId: e.target.value,
+                },
+              })
+            }
+          />
+        </Field>
+      </Section>
+
       <Section title="Preguntas frecuentes" description="Preguntas frecuentes y ancla de la sección.">
         <motion.div className="grid gap-4 md:grid-cols-2">
           <Field label="Título">

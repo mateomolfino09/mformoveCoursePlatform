@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { useRouter } from 'next/navigation';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import FooterProfile from '../Profile/FooterProfile';
 import { useAppDispatch } from '../../../hooks/useTypeSelector';
@@ -16,12 +17,12 @@ import CourseOutcomesHighlights from './CourseOutcomesHighlights';
 import CourseHighlightsIntro from './CourseHighlightsIntro';
 import CourseCTA from './CourseCTA';
 import CourseScheduleCall from './CourseScheduleCall';
-import CourseCallCtaBanner from './CourseCallCtaBanner';
 import CourseMobileBottomBar from './CourseMobileBottomBar';
 import PromocionFooter from '../Membership/PromocionFooter';
 import { useCursoLanding } from './CursoLandingContext';
 import { userHasCourseAccessBySlug } from '../../../lib/clientCourseAccess';
 import { CURSO_SALES_CALL_BOOKING_URL } from '../../../constants/cursoSalesCall';
+import { cursoInicioPath } from '../../../lib/cursoPaths';
 
 // Below-the-fold: se cargan aparte del bundle inicial para no bloquear el primer render del hero.
 const CourseHighlights = dynamic(() => import('./CourseHighlights'), { ssr: false });
@@ -48,15 +49,23 @@ interface CourseProps {
 
 const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProps) => {
   const dispatch = useAppDispatch();
+  const router = useRouter();
   const auth = useAuth();
   const { scrollToPlans, slug, cursoConfig } = useCursoLanding();
   const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
   const [promocionActiva, setPromocionActiva] = useState<Promocion | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const hasAccess = userHasCourseAccessBySlug(auth.user, slug);
 
   useEffect(() => {
     dispatch(toggleScroll(false));
   }, [dispatch]);
+
+  // Alumno con acceso: el home del producto es /inicio, no la landing comercial.
+  useEffect(() => {
+    if (!auth.user || !hasAccess) return;
+    router.replace(cursoInicioPath(slug));
+  }, [auth.user, hasAccess, router, slug]);
 
   // Propaga el scroll del contenedor a un evento global para que el header reaccione
   useEffect(() => {
@@ -137,67 +146,65 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
 
 
 
+  if (hasAccess) {
+    return (
+      <div className="relative min-h-screen bg-palette-ink">
+        <MainSideBar where="membership" flowLayout>
+          <div className="flex min-h-screen items-center justify-center px-5">
+            <p className="font-montserrat text-[15px] text-palette-cream/70">Abriendo tu inicio…</p>
+          </div>
+        </MainSideBar>
+      </div>
+    );
+  }
+
+  const landingBody = (
+    <>
+      <CourseHero />
+      <CourseBetweenHeroSection />
+      <CourseHighlightsIntro />
+      <CourseFullWidthBanner />
+      <CourseOutcomesHighlights />
+      <CourseHighlights hideIntro />
+      <CourseFounder />
+      <CourseTestimonials variant="written" showCta={false} />
+      <CourseWhatWeTeach showModulos={false} />
+      <CoursePlans plans={plans} promociones={promociones} checkoutPlans={checkoutPlans} />
+      {ventaPorLlamada || slug === 'cuerpo-autonomo' ? (
+        <CourseScheduleCall
+          tone="quiet"
+          hideHost
+          showEyebrow={false}
+          title="Si tenés dudas, podemos conversarlo."
+          body="Si querés saber si Cuerpo Autónomo encaja con lo que estás buscando, podés agendar una llamada corta y sin compromiso."
+          ctaLabel="Tengo una duda, quiero conversar"
+        />
+      ) : null}
+      <CourseFAQ />
+      <CourseCTA />
+
+      <FooterProfile />
+      {promocionActiva && !ventaPorLlamada ? (
+        <div className="pb-24 md:pb-28">
+          <PromocionFooter
+            promocion={promocionActiva}
+            onCtaClick={handlePromocionClick}
+            variant="movecrew"
+            plans={plans}
+          />
+        </div>
+      ) : null}
+      {ventaPorLlamada || !promocionActiva ? <CourseMobileBottomBar /> : null}
+    </>
+  );
+
   return (
     <div
       ref={scrollContainerRef}
       className="relative lg:h-full min-h-screen overflow-scroll overflow-x-hidden bg-palette-cream"
     >
-      <MainSideBar where={'membership'}>
-        {/* 1. Hero - Hook emocional inicial */}
-        <CourseHero />
-
-        {/* 1.2. Fundador - Autoridad (años, estudiantes, países) */}
-        <CourseFounder />
-
-        {/* 1.5. Nueva narrativa - pantalla completa */}
-        <CourseBetweenHeroSection />
-
-        <CourseFullWidthBanner />
-
-        {/* 2. Testimonios en video (tras el banner); los escritos van después de Outcomes */}
-        <CourseTestimonials variant="clientVideos" showCta={false} />
-
-        {/* 3. Intro método (banda + texto/foto) */}
-        <CourseHighlightsIntro />
-
-        {/* 3.b Resultados esperables (outcomes) */}
-        <CourseOutcomesHighlights />
-
-        <CourseTestimonials variant="written" />
-
-        {/* 3.c Highlights - Línea de tiempo del método (sin intro duplicada) */}
-        <CourseHighlights hideIntro />
-
-        {/* 3.6. Refuerzo del CTA de llamada a mitad de página */}
-        {ventaPorLlamada ? <CourseCallCtaBanner /> : null}
-
-        {/* 3.5. Lo que enseñamos - Disciplinas (fotos de Index) */}
-        <CourseWhatWeTeach />
-
-        {/* 5. Llamada de consulta — antes de planes cuando el camino es agendar */}
-        {ventaPorLlamada ? <CourseScheduleCall /> : null}
-
-        {/* 6. Plans - Planes y qué incluye (ya no muestra precio si el curso vende por llamada) */}
-        <CoursePlans plans={plans} promociones={promociones} checkoutPlans={checkoutPlans} />
-
-        {/* 9. FAQ - Objecciones finales (resuelve dudas antes del cierre) */}
-        <CourseFAQ />
-
-        {/* 10. CTA Final - Última oportunidad, refuerza la misma oferta */}
-        <CourseCTA />
-
-        <FooterProfile />
-        {promocionActiva && !ventaPorLlamada && !userHasCourseAccessBySlug(auth.user, slug) && (
-          <div className="pb-24 md:pb-28">
-            <PromocionFooter
-              promocion={promocionActiva}
-              onCtaClick={handlePromocionClick}
-              variant="movecrew"
-              plans={plans}
-            />
-          </div>
-        )}
-        {(ventaPorLlamada || !promocionActiva) && <CourseMobileBottomBar />}
+      <MainSideBar where="membership">
+        {landingBody}
       </MainSideBar>
     </div>
   );

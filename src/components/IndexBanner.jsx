@@ -15,6 +15,8 @@ import ShimmerBox from './ShimmerBox';
 import { routes } from '../constants/routes';
 import { MENTORSHIP_APPLY_CTA } from '../constants/mentorshipCta';
 import { useAuth } from '../hooks/useAuth';
+import { resolveAppNavSlug } from '../lib/cursoAppNav';
+import { cursoInicioPath } from '../lib/cursoPaths';
 import { ArrowRightIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
 
 
@@ -32,7 +34,7 @@ function Banner({ onVideoLoaded }) {
   const [isScrolled, setIsScrolled] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0); // 0 a 1 continuo según píxeles (0–140px)
   const [currentScrollY, setCurrentScrollY] = useState(0); // Píxeles scrolleados actuales
-  const [currentWord, setCurrentWord] = useState(0); // Índice de la palabra actual (0: Movete, 1: Respira, 2: Sentite)
+  const [currentWord, setCurrentWord] = useState(0); // Índice de la palabra actual (0: Movete, 1: Respirá, 2: Sentite)
   const [previousWord, setPreviousWord] = useState(0); // Palabra anterior para detectar salida
   const [latestCurso, setLatestCurso] = useState(null);
   const [cursoLoading, setCursoLoading] = useState(true);
@@ -175,7 +177,7 @@ function Banner({ onVideoLoaded }) {
 
   // Cambiar la palabra cada 3 segundos
   useEffect(() => {
-    const words = ['Movete', 'Respira', 'Sentite'];
+    const words = ['Movete', 'Respirá', 'Sentite'];
     const interval = setInterval(() => {
       setCurrentWord((prev) => {
         setPreviousWord(prev); // Guardar la palabra anterior antes de cambiar
@@ -265,7 +267,7 @@ function Banner({ onVideoLoaded }) {
   // Texto desaparece al llegar al 50% de progreso (0→0.5 = opacidad 1→0)
   const textOpacity = scrollProgress <= 0.5 ? 1 - scrollProgress / 0.5 : 0;
 
-  const words = ['Movete', 'Respira', 'Sentite'];
+  const words = ['Movete', 'Respirá', 'Sentite'];
 
   return (
     <>
@@ -280,7 +282,7 @@ function Banner({ onVideoLoaded }) {
     >
       <div className='flex flex-col items-stretch gap-2.5 md:items-start md:gap-4'>
         <p className='text-sm font-light uppercase tracking-[0.2em] text-white/90 md:text-lg md:tracking-wider'>
-          Academia de movimiento
+          MMOVE · Movimiento
         </p>
         
         <h1
@@ -289,7 +291,7 @@ function Banner({ onVideoLoaded }) {
         >
           <span className='relative grid overflow-visible'>
             <span className='invisible col-start-1 row-start-1 whitespace-nowrap' aria-hidden>
-              Respira
+              Respirá
             </span>
             <AnimatePresence mode="wait" initial={false}>
               {words.map((word, index) => {
@@ -348,13 +350,15 @@ function Banner({ onVideoLoaded }) {
             primaryCta.label
           )}
         </Link>
-        <Link 
-          href={auth.user ? routes.user.perfil : routes.user.login}
-          className='inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-white bg-black/20 px-5 py-3.5 text-center text-sm font-semibold text-white backdrop-blur-[2px] transition-all duration-300 hover:bg-white/20 hover:border-white active:scale-[0.98] sm:w-auto sm:px-8 md:py-3 md:text-base md:font-medium'
-        >
-          {auth.user ? 'Mi Perfil' : 'Iniciar Sesión'}
-          <ArrowRightIcon className='h-4 w-4 shrink-0 md:h-5 md:w-5' />
-        </Link>
+        {auth.user ? (
+          <Link
+            href={cursoInicioPath(resolveAppNavSlug(auth.user))}
+            className='inline-flex w-full items-center justify-center gap-2 rounded-full border-2 border-white bg-black/20 px-5 py-3.5 text-center text-sm font-semibold text-white backdrop-blur-[2px] transition-all duration-300 hover:bg-white/20 hover:border-white active:scale-[0.98] sm:w-auto sm:px-8 md:py-3 md:text-base md:font-medium'
+          >
+            Ir a mi práctica
+            <ArrowRightIcon className='h-4 w-4 shrink-0 md:h-5 md:w-5' />
+          </Link>
+        ) : null}
       </div>
     </div>
 

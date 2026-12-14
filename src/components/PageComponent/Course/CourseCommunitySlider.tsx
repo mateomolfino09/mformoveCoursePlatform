@@ -83,7 +83,7 @@ const CourseCommunitySlider = () => {
 
   return (
     <section className="relative isolate overflow-hidden py-12 md:py-14 bg-palette-cream font-montserrat">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_0%,rgba(172,174,137,0.18),transparent_55%)]" aria-hidden />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_70%_0%,rgba(232,233,212,0.18),transparent_55%)]" aria-hidden />
       <div className="relative w-[85%] max-w-6xl mx-auto px-4 text-center">
         <motion.div
           initial={{ opacity: 0, y: 20 }}

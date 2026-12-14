@@ -3,6 +3,7 @@ import MentorshipPlan from '../../../../../models/mentorshipPlanModel';
 import { ensureMentorshipPlanPaymentLinks } from '../../../../../lib/createMentorshipPaymentLinks';
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { isPersonalizadaEnVivoPlan } from '../../../../../lib/mentorshipLiveOffer';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -50,6 +51,22 @@ export async function PUT(req) {
       return NextResponse.json(
         { success: false, message: 'Plan no encontrado' },
         { status: 404 },
+      );
+    }
+
+    if (isPersonalizadaEnVivoPlan(existingPlan)) {
+      if (name) existingPlan.name = name;
+      if (description != null) existingPlan.description = description;
+      if (Array.isArray(features)) existingPlan.features = features;
+      await existingPlan.save();
+      return NextResponse.json(
+        {
+          success: true,
+          message:
+            'Se actualizó el texto del plan en vivo. El precio, los encuentros y el período no pasan a una suscripción.',
+          plan: existingPlan,
+        },
+        { status: 200 },
       );
     }
 

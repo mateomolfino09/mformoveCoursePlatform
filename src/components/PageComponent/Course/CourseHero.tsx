@@ -1,25 +1,19 @@
 'use client'
-import { motion } from 'framer-motion';
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { PlayIcon, SpeakerWaveIcon, SpeakerXMarkIcon } from '@heroicons/react/24/solid';
-import { PauseIcon, ChevronDownIcon } from '@heroicons/react/24/outline';
+import { PauseIcon } from '@heroicons/react/24/outline';
 import Player from '@vimeo/player';
 import { useAuth } from '../../../hooks/useAuth';
 import { useCursoLanding } from './CursoLandingContext';
 import { vimeoThumbnailUrl } from '../../../lib/resolveMediaImageUrl';
 import { userHasPurchasedCourseBySlug } from '../../../lib/clientCourseAccess';
-import { landingCtaPrimaryCompact } from '../../../constants/landingSectionDesign';
-import {
-  CURSO_SALES_CALL_BOOKING_URL,
-  cursoSalesCallCtaLabel,
-} from '../../../constants/cursoSalesCall';
-
+import { landingCtaUniformGhost, landingCtaUniformPrimary } from '../../../constants/landingSectionDesign';
+import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 const CourseHero = () => {
   const router = useRouter();
   const auth = useAuth();
-  const { cursoConfig, productName, slug, scrollToPlans } = useCursoLanding();
-  const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
+  const { cursoConfig, productName, slug, checkoutStartPath, scrollToSection } = useCursoLanding();
   const videoId = cursoConfig.hero.videoPresentacionVimeoId;
   const [isPlaying, setIsPlaying] = useState(false);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
@@ -31,6 +25,7 @@ const CourseHero = () => {
   const [thumbnailLoaded, setThumbnailLoaded] = useState(false);
   const [tokenLoaded, setTokenLoaded] = useState(false);
   const videoRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const vimeoPlayerRef = useRef<Player | null>(null);
   const controlsTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -69,7 +64,8 @@ const CourseHero = () => {
       router.push(cursoConfig.hero.rutaUsuarioSuscriptor || '/biblioteca');
       return;
     }
-    scrollToPlans();
+    trackCursoLandingEvent('curso_inscripcion_click', { slug });
+    router.push(checkoutStartPath);
   };
 
   const handlePlay = () => setIsPlaying(true);
@@ -108,8 +104,39 @@ const CourseHero = () => {
     controlsTimeoutRef.current = setTimeout(() => setShowControls(false), 3000);
   };
 
+  const fitPlayerToStage = () => {
+    const stage = stageRef.current;
+    const playerEl = videoRef.current;
+    if (!stage || !playerEl) return;
+    const { width, height } = stage.getBoundingClientRect();
+    if (width < 2 || height < 2) return;
+    let coverW = Math.ceil(Math.max(width, (height * 16) / 9));
+    let coverH = Math.ceil((coverW * 9) / 16);
+    if (coverH < height) {
+      coverH = Math.ceil(height);
+      coverW = Math.ceil((coverH * 16) / 9);
+    }
+    playerEl.style.width = `${coverW}px`;
+    playerEl.style.height = `${coverH}px`;
+    playerEl.style.padding = '0';
+    const iframe = playerEl.querySelector('iframe');
+    if (iframe) {
+      iframe.style.position = 'absolute';
+      iframe.style.top = '0';
+      iframe.style.left = '0';
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.maxWidth = 'none';
+    }
+  };
+
   useEffect(() => {
     if (!isPlaying || !tokenLoaded || !videoRef.current) return;
+
+    fitPlayerToStage();
+    const stage = stageRef.current;
+    const observer = stage ? new ResizeObserver(() => fitPlayerToStage()) : null;
+    if (stage && observer) observer.observe(stage);
 
     const playerOptions: Record<string, unknown> = {
       autoplay: true,
@@ -133,7 +160,10 @@ const CourseHero = () => {
     const player = new Player(videoRef.current, playerOptions);
     vimeoPlayerRef.current = player;
 
-    const handleReady = () => setIsLoaded(true);
+    const handleReady = () => {
+      fitPlayerToStage();
+      setIsLoaded(true);
+    };
     const handleError = (err: unknown) => {
       console.error('Error reproductor Vimeo:', err);
       setIsLoaded(true);
@@ -148,6 +178,7 @@ const CourseHero = () => {
     player.getMuted().then(setIsMuted).catch(() => {});
 
     return () => {
+      observer?.disconnect();
       player.off('loaded', handleReady);
       player.off('error', handleError);
       player.off('play', handlePlayEvent);
@@ -164,20 +195,48 @@ const CourseHero = () => {
   }, []);
 
   const tagline = cursoConfig.hero.tagline;
+  const eyebrow = cursoConfig.hero.eyebrow?.trim();
+  const ctaLabel = yaEsAlumno
+    ? 'Entrar a la escuela'
+    : cursoConfig.hero.ctaTexto?.trim() || 'Quiero sumarme';
+  const bannerButton = 'w-full sm:w-auto sm:min-w-[18rem]';
 
   return (
-    <section
-      className="relative flex min-h-[100vh] w-full flex-col items-center justify-center bg-palette-cream font-montserrat"
-    >
-      <p className="w-full shrink-0 px-7 pt-24 text-center font-raleway text-lg font-normal leading-snug text-palette-ink md:absolute md:left-[2.3rem] md:right-0 md:top-[3.3rem] md:w-full md:px-7 md:pt-2 md:text-left md:text-xl md:leading-tight lg:text-[1.15rem] lg:leading-[1.0]">
-        {tagline}
-      </p>
-      <div className="mx-auto mt-4 flex w-[90%] max-w-6xl flex-col px-3 pb-10 sm:px-4 md:mt-20 md:flex-row md:items-start md:gap-10 md:py-6 lg:gap-14">
+    <section className="relative flex w-full flex-col bg-palette-cream font-montserrat">
+      <div className="mx-auto flex w-[90%] max-w-6xl flex-col px-3 pb-12 pt-24 sm:px-4 md:pb-16 md:pt-28">
+        <div className="max-w-4xl text-left">
+          {eyebrow ? (
+            <p className="font-montserrat text-[11px] font-semibold uppercase tracking-[0.22em] text-palette-ink md:text-xs">
+              {eyebrow}
+            </p>
+          ) : null}
+          <h1 className="mt-3 max-w-[12em] text-balance text-[2.4rem] font-bold leading-[1.02] tracking-tight text-palette-ink sm:text-[3rem] md:mt-4 md:text-[3.75rem] lg:text-[4.35rem]">
+            {tagline}
+          </h1>
+          {cursoConfig.hero.ctaSubcopy ? (
+            <p className="mt-4 max-w-2xl text-[17px] font-normal leading-relaxed text-palette-ink md:mt-5 md:text-[1.15rem] lg:text-[1.25rem]">
+              {cursoConfig.hero.ctaSubcopy}
+            </p>
+          ) : null}
+          <div className="mt-6 flex flex-col items-stretch gap-3 sm:mt-7 sm:flex-row sm:items-center">
+            <button type="button" onClick={handleButtonClick} className={`${landingCtaUniformPrimary} ${bannerButton}`}>
+              <span>{ctaLabel}</span>
+              <span className="opacity-80 transition-transform duration-200 group-hover:translate-x-0.5">→</span>
+            </button>
+            {!yaEsAlumno ? (
+              <button
+                type="button"
+                onClick={() => scrollToSection('como-se-vive')}
+                className={`${landingCtaUniformGhost} ${bannerButton}`}
+              >
+                Conocer cómo funciona
+              </button>
+            ) : null}
+          </div>
+        </div>
 
-        <div className="w-full min-w-0 order-2 md:order-1 md:flex-1 text-center">
-        {/* Contenedor LCP sin opacity:0 — el thumbnail debe ser visible desde el primer paint */}
-        <div className="w-full mb-8 rounded-2xl md:rounded-3xl overflow-hidden bg-black shadow-[0_22px_55px_rgba(20,20,17,0.09)] ring-1 ring-palette-stone/20 h-[60vh] md:h-auto md:max-h-[65vh] lg:max-h-[70vh]">
-          <div className="relative w-full h-full md:aspect-video md:h-auto">
+        <div className="relative mt-8 aspect-video max-h-[38vh] w-full overflow-hidden rounded-2xl bg-black shadow-[0_22px_55px_rgba(20,20,17,0.09)] ring-1 ring-palette-stone/20 md:mt-10 md:max-h-[min(46vh,520px)] md:rounded-3xl">
+          <div className="absolute inset-0">
             {!isPlaying ? (
               <>
                 {/* Loading del thumbnail: evita banner vacío hasta que cargue la imagen */}
@@ -187,7 +246,7 @@ const CourseHero = () => {
                   </div>
                 )}
                 <div className="absolute inset-0 overflow-hidden">
-                  <div className="absolute left-1/2 top-0 h-full w-[106.67vh] -translate-x-1/2 md:left-0 md:w-full md:translate-x-0">
+                  <div className="absolute inset-0">
                     <img
                       src={thumbnailUrl || vimeoThumbnailUrl(videoId, 1280)}
                       alt={`Preview de sesión ${productName}`}
@@ -231,9 +290,8 @@ const CourseHero = () => {
                   setShowControls(false);
                 }}
               >
-                {/* En móvil: bloque 106.67vh de ancho (16:9 con 60vh) centrado para que el video llene la altura y se recorte */}
-                <div className="absolute left-1/2 top-0 z-0 h-full w-[106.67vh] -translate-x-1/2 pointer-events-none md:left-0 md:w-full md:translate-x-0">
-                  <div ref={videoRef} className="absolute inset-0 w-full h-full min-h-[300px]" />
+                <div ref={stageRef} className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+                  <div ref={videoRef} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
                 </div>
                 {/* Controles siempre visibles, por encima del iframe — en web misma fila y altura para alineación */}
                 <div className="absolute bottom-3 md:bottom-6 left-3 right-3 z-[100] flex items-center justify-between md:justify-start md:gap-3 pointer-events-auto">
@@ -271,45 +329,6 @@ const CourseHero = () => {
               </div>
             )}
           </div>
-        </div>
-        <div className="mx-auto max-w-3xl text-center">
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-2 flex flex-col sm:flex-row gap-3 justify-center"
-          >
-            {yaEsAlumno ? (
-              <button
-                type="button"
-                onClick={handleButtonClick}
-                className="rounded-full px-6 py-3 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage hover:border-palette-sage hover:text-palette-ink transition-all duration-200 font-montserrat font-semibold text-sm uppercase tracking-[0.2em]"
-              >
-                Ir a la biblioteca
-              </button>
-            ) : ventaPorLlamada ? (
-              <a
-                href={CURSO_SALES_CALL_BOOKING_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={landingCtaPrimaryCompact}
-              >
-                {cursoSalesCallCtaLabel(productName)}
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={handleButtonClick}
-                className="rounded-full px-6 py-3 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage hover:border-palette-sage hover:text-palette-ink transition-all duration-200 font-montserrat font-semibold text-sm uppercase tracking-[0.2em]"
-              >
-                {cursoConfig.hero.ctaTexto}
-              </button>
-            )}
-          </motion.div>
-          <p className="mc-text-depth-light mt-4 font-montserrat text-base md:text-lg text-palette-ink/90 font-light leading-relaxed">
-            {cursoConfig.hero.ctaSubcopy}
-          </p>
-        </div>
         </div>
       </div>
     </section>

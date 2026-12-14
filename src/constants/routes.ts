@@ -1,4 +1,5 @@
-import { cursoContenidoPath, cursoLandingPath } from '../lib/cursoPaths';
+import { cursoContenidoPath, cursoInicioPath, cursoLandingPath } from '../lib/cursoPaths';
+import { CUERPO_AUTONOMO_COURSE_SLUG } from './mentorshipCuerpoAutonomoDiscount';
 
 const membershipRoutes = {
     /** Página principal de membresía (Library) */
@@ -7,11 +8,15 @@ const membershipRoutes = {
     individualClasses: '/biblioteca/clases-individuales',
     /** Camino semanal (antes "Bitácora") */
     weeklyPath: '/ruta-semanal',
-    /** Redirige server-side al último curso publicado (compatibilidad de enlaces viejos). */
+    /** Landing comercial del curso (sitio). */
     moveCrew: '/cuerpo-autonomo',
+    /** Inicio del alumno en la plataforma. */
+    alumnoInicio: cursoInicioPath(CUERPO_AUTONOMO_COURSE_SLUG),
     curso: cursoLandingPath,
     cursoContenido: cursoContenidoPath,
-    entry: (isMember: boolean) => (isMember ? '/biblioteca' : '/cuerpo-autonomo'),
+    cursoInicio: cursoInicioPath,
+    entry: (isMember: boolean) =>
+      isMember ? cursoInicioPath(CUERPO_AUTONOMO_COURSE_SLUG) : '/cuerpo-autonomo',
 };
 
 export const routes = {

@@ -42,7 +42,7 @@ export default function CourseWhatsAppBanner() {
               href={whatsapp.enlace}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex w-full max-w-xs items-center justify-center rounded-full border-2 border-palette-cream/80 bg-palette-cream px-6 py-3.5 text-center font-montserrat text-[11px] font-semibold uppercase tracking-[0.16em] text-palette-ink transition-all duration-200 hover:border-white hover:bg-white sm:w-auto sm:px-7 sm:text-sm sm:tracking-[0.2em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palette-sage/55 focus-visible:ring-offset-2 focus-visible:ring-offset-palette-ink"
+              className="inline-flex w-full max-w-xs items-center justify-center rounded-full border-2 border-palette-cream/80 bg-palette-cream px-6 py-3.5 text-center font-montserrat text-[11px] font-semibold uppercase tracking-[0.16em] text-palette-ink transition-all duration-200 hover:border-white hover:bg-white sm:w-auto sm:px-7 sm:text-sm sm:tracking-[0.2em] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palette-sage-cream/55 focus-visible:ring-offset-2 focus-visible:ring-offset-palette-ink"
             >
               {whatsapp.ctaTexto}
             </a>

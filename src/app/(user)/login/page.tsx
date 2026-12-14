@@ -1,9 +1,11 @@
-
+import { Suspense } from 'react';
 import LoginForm from '../../../components/PageComponent/Login/LoginForm';
-  export default async function Page() {  
-    return (
+import AuthSkeleton from '../../../components/AuthSkeleton';
+
+export default function Page() {
+  return (
+    <Suspense fallback={<AuthSkeleton />}>
       <LoginForm />
-    );
-  };
-  
-  
+    </Suspense>
+  );
+}

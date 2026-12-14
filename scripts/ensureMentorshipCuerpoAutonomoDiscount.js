@@ -115,6 +115,10 @@ async function main() {
   console.log(`Planes encontrados: ${plans.length}`);
 
   for (const plan of plans) {
+    if (plan.modalidad === 'personalizada_en_vivo') {
+      console.log(`SKIP ${plan.name}: sin descuento de Cuerpo Autónomo`);
+      continue;
+    }
     try {
       const discount = await ensureDiscount(stripe, plan.descuentoCuerpoAutonomo || null);
       plan.descuentoCuerpoAutonomo = discount;

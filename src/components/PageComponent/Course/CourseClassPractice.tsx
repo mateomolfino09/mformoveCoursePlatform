@@ -36,6 +36,7 @@ import { resolveClaseDescripcionCompleta } from '../../../lib/cursoClaseDescripc
 import ClassMaterialIcon, {
   getClassMaterialLabel,
 } from '../../icons/ClassMaterialIcon';
+import { useClassActivityTracking } from '../../../hooks/useClassActivityTracking';
 
 function extractVimeoId(link: string | null | undefined): string | null {
   if (!link || typeof link !== 'string') return null;
@@ -61,6 +62,7 @@ function isDirectVideoUrl(url: string | null | undefined): boolean {
 type Practice = {
   _id: string;
   name: string;
+  productId?: string;
   description?: string;
   descripcionGeneral?: string;
   descripcionCorta?: string;
@@ -76,6 +78,12 @@ type Practice = {
   level?: number;
   materials?: string[];
   timelineIndex?: number;
+  progress?: {
+    status?: string;
+    lastPositionSec?: number;
+    watchedSeconds?: number;
+    completedAt?: string | null;
+  } | null;
 };
 
 
@@ -105,11 +113,27 @@ export default function CourseClassPractice({ slug, classId }: Props) {
   const [videoPlayingSource, setVideoPlayingSource] = useState<'desktop' | 'mobile' | null>(null);
   const [mentorshipCtaDismissed, setMentorshipCtaDismissed] = useState(false);
   const [mentorshipCtaCountdown, setMentorshipCtaCountdown] = useState(MENTORSHIP_CTA_COUNTDOWN_SEC);
+  const [markingDone, setMarkingDone] = useState(false);
+  const [markedDone, setMarkedDone] = useState(false);
+  const resumedRef = useRef(false);
 
   const desktopPlayerRef = useRef<MoveCrewVideoPlayerHandle>(null);
   const mobilePlayerRef = useRef<MoveCrewVideoPlayerHandle>(null);
   const desktopVideoRef = useRef<HTMLVideoElement>(null);
   const mobileVideoRef = useRef<HTMLVideoElement>(null);
+
+  const productId =
+    practice?.productId != null ? String(practice.productId) : null;
+  const resumeAtSec = Math.max(0, Number(practice?.progress?.lastPositionSec) || 0);
+  const alreadyCompleted =
+    practice?.progress?.status === 'completed' || Boolean(practice?.progress?.completedAt);
+
+  const activity = useClassActivityTracking({
+    productId,
+    classId,
+    durationSec: practice?.duration || null,
+    enabled: Boolean(productId),
+  });
 
   const classHref = (id: string, timelineIndex: number) =>
     cursoClasePath(slug, id, timelineIndex);
@@ -119,7 +143,11 @@ export default function CourseClassPractice({ slug, classId }: Props) {
     fetch(`/api/course-classes/${classId}`, { credentials: 'include', cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : Promise.reject(new Error('Clase no encontrada'))))
       .then((doc) => {
-        if (!cancelled) setPractice(doc);
+        if (!cancelled) {
+          setPractice(doc);
+          setMarkedDone(doc?.progress?.status === 'completed');
+          resumedRef.current = false;
+        }
       })
       .catch(() => {
         if (!cancelled) setPractice(null);
@@ -186,25 +214,70 @@ export default function CourseClassPractice({ slug, classId }: Props) {
     return () => clearInterval(t);
   }, [introDismissed, practice, countdown]);
 
+  const seekResumeIfNeeded = useCallback(() => {
+    if (resumedRef.current || resumeAtSec < 5) return;
+    resumedRef.current = true;
+    desktopPlayerRef.current?.seekTo(resumeAtSec);
+    mobilePlayerRef.current?.seekTo(resumeAtSec);
+    if (desktopVideoRef.current) desktopVideoRef.current.currentTime = resumeAtSec;
+    if (mobileVideoRef.current) mobileVideoRef.current.currentTime = resumeAtSec;
+  }, [resumeAtSec]);
+
   const handlePlayingChangeDesktop = useCallback((playing: boolean) => {
     setVideoPlaying(playing);
-    if (!playing) setSidebarOpen(true);
+    if (!playing) {
+      setSidebarOpen(true);
+      activity.onPause();
+    }
     if (playing) {
       setSidebarOpen(false);
       setVideoPlayingSource('desktop');
       mobilePlayerRef.current?.pause();
+      seekResumeIfNeeded();
+      void activity.onPlay();
     } else setVideoPlayingSource(null);
-  }, []);
+  }, [activity, seekResumeIfNeeded]);
 
   const handlePlayingChangeMobile = useCallback((playing: boolean) => {
     setVideoPlaying(playing);
-    if (!playing) setSidebarOpen(true);
+    if (!playing) {
+      setSidebarOpen(true);
+      activity.onPause();
+    }
     if (playing) {
       setSidebarOpen(false);
       setVideoPlayingSource('mobile');
       desktopPlayerRef.current?.pause();
+      seekResumeIfNeeded();
+      void activity.onPlay();
     } else setVideoPlayingSource(null);
-  }, []);
+  }, [activity, seekResumeIfNeeded]);
+
+  const handleTimeUpdate = useCallback(
+    (seconds: number) => {
+      setVideoCurrentTime(seconds);
+      activity.onTimeUpdate(seconds, practice?.duration || undefined);
+    },
+    [activity, practice?.duration]
+  );
+
+  const handleEnded = useCallback(() => {
+    setVideoEnded(true);
+    activity.onEnded();
+    setMarkedDone(true);
+  }, [activity]);
+
+  const handleMarkDone = useCallback(async () => {
+    if (markingDone || markedDone) return;
+    setMarkingDone(true);
+    try {
+      await activity.markComplete('manual');
+      setMarkedDone(true);
+      setVideoEnded(true);
+    } finally {
+      setMarkingDone(false);
+    }
+  }, [activity, markingDone, markedDone]);
 
   const vimeoId = practice?.videoId
     ? String(practice.videoId).trim()
@@ -344,7 +417,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                         aria-hidden
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-montserrat text-[11px] font-semibold tabular-nums ${
                           isActive
-                            ? 'border-palette-sage/70 bg-palette-ink text-palette-cream shadow-[0_0_0_3px_rgba(223,224,195,0.1)]'
+                            ? 'border-palette-sage-cream/70 bg-palette-ink text-palette-cream shadow-[0_0_0_3px_rgba(223,224,195,0.1)]'
                             : 'border-palette-cream/25 text-palette-cream/50 group-hover:border-palette-cream/45 group-hover:text-palette-cream/80'
                         }`}
                       >
@@ -382,7 +455,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
       <MainSideBar where="membership" className="bg-palette-ink">
         <div className="min-h-screen bg-palette-ink text-palette-cream flex flex-col items-center justify-center gap-4 px-6">
           <p>No se encontró la clase o no tenés acceso.</p>
-          <Link href={routes.user.perfil} className="text-palette-sage hover:underline inline-flex items-center gap-2">
+          <Link href={routes.user.perfil} className="text-palette-sage-cream hover:underline inline-flex items-center gap-2">
             <ArrowLeftIcon className="w-4 h-4" />
             Mis cursos
           </Link>
@@ -405,7 +478,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
               aria-label="Preparación de la clase"
             >
               <div
-                className="relative isolate w-full overflow-hidden rounded-none border-0 border-white/10 bg-palette-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7),0_0_40px_-12px_rgba(172,174,137,0.16)] md:max-w-md md:rounded-3xl md:border"
+                className="relative isolate w-full overflow-hidden rounded-none border-0 border-white/10 bg-palette-ink shadow-[0_24px_60px_-20px_rgba(0,0,0,0.7),0_0_40px_-12px_rgba(232,233,212,0.16)] md:max-w-md md:rounded-3xl md:border"
                 onClick={(e) => e.stopPropagation()}
               >
                 <CourseDarkSectionBackground />
@@ -425,9 +498,9 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                         {practice.materials!.map((key) => (
                           <li
                             key={key}
-                            className="flex items-center gap-2.5 rounded-full border border-palette-sage/40 bg-palette-ink/60 px-3.5 py-2 shadow-[0_0_0_4px_rgba(223,224,195,0.08)] backdrop-blur-[2px]"
+                            className="flex items-center gap-2.5 rounded-full border border-palette-sage-cream/40 bg-palette-ink/60 px-3.5 py-2 shadow-[0_0_0_4px_rgba(223,224,195,0.08)] backdrop-blur-[2px]"
                           >
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-palette-sage/50 bg-palette-ink p-1.5 text-palette-cream">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-palette-sage-cream/50 bg-palette-ink p-1.5 text-palette-cream">
                               <ClassMaterialIcon material={key} />
                             </span>
                             <span className="text-palette-cream text-xs font-medium tracking-wide">
@@ -472,16 +545,16 @@ export default function CourseClassPractice({ slug, classId }: Props) {
 
           {videoEnded && (
             <div className="fixed inset-0 z-[61] flex items-center justify-center p-4 bg-black/50 md:bg-black/70 md:backdrop-blur-sm">
-              <div className="relative w-full md:max-w-md rounded-none md:rounded-3xl border-0 md:border md:border-palette-sage/20 bg-palette-ink md:shadow-2xl p-6 md:p-8 text-center">
+              <div className="relative w-full md:max-w-md rounded-none md:rounded-3xl border-0 md:border md:border-palette-sage-cream/20 bg-palette-ink md:shadow-2xl p-6 md:p-8 text-center">
                 <button
                   type="button"
                   onClick={() => setVideoEnded(false)}
-                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-palette-sage hover:bg-palette-sage/20"
+                  className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full text-palette-sage-cream hover:bg-palette-sage-cream/20"
                   aria-label="Cerrar"
                 >
                   <XMarkIcon className="w-5 h-5" />
                 </button>
-                <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-palette-sage/20 text-palette-sage mb-4">
+                <div className="inline-flex items-center justify-center w-14 h-14 rounded-full bg-palette-sage-cream/20 text-palette-sage-cream mb-4">
                   <CheckCircleIcon className="w-9 h-9" strokeWidth={2} />
                 </div>
                 <h2 className="font-montserrat text-xl font-semibold text-white mb-2">Clase completada</h2>
@@ -493,7 +566,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                     <Link
                       href={classHref(nextClass._id, nextClass.timelineIndex)}
                       onClick={() => setVideoEnded(false)}
-                      className="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-palette-sage text-palette-ink font-medium py-3 px-4 hover:bg-palette-sage/90"
+                      className="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-palette-sage-cream text-palette-ink font-medium py-3 px-4 hover:bg-palette-sage-cream/90"
                     >
                       Siguiente: {nextClass.name}
                       <ChevronRightIcon className="w-5 h-5" />
@@ -503,7 +576,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                   <Link
                     href={routes.user.perfil}
                     onClick={() => setVideoEnded(false)}
-                    className="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-palette-sage text-palette-ink font-medium py-3 px-4 hover:bg-palette-sage/90"
+                    className="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-palette-sage-cream text-palette-ink font-medium py-3 px-4 hover:bg-palette-sage-cream/90"
                   >
                     Volver a mis cursos
                     <ArrowLeftIcon className="w-5 h-5" />
@@ -520,10 +593,10 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                 videoId={vimeoId}
                 className="w-full h-full !ring-0 !shadow-none"
                 userStartsPlayback
-                onEnded={() => setVideoEnded(true)}
+                onEnded={handleEnded}
                 syncTime={videoCurrentTime}
                 isActiveSource={videoPlayingSource === 'mobile'}
-                onTimeUpdate={setVideoCurrentTime}
+                onTimeUpdate={handleTimeUpdate}
                 onPlayingChange={handlePlayingChangeMobile}
               />
             ) : directVideoUrl ? (
@@ -534,10 +607,15 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                 className="w-full h-full object-contain bg-palette-ink"
                 poster={practice.videoThumbnail || undefined}
                 playsInline
-                onEnded={() => setVideoEnded(true)}
+                onPlay={() => handlePlayingChangeMobile(true)}
+                onPause={() => handlePlayingChangeMobile(false)}
+                onTimeUpdate={(e) =>
+                  handleTimeUpdate((e.target as HTMLVideoElement).currentTime)
+                }
+                onEnded={handleEnded}
               />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-palette-sage gap-4">
+              <div className="w-full h-full flex flex-col items-center justify-center text-palette-sage-cream gap-4">
                 <PlayIcon className="w-16 h-16 opacity-50" />
                 <p>No hay video disponible.</p>
               </div>
@@ -560,10 +638,10 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                   userStartsPlayback
                   onPlayingChange={handlePlayingChangeDesktop}
                   showControlsFromParent={videoAreaHover}
-                  onEnded={() => setVideoEnded(true)}
+                  onEnded={handleEnded}
                   syncTime={videoCurrentTime}
                   isActiveSource={videoPlayingSource === 'desktop'}
-                  onTimeUpdate={setVideoCurrentTime}
+                  onTimeUpdate={handleTimeUpdate}
                 />
               ) : directVideoUrl ? (
                 <video
@@ -575,10 +653,13 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                   playsInline
                   onPlay={() => handlePlayingChangeDesktop(true)}
                   onPause={() => handlePlayingChangeDesktop(false)}
-                  onEnded={() => setVideoEnded(true)}
+                  onTimeUpdate={(e) =>
+                    handleTimeUpdate((e.target as HTMLVideoElement).currentTime)
+                  }
+                  onEnded={handleEnded}
                 />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-palette-sage gap-4">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-palette-sage-cream gap-4">
                   <PlayIcon className="w-16 h-16 opacity-50" />
                   <p>No hay video disponible.</p>
                 </div>
@@ -627,6 +708,19 @@ export default function CourseClassPractice({ slug, classId }: Props) {
               <h1 className="font-montserrat text-[1.35rem] font-bold leading-[1.15] tracking-tight text-palette-cream">
                 {practice.name}
               </h1>
+              <button
+                type="button"
+                onClick={handleMarkDone}
+                disabled={markingDone || markedDone || alreadyCompleted}
+                className="mt-4 inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-palette-cream/35 px-4 py-2.5 text-[13px] font-semibold text-palette-cream transition hover:border-palette-cream/60 hover:bg-palette-cream/10 disabled:cursor-default disabled:opacity-60"
+              >
+                <CheckCircleIcon className="h-5 w-5 shrink-0" aria-hidden />
+                {markedDone || alreadyCompleted
+                  ? 'Clase marcada como hecha'
+                  : markingDone
+                    ? 'Guardando…'
+                    : 'Marcar como hecha'}
+              </button>
               {practice.duration != null && practice.duration > 0 && (
                 <p className="mt-2 text-[13px] text-palette-cream/55">
                   {Math.round(practice.duration / 60)} min
@@ -672,7 +766,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
           </div>
         </div>
 
-        <div className="md:hidden w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 flex flex-col gap-7 font-montserrat">
+        <div className="md:hidden mx-auto w-full max-w-7xl px-3 sm:px-4 py-8 flex flex-col gap-7 font-montserrat">
           <Link
             href={routes.user.perfil}
             className={`${landingEyebrowDark} !text-palette-cream/70 hover:!text-palette-cream inline-flex items-center gap-1.5 w-fit transition-colors`}
@@ -732,10 +826,10 @@ export default function CourseClassPractice({ slug, classId }: Props) {
             }`}
           >
             <div
-              className={`relative isolate mx-auto overflow-hidden border-t border-white/10 bg-palette-ink shadow-[0_-20px_50px_-12px_rgba(0,0,0,0.65),0_0_40px_-8px_rgba(172,174,137,0.18)] sm:rounded-2xl sm:border sm:border-white/10 ${
+              className={`relative isolate mx-auto overflow-hidden border-t border-white/10 bg-palette-ink shadow-[0_-20px_50px_-12px_rgba(0,0,0,0.65),0_0_40px_-8px_rgba(232,233,212,0.18)] sm:rounded-2xl sm:border sm:border-white/10 ${
                 isLastClassOfCourse
-                  ? 'flex max-w-4xl flex-col gap-5 px-5 py-6 sm:px-8 sm:py-8 md:flex-row md:items-center md:gap-6'
-                  : 'flex max-w-3xl items-center gap-3 px-4 py-3.5 sm:px-5'
+                  ? 'flex max-w-7xl flex-col gap-5 px-3 py-6 sm:px-5 sm:py-8 md:flex-row md:items-center md:gap-6'
+                  : 'flex max-w-7xl items-center gap-3 px-3 py-3.5 sm:px-4'
               }`}
             >
               <CourseDarkSectionBackground />

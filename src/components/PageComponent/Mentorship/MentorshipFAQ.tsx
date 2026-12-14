@@ -10,22 +10,39 @@ import {
   landingSectionBodyMuted,
   landingSectionTitle,
 } from '../../../constants/landingSectionDesign';
+import {
+  formatLiveMentorshipMoney,
+  LIVE_MENTORSHIP_DISTRIBUTION_NOTE,
+  liveMentorshipMonthlyEquivalent,
+  liveMentorshipPrice,
+  liveMentorshipQuarterlySavings,
+} from '../../../lib/mentorshipLiveOffer';
+
+const liveMonthly = liveMentorshipPrice('mensual');
+const liveQuarterly = liveMentorshipPrice('trimestral');
+const liveSavings = liveMentorshipQuarterlySavings();
+const liveQuarterlyMonthly = liveMentorshipMonthlyEquivalent(liveQuarterly);
 
 const faqs = [
   {
     question: '¿Qué es exactamente la mentoría?',
     answer:
-      'Es un proceso de acompañamiento personalizado donde trabajamos juntos durante tres meses. Recibís un plan adaptado a tu práctica, feedback sobre tus videos, llamadas para ajustar el proceso y espacios de formación sobre el cuerpo y el movimiento. El objetivo no es solo entrenar, sino construir una práctica más consciente, sólida y sostenible.',
+      'La mentoría habitual es un proceso de acompañamiento personalizado. Recibís un plan adaptado a tu práctica, feedback sobre tus videos, llamadas de seguimiento para ajustar el proceso y espacios de formación sobre el cuerpo y el movimiento. El objetivo no es solo entrenar, sino construir una práctica más consciente, sólida y sostenible. Si preferís entrenar junto al profesor, está la mentoría personalizada en vivo: otra modalidad, con encuentros de entrenamiento y no con esas llamadas de seguimiento.',
   },
   {
     question: '¿Cuánto cuesta?',
     answer:
-      'Los valores dependen del nivel de acompañamiento que elijas. Podés consultarlos en la sección de planes y elegir la modalidad que mejor se adapte a tu proceso.',
+      `La mentoría habitual mantiene sus planes y condiciones en la sección de precios. La mentoría personalizada en vivo sale ${formatLiveMentorshipMoney(liveMonthly.price)} por 1 mes (${liveMonthly.entrenamientosEnVivo} encuentros de ${liveMonthly.duracionEntrenamientoMinutos} minutos) o ${formatLiveMentorshipMoney(liveQuarterly.price)} por 3 meses (${liveQuarterly.entrenamientosEnVivo} encuentros). El trimestral equivale a ${formatLiveMentorshipMoney(liveQuarterlyMonthly)} por mes y ahorra ${formatLiveMentorshipMoney(liveSavings)} respecto de la mensual.`,
+  },
+  {
+    question: '¿En qué se diferencia la mentoría personalizada en vivo?',
+    answer:
+      `Es online y combina la programación personalizada con entrenamientos por videollamada. Incluye evaluación inicial, ${liveMonthly.entrenamientosEnVivo} o ${liveQuarterly.entrenamientosEnVivo} encuentros individuales de ${liveMonthly.duracionEntrenamientoMinutos} minutos según el plazo, seguimiento por WhatsApp, ajustes del programa y material para practicar por tu cuenta. ${LIVE_MENTORSHIP_DISTRIBUTION_NOTE} No suma por sí sola el acceso a Cuerpo Autónomo ni las llamadas de seguimiento de la mentoría habitual.`,
   },
   {
     question: '¿Por qué tres meses mínimo?',
     answer:
-      'El movimiento necesita tiempo, práctica y continuidad. Tres meses permiten construir una base sólida, ajustar el proceso y observar cambios reales. En el plan mensual abonás mes a mes, pero el compromiso mínimo sigue siendo de tres meses.',
+      'En la mentoría habitual el movimiento necesita tiempo, práctica y continuidad. Tres meses permiten construir una base sólida, ajustar el proceso y observar cambios reales. En el plan mensual de esa mentoría abonás mes a mes, pero el compromiso mínimo sigue siendo de tres meses. La mentoría personalizada en vivo se contrata por el plazo elegido: 1 mes o 3 meses, con la cantidad de encuentros de esa opción.',
   },
   {
     question: '¿Cómo funciona el feedback de videos?',
@@ -50,7 +67,7 @@ const faqs = [
   {
     question: '¿Incluye acceso a la comunidad?',
     answer:
-      'Sí. Todos los planes incluyen acceso a la comunidad de MForMove, además del seguimiento cercano y personalizado de la mentoría.',
+      'La mentoría habitual incluye acceso a la comunidad de MForMove, además del seguimiento cercano y personalizado. La mentoría personalizada en vivo no agrega ese acceso ni el de Cuerpo Autónomo: incluye los entrenamientos en vivo, la programación y el seguimiento que figuran en esa modalidad.',
   },
   {
     question: '¿Qué pasa después del trimestre?',
@@ -65,7 +82,7 @@ const faqs = [
   {
     question: '¿Política de cancelación?',
     answer:
-      'El plan mensual se abona mes a mes, con un compromiso mínimo de tres meses. Pasado ese período, podés evaluar continuar o dar por cerrado el ciclo. Recomendamos sostener el proceso durante al menos tres meses para poder construir una base sólida y observar cambios significativos.',
+      'En la mentoría habitual el plan mensual se abona mes a mes, con un compromiso mínimo de tres meses. Pasado ese período, podés evaluar continuar o dar por cerrado el ciclo. La mentoría personalizada en vivo se contrata por 1 o 3 meses, con los encuentros de esa opción, y no se renueva sola.',
   },
 ];
 

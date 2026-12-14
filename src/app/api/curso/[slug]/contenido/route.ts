@@ -21,6 +21,7 @@ import {
 import MoveCrewEvent from '../../../../../models/moveCrewEventModel';
 import { resolveNextMoveCrewEventOccurrence } from '../../../../../lib/resolveNextMoveCrewEvent';
 import { routes } from '../../../../../constants/routes';
+import { loadStudentState } from '../../../../../lib/physicalAssessment/store.mjs';
 
 export const dynamic = 'force-dynamic';
 
@@ -180,6 +181,18 @@ export async function GET(
       : null;
 
     const invitacionGrupo = resolveInvitacionGrupoWhatsappFromProduct(product) || null;
+    let evaluacion = null;
+    try {
+      const state = user ? await loadStudentState(user, { ...product, cursoConfig }) : null;
+      if (state) {
+        evaluacion = {
+          progresoHref: `/${slug}/progreso`,
+          notice: state.notice ? { ...state.notice, href: `/${slug}/evaluacion?moment=${state.notice.moment}&sequence=${state.notice.sequence || 0}` } : null,
+        };
+      }
+    } catch (cardError) {
+      console.error('[evaluacion card]', cardError);
+    }
 
     return NextResponse.json(
       {
@@ -191,6 +204,7 @@ export async function GET(
         invitacionGrupoWhatsapp: invitacionGrupo,
         modulos,
         recursosAdicionales: cursoConfig.recursosAdicionales || [],
+        evaluacion,
         comunidad: {
           whatsappGrupo: {
             url: invitacionGrupo,

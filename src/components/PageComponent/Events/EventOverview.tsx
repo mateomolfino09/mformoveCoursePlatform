@@ -6,6 +6,8 @@ import { GlobeAltIcon, MapPinIcon, UsersIcon, CurrencyDollarIcon, ClockIcon, Spa
 import { motion } from 'framer-motion';
 import { formatearPrecioEvento, formatearPrecioConDescuento, PrecioFormateado } from '../../../utils/currencyHelpers';
 import { getLocationCity } from '../../../utils/locationHelpers';
+import { preciosTrekkingVigentes } from '../../../lib/trekkingPrecios';
+import TrekkingPrecioVigente from './TrekkingPrecioVigente';
 
 interface Props {
   evento: ProductDB;
@@ -24,6 +26,7 @@ const EventOverview: React.FC<Props> = ({
   onBuyTicket,
   esProgramaTransformacional = false
 }) => {
+  const tarifas = preciosTrekkingVigentes(evento);
   // Estado para los precios formateados
   const [precioFormateado, setPrecioFormateado] = useState<PrecioFormateado | null>(null);
   const [precioOriginalFormateado, setPrecioOriginalFormateado] = useState<PrecioFormateado | null>(null);
@@ -88,14 +91,13 @@ const EventOverview: React.FC<Props> = ({
     <section className="bg-palette-cream py-14 md:py-16">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header de la sección */}
-        <div className="text-center mb-16 relative">
-          {/* Animal decorativo sutil */}
-          
-          <h2 className="relative z-10 mb-4 font-montserrat text-[clamp(1.9rem,4vw,2.6rem)] font-medium tracking-tight text-palette-ink">
+        <div className="relative mb-12 text-center md:mb-16">
+          <p className="font-montserrat text-[11px] font-semibold uppercase tracking-[0.26em] text-palette-ink">La jornada</p>
+          <h2 className="mt-3 font-montserrat text-[clamp(2.15rem,4vw,3.1rem)] font-extrabold leading-[1.08] tracking-tight text-palette-ink">
             Detalles del evento
           </h2>
-          <p className="relative z-10 mx-auto max-w-2xl font-montserrat text-base text-palette-stone md:text-lg">
-            Toda la información que necesitas para tomar la mejor decisión
+          <p className="mx-auto mt-4 max-w-2xl font-montserrat text-[16px] leading-[1.7] text-palette-stone md:text-[18px]">
+            Fecha, lugar, cupo y cómo pagar.
           </p>
         </div>
 
@@ -105,7 +107,7 @@ const EventOverview: React.FC<Props> = ({
           <motion.div 
             variants={fadeIn()}
             initial="hidden"
-            whileInView="visible"
+            animate="visible"
             viewport={{ once: true }}
             className="rounded-lg border border-palette-stone/20 bg-white/70 p-5 transition-colors hover:bg-white"
           >
@@ -137,7 +139,7 @@ const EventOverview: React.FC<Props> = ({
             <motion.div 
               variants={fadeIn()}
               initial="hidden"
-              whileInView="visible"
+              animate="visible"
               viewport={{ once: true }}
               className="rounded-lg border border-palette-stone/20 bg-white/70 p-5 transition-colors hover:bg-white"
             >
@@ -166,11 +168,11 @@ const EventOverview: React.FC<Props> = ({
 
 
           {/* Precio */}
-          {precioActual && (
+          {(tarifas || precioActual) && (
             <motion.div 
               variants={fadeIn()}
               initial="hidden"
-              whileInView="visible"
+              animate="visible"
               viewport={{ once: true }}
               className="rounded-lg border border-palette-stone/20 bg-white/70 p-5 transition-colors hover:bg-white"
             >
@@ -180,9 +182,13 @@ const EventOverview: React.FC<Props> = ({
                 </div>
                 <div>
                   <h3 className="text-lg font-light text-gray-900">Precio</h3>
-                  <p className="text-sm text-gray-500">{precioActual.tipo}</p>
+                  {!tarifas && <p className="text-sm text-gray-500">{precioActual.tipo}</p>}
                 </div>
               </div>
+              {tarifas ? (
+                <TrekkingPrecioVigente tarifas={tarifas} tono="overview" />
+              ) : (
+              <>
               <div className="flex items-baseline space-x-2">
                 {cargandoPrecios ? (
                   <span className="text-2xl font-light text-gray-900">Cargando...</span>
@@ -208,6 +214,8 @@ const EventOverview: React.FC<Props> = ({
                   {precioActual.urgencia}
                 </div>
               )}
+              </>
+              )}
               
               {/* Botón CTA Discreto */}
               <button
@@ -228,7 +236,7 @@ const EventOverview: React.FC<Props> = ({
           <motion.div 
             variants={fadeIn()}
             initial="hidden"
-            whileInView="visible"
+            animate="visible"
             viewport={{ once: true }}
             className="rounded-lg border border-palette-stone/20 bg-white/70 p-5 transition-colors hover:bg-white"
           >
@@ -271,7 +279,7 @@ const EventOverview: React.FC<Props> = ({
           <motion.div 
             variants={fadeIn()}
             initial="hidden"
-            whileInView="visible"
+            animate="visible"
             viewport={{ once: true }}
             className="rounded-lg border border-palette-stone/20 bg-white/70 p-5 transition-colors hover:bg-white"
           >
@@ -314,7 +322,7 @@ const EventOverview: React.FC<Props> = ({
             <motion.div 
               variants={fadeIn()}
               initial="hidden"
-              whileInView="visible"
+              animate="visible"
               viewport={{ once: true }}
               className="rounded-lg border border-palette-stone/20 bg-white/70 p-4 transition-colors hover:bg-white"
             >

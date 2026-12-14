@@ -17,6 +17,7 @@ import imageLoader from '../../../../imageLoader';
 import { CldImage } from 'next-cloudinary';
 import { useCursoLanding } from './CursoLandingContext';
 import {
+  landingCtaUniformPrimary,
   landingCtaPrimary,
   landingCtaPrimaryCompact,
   landingEyebrow,
@@ -38,15 +39,20 @@ import {
 } from '../../../hooks/useCursoPreventaPricing';
 import { resolveCursoLanzamientoMonto } from '../../../lib/cursoPricing';
 import {
+  CURSO_SUSCRIPCION_INTERVALO_3_MESES,
   CURSO_SUSCRIPCION_INTERVALO_4_MESES,
   CURSO_SUSCRIPCION_INTERVALO_MENSUAL,
   isCursoCheckoutSuscripcion,
+  planesSuscripcionVendibles,
   resolveCursoPlanIntervaloMeses,
 } from '../../../lib/cursoSuscripcion';
+import { CUERPO_AUTONOMO_PRECIO_LANDING_USD } from '../../../constants/cursoSuscripcionIncludes';
+import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 import CourseIncludesBlock from './CourseIncludesBlock';
 import {
   CURSO_SALES_CALL_BOOKING_URL,
-  cursoSalesCallCtaLabel,
+  CURSO_SALES_CALL_CTA_LABEL,
+  cursoCheckoutApplyCtaLabel,
 } from '../../../constants/cursoSalesCall';
 
 interface Promocion {
@@ -77,10 +83,25 @@ const formatPrice = (currency: string, amount: number) => {
   }
 };
 
-/** Copy de valor por encima del bloque de planes. */
-const TWELVE_HOURS_MS = 12 * 60 * 60 * 1000;
-/** Una sola deadline por sesión: el toggle de plan no debe reiniciar ni remountar el árbol entero. */
-let bonusUrgencyDeadlineMs = Date.now() + TWELVE_HOURS_MS;
+/** Medianoche local de quien está mirando. Se recalcula en el cliente para usar su reloj. */
+function msUntilLocalEndOfDay(now = Date.now()) {
+  const end = new Date(now);
+  end.setHours(24, 0, 0, 0);
+  return Math.max(0, end.getTime() - now);
+}
+
+function useMsUntilLocalEndOfDay() {
+  const [remainingMs, setRemainingMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    const tick = () => setRemainingMs(msUntilLocalEndOfDay());
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  return remainingMs;
+}
 
 const countdownEase = [0.16, 1, 0.3, 1] as const;
 
@@ -104,12 +125,16 @@ const countdownUnitVariants = {
 function CountdownUnits({
   remainingMs,
   tone = 'default',
+  omitDays = false,
 }: {
   remainingMs: number;
   tone?: 'default' | 'urgency';
+  omitDays?: boolean;
 }) {
   const reduceMotion = useReducedMotion();
-  const countUnits = splitCountdownUnits(remainingMs);
+  const countUnits = splitCountdownUnits(remainingMs).filter(
+    (unit) => !omitDays || unit.label !== 'días'
+  );
   const isUrgency = tone === 'urgency';
   return (
     <motion.div
@@ -149,23 +174,7 @@ function CountdownUnits({
 }
 
 function BonusUrgencyFooter() {
-  const [remainingMs, setRemainingMs] = useState(() =>
-    Math.max(0, bonusUrgencyDeadlineMs - Date.now())
-  );
-
-  useEffect(() => {
-    const tick = () => {
-      let diff = bonusUrgencyDeadlineMs - Date.now();
-      if (diff <= 0) {
-        bonusUrgencyDeadlineMs = Date.now() + TWELVE_HOURS_MS;
-        diff = bonusUrgencyDeadlineMs - Date.now();
-      }
-      setRemainingMs(Math.max(0, diff));
-    };
-    tick();
-    const id = window.setInterval(tick, 1000);
-    return () => window.clearInterval(id);
-  }, []);
+  const remainingMs = useMsUntilLocalEndOfDay();
 
   return (
     <div className="pointer-events-auto w-full border-t border-palette-ink/15 pt-4 md:pt-3">
@@ -179,11 +188,27 @@ function BonusUrgencyFooter() {
         </span>
       </p>
       <p className="mt-3 font-montserrat text-[0.82rem] font-black uppercase leading-snug tracking-[0.08em] text-[#DC2626]">
-        Esta oportunidad termina en:
+        Esta oportunidad termina hoy
       </p>
-      <div className="mt-2 md:mt-1.5">
-        <CountdownUnits remainingMs={remainingMs} tone="urgency" />
-      </div>
+      {remainingMs != null ? (
+        <div className="mt-2 md:mt-1.5">
+          <CountdownUnits remainingMs={remainingMs} tone="urgency" omitDays />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function EndOfDayUrgency() {
+  const remainingMs = useMsUntilLocalEndOfDay();
+  if (remainingMs == null) return null;
+
+  return (
+    <div className="mx-auto mb-8 max-w-md text-center">
+      <p className="font-montserrat text-[0.82rem] font-black uppercase leading-snug tracking-[0.08em] text-[#DC2626]">
+        Esta oportunidad termina hoy
+      </p>
+      <CountdownUnits remainingMs={remainingMs} tone="urgency" omitDays />
     </div>
   );
 }
@@ -246,7 +271,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
       rel="noopener noreferrer"
       className={`${landingCtaPrimaryCompact} w-full md:w-auto`}
     >
-      <span>{cursoSalesCallCtaLabel(productName)}</span>
+      <span>{CURSO_SALES_CALL_CTA_LABEL}</span>
       <span className="opacity-80 translate-y-[0.5px] transition-transform duration-200">
         →
       </span>
@@ -273,8 +298,9 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         plan.proveedor === 'mercadopago' ||
         Boolean(plan.mercadoPagoPreferenceId))
   );
-  const stripeCheckoutPlans = activeCheckoutPlans
-    .filter((plan) => plan.proveedor === 'stripe')
+  const stripeCheckoutPlans = planesSuscripcionVendibles(
+    activeCheckoutPlans.filter((plan) => plan.proveedor === 'stripe')
+  )
     .slice()
     .sort(
       (a, b) =>
@@ -284,16 +310,18 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
     esSuscripcion,
     activeCheckoutPlans
   );
-  const [selectedIntervalo, setSelectedIntervalo] = useState(() =>
-    stripeCheckoutPlans.some(
-      (plan) =>
-        resolveCursoPlanIntervaloMeses(plan) === CURSO_SUSCRIPCION_INTERVALO_4_MESES
-    )
-      ? CURSO_SUSCRIPCION_INTERVALO_4_MESES
-      : CURSO_SUSCRIPCION_INTERVALO_MENSUAL
-  );
+  const [selectedIntervalo, setSelectedIntervalo] = useState(() => {
+    const intervalos = stripeCheckoutPlans.map((plan) => resolveCursoPlanIntervaloMeses(plan));
+    if (intervalos.includes(CURSO_SUSCRIPCION_INTERVALO_3_MESES)) {
+      return CURSO_SUSCRIPCION_INTERVALO_3_MESES;
+    }
+    if (intervalos.includes(CURSO_SUSCRIPCION_INTERVALO_4_MESES)) {
+      return CURSO_SUSCRIPCION_INTERVALO_4_MESES;
+    }
+    return CURSO_SUSCRIPCION_INTERVALO_MENSUAL;
+  });
 
-  const handleGoToCheckout = useCallback(async () => {
+  const handleGoToCheckout = useCallback(async (intervaloOverride?: number) => {
     if (isNavigatingToCheckout) return;
     setIsNavigatingToCheckout(true);
     try {
@@ -302,9 +330,10 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         router.push(ownedPath);
         return;
       }
+      const intervalo = intervaloOverride ?? selectedIntervalo;
       router.push(
         mostrarSuscripcion
-          ? `${checkoutStartPath}?intervalo=${selectedIntervalo}`
+          ? `${checkoutStartPath}?intervalo=${intervalo}`
           : checkoutStartPath
       );
     } catch {
@@ -521,12 +550,12 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         whileInView={disableViewportEnter ? undefined : { opacity: 1, y: 0 }}
         transition={{ duration: 0.42, delay: index * 0.08, ease: [0.16, 1, 0.3, 1] }}
         viewport={disableViewportEnter ? undefined : { once: true }}
-        className={`group relative isolate flex h-auto w-full min-w-0 flex-col self-start overflow-hidden ${landingPlanCard} p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-palette-sage/40 hover:shadow-[0_28px_60px_-28px_rgba(20,20,17,0.2)] md:p-5`}
+        className={`group relative isolate flex h-auto w-full min-w-0 flex-col self-start overflow-hidden ${landingPlanCard} p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-palette-sage-cream/40 hover:shadow-[0_28px_60px_-28px_rgba(20,20,17,0.2)] md:p-5`}
       >
         {/* Acentos sutiles (debajo del contenido y del precio) */}
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/35 to-transparent opacity-90" />
-          <div className="absolute -top-20 -right-20 h-72 w-72 rounded-full bg-palette-sage/[0.12] blur-3xl opacity-65" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/35 to-transparent opacity-90" />
+          <div className="absolute -top-20 -right-20 h-72 w-72 rounded-full bg-palette-sage-cream/[0.12] blur-3xl opacity-65" />
           <div className="absolute -bottom-28 -left-28 h-80 w-80 rounded-full bg-palette-stone/10 blur-3xl opacity-70" />
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_85%_60%_at_50%_0%,rgba(255,253,253,0.9),transparent_62%)] opacity-60" />
         </div>
@@ -677,7 +706,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         className={`relative isolate flex w-full min-w-0 flex-col items-center gap-2 overflow-hidden ${landingPlanCardSide} px-4 py-3.5 text-center text-palette-ink md:h-full md:min-h-[20rem] md:items-stretch md:gap-0 md:p-5`}
       >
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage/[0.1] blur-3xl" />
+          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage-cream/[0.1] blur-3xl" />
           <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-stone/30 to-transparent opacity-80" />
         </div>
 
@@ -738,8 +767,8 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         className={`relative isolate flex h-full min-h-[20.5rem] w-full min-w-0 flex-col overflow-hidden ${landingPlanCardSide} p-5 text-center text-palette-ink sm:min-h-[21rem] md:min-h-[20rem] md:p-5`}
       >
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-palette-sage/[0.12] blur-3xl" />
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/30 to-transparent opacity-80" />
+          <div className="absolute -bottom-24 -right-24 h-72 w-72 rounded-full bg-palette-sage-cream/[0.12] blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/30 to-transparent opacity-80" />
         </div>
 
         {/* Ilustración medios de pago — centrada en la tarjeta */}
@@ -793,8 +822,8 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
         className={`relative isolate flex h-full min-h-[20.5rem] w-full min-w-0 flex-col overflow-hidden ${landingPlanCardSide} p-5 text-center text-palette-ink sm:min-h-[21rem] md:min-h-[20rem] md:p-5`}
       >
         <div className="pointer-events-none absolute inset-0 z-0">
-          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage/[0.12] blur-3xl" />
-          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/30 to-transparent opacity-80" />
+          <div className="absolute -top-24 -left-24 h-72 w-72 rounded-full bg-palette-sage-cream/[0.12] blur-3xl" />
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/30 to-transparent opacity-80" />
         </div>
 
         <div className="relative z-20 shrink-0 px-1 pt-2 text-center md:pt-3">
@@ -839,9 +868,11 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
   const PlansCheckoutFooter = ({
     cta,
     disclaimer,
+    secondary,
   }: {
     cta: ReactNode;
     disclaimer?: string;
+    secondary?: ReactNode;
   }) => (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
@@ -851,10 +882,11 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
       className="mx-auto mt-10 max-w-3xl px-4 text-center md:mt-14"
     >
       {cta}
+      {secondary ? <div className="mt-4 flex justify-center">{secondary}</div> : null}
       {disclaimer ? (
         <p className="mt-4 font-raleway text-sm text-palette-stone">{disclaimer}</p>
       ) : (
-        <div className="mx-auto mt-6 max-w-2xl space-y-3.5 text-balance text-palette-stone md:mt-8 md:max-w-3xl md:space-y-4">
+        <div className="mx-auto mt-6 max-w-2xl space-y-3.5 text-balance text-palette-ink/80 md:mt-8 md:max-w-3xl md:space-y-4">
           <p className="font-montserrat text-xs font-semibold uppercase tracking-[0.14em] text-palette-ink md:text-sm">
             {planes.etiquetaFormasPago}
           </p>
@@ -960,6 +992,126 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
 
   const renderPlans = () => {
     if (mostrarSuscripcion && stripeCheckoutPlans.length > 0) {
+      if (slug === 'cuerpo-autonomo') {
+        const incluye = [
+          {
+            titulo: 'Entrenamos juntos todas las semanas',
+            cuerpo:
+              'Nos encontramos en vivo para practicar movimiento, aprender y resolver dudas. No estás siguiendo videos por tu cuenta.',
+          },
+          {
+            titulo: 'Desarrollás fuerza, movilidad y coordinación',
+            cuerpo:
+              'Tenés un camino de clases progresivas para entrenar a tu ritmo, con propuestas que podés adaptar a tus capacidades.',
+          },
+          {
+            titulo: 'Aprendés a entender y entrenar tu cuerpo',
+            cuerpo:
+              'A través de los módulos Percibir, Ordenar y Construir, desarrollás herramientas para tomar mejores decisiones sobre tu práctica.',
+          },
+          {
+            titulo: 'Formás parte de una comunidad de movimiento',
+            cuerpo:
+              'Un grupo donde compartir experiencias, hacer preguntas y encontrar motivación para seguir practicando semana a semana.',
+          },
+        ];
+
+        return (
+          <div className="mx-auto w-full max-w-5xl">
+            <div className="grid items-stretch gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] md:gap-8 lg:gap-10">
+            <figure className="relative order-2 h-44 overflow-hidden rounded-2xl border border-palette-stone/25 shadow-[0_16px_48px_-20px_rgba(20,20,17,0.14)] sm:h-52 md:order-1 md:h-full md:min-h-[24rem] md:rounded-3xl">
+              <CldImage
+                src="my_uploads/plaza/DSC03350_vgjrrh"
+                alt="Encuentro grupal de Cuerpo Autónomo"
+                fill
+                className="object-cover object-[center_42%]"
+                sizes="(max-width: 768px) 100vw, 480px"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/55 to-transparent"
+              />
+            </figure>
+            <article className={`${landingPlanCard} relative order-1 overflow-hidden px-6 py-7 text-left sm:px-8 sm:py-8 md:order-2`}>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/40 to-transparent"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-palette-sage-cream/10 blur-3xl"
+              />
+              <p className="relative font-montserrat text-[11px] font-semibold uppercase tracking-[0.18em] text-palette-stone">
+                Cuerpo Autónomo · 3 meses
+              </p>
+              <p className="relative mt-3 font-montserrat text-[3.25rem] font-bold leading-none tracking-tight text-palette-ink sm:text-[3.75rem]">
+                USD {CUERPO_AUTONOMO_PRECIO_LANDING_USD}
+              </p>
+              <p className="mt-3 text-[15px] leading-relaxed text-palette-ink">
+                Por tres meses. Se renueva cada 3 meses si decidís seguir.
+              </p>
+              <p className="mt-6 font-montserrat text-xs font-semibold uppercase tracking-[0.16em] text-palette-ink">
+                Incluye
+              </p>
+              <ul className="mt-3 space-y-4 text-palette-ink">
+                {incluye.map((item) => (
+                  <li key={item.titulo} className="flex gap-2.5">
+                    <span aria-hidden className="mt-[0.45rem] h-1.5 w-1.5 shrink-0 rounded-full bg-palette-sage" />
+                    <span>
+                      <span className="block text-[15px] font-semibold leading-snug">{item.titulo}</span>
+                      <span className="mt-1 block text-[14px] font-normal leading-relaxed text-palette-ink/80">{item.cuerpo}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              <button
+                type="button"
+                onClick={() => {
+                  trackCursoLandingEvent('curso_inscripcion_click', { slug });
+                  void handleGoToCheckout(CURSO_SUSCRIPCION_INTERVALO_3_MESES);
+                }}
+                disabled={isNavigatingToCheckout}
+                className={`${landingCtaUniformPrimary} mt-7 w-full disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                {isNavigatingToCheckout ? (
+                  <>
+                    <MiniLoadingSpinner />
+                    <span>Redirigiendo...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Quiero sumarme</span>
+                    <span className="opacity-80">→</span>
+                  </>
+                )}
+              </button>
+              <p className="mt-4 text-center text-[13px] leading-relaxed text-palette-stone">
+                Pagá de forma segura con los medios disponibles para tu país. Si el medio ofrece cuotas, se confirman al pagar.
+              </p>
+            </article>
+            </div>
+
+            <div className="mx-auto mt-8 max-w-md text-center">
+              <p className="font-montserrat text-base font-semibold text-palette-ink">
+                ¿Tenés alguna duda antes de sumarte?
+              </p>
+              <p className="mt-2 text-[15px] leading-relaxed text-palette-ink/80">
+                Podés conversar con nosotros para saber si Cuerpo Autónomo encaja con lo que estás buscando.
+              </p>
+              <a
+                href={CURSO_SALES_CALL_BOOKING_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => trackCursoLandingEvent('curso_llamada_click', { slug })}
+                className="mt-4 inline-flex items-center justify-center rounded-full border border-palette-ink/30 bg-transparent px-5 py-2.5 font-montserrat text-[12px] font-semibold uppercase tracking-[0.14em] text-palette-ink/80 transition-colors hover:border-palette-ink hover:text-palette-ink"
+              >
+                Resolver mis dudas
+              </a>
+            </div>
+          </div>
+        );
+      }
+
       const selectedPlan =
         stripeCheckoutPlans.find(
           (plan) => resolveCursoPlanIntervaloMeses(plan) === selectedIntervalo
@@ -986,6 +1138,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
               {planes.cohorteUrgenciaTexto.trim()}
             </motion.p>
           ) : null}
+          {ventaPorLlamada ? <EndOfDayUrgency /> : null}
 
           {stripeCheckoutPlans.length > 1 ? (
             <motion.div
@@ -1066,15 +1219,13 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
             )}
           </motion.div>
 
-          <CourseIncludesBlock isOferta={is4Meses} />
-
           <PlansCheckoutFooter
             cta={ventaPorLlamada ? agendarCta : (
                 <button
                   type="button"
                   onClick={handleGoToCheckout}
                   disabled={isNavigatingToCheckout}
-                  className={`${landingCtaPrimary} w-full px-10 py-4 disabled:cursor-not-allowed disabled:opacity-50 sm:px-12 md:w-auto md:px-14`}
+                  className={`${landingCtaPrimaryCompact} disabled:cursor-not-allowed disabled:opacity-50`}
                 >
                   {isNavigatingToCheckout ? (
                     <>
@@ -1083,7 +1234,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
                     </>
                   ) : (
                     <>
-                      <span>Quiero formar parte</span>
+                      <span>{cursoCheckoutApplyCtaLabel(productName)}</span>
                       <span className="opacity-80 translate-y-[0.5px] transition-transform duration-200">
                         →
                       </span>
@@ -1098,6 +1249,8 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
                 : 'USD 149 en un pago, o 4 pagos de USD 50 con compromiso de completar los 4 meses.'
             }
           />
+
+          <CourseIncludesBlock isOferta={is4Meses} />
         </motion.div>
       );
     }
@@ -1175,7 +1328,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
     if (activePlans.length === 0) {
       return (
         <div className={`relative ${landingPlanCard} p-8 text-center font-light text-palette-stone md:p-10`}>
-          <div className="absolute top-0 right-0 w-32 h-32 bg-palette-sage/15 rounded-full blur-3xl" />
+          <div className="absolute top-0 right-0 w-32 h-32 bg-palette-sage-cream/15 rounded-full blur-3xl" />
           <div className="relative z-10">
             <p className="text-lg md:text-xl leading-relaxed">
               {planes.mensajeSinPlanes}{' '}
@@ -1189,7 +1342,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
                   window.open(`mailto:${planes.emailSinPlanes}`);
                 }
               }}
-              className="mt-6 font-montserrat font-semibold text-base uppercase tracking-[0.18em] rounded-full px-7 py-3.5 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage hover:border-palette-sage hover:text-palette-ink transition-all duration-200"
+              className="mt-6 font-montserrat font-semibold text-base uppercase tracking-[0.18em] rounded-full px-7 py-3.5 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage-cream hover:border-palette-sage-cream hover:text-palette-ink transition-all duration-200"
             >
               {planes.ctaSinPlanes}
             </button>
@@ -1300,7 +1453,9 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
           {...landingFadeUp}
           className={`${landingHeaderBlock} relative z-10 mx-auto max-w-3xl text-center`}
         >
-          <p className={landingEyebrow}>{ventaPorLlamada ? 'Cómo empezar' : 'Inversión'}</p>
+          <p className={landingEyebrow}>
+            {slug === 'cuerpo-autonomo' ? 'Inscripción' : ventaPorLlamada ? 'Cómo empezar' : 'Inversión'}
+          </p>
           <h2 className={landingSectionTitle}>{planesTitulo}</h2>
           {preventaPricing.enPreventa ? (
             <p className="mt-4 font-montserrat text-xs font-semibold uppercase tracking-[0.26em] text-palette-stone md:text-sm">
@@ -1314,7 +1469,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
           whileInView={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.45, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
           viewport={{ once: true }}
-          className={`${landingSectionBody} relative z-10 mx-auto mb-10 max-w-3xl space-y-4 text-balance text-center md:mb-14 md:max-w-4xl md:space-y-5`}
+          className={`${landingSectionBody} relative z-10 mx-auto max-w-3xl space-y-4 text-balance text-center md:max-w-4xl md:space-y-5 ${slug === 'cuerpo-autonomo' ? 'mb-8 md:mb-10' : 'mb-10 md:mb-14'}`}
         >
           {planes.parrafosValor.map((paragraph, i) => (
             <p key={i}>{paragraph}</p>
@@ -1343,7 +1498,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
             className="flex flex-col items-center gap-3 rounded-2xl border border-palette-stone/20 bg-palette-ink/90 px-8 py-6 shadow-xl"
           >
             <motion.div
-              className="h-9 w-9 rounded-full border-2 border-palette-stone/30 border-t-palette-sage"
+              className="h-9 w-9 rounded-full border-2 border-palette-stone/30 border-t-palette-sage-cream"
               animate={{ rotate: 360 }}
               transition={{ duration: 0.85, repeat: Infinity, ease: 'linear' }}
             />

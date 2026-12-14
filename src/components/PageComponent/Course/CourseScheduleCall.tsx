@@ -5,18 +5,19 @@ import { CldImage } from 'next-cloudinary';
 import imageLoader from '../../../../imageLoader';
 import CourseDarkSectionBackground from './CourseDarkSectionBackground';
 import {
+  landingCtaUniformGhost,
   landingCtaInvertedCompact,
   landingCardBodyDark,
-  landingSectionContainer,
+  landingSectionTitle,
   landingSectionTitleDark,
 } from '../../../constants/landingSectionDesign';
+import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 import { resolveCloudinaryOrHttpUrl } from '../../../lib/resolveMediaImageUrl';
-import { useCursoLanding } from './CursoLandingContext';
 import {
   CURSO_SALES_CALL_BOOKING_URL,
+  CURSO_SALES_CALL_CTA_LABEL,
   CURSO_SALES_CALL_DURATION_MIN,
   CURSO_SALES_CALL_HOST,
-  cursoSalesCallCtaLabel,
 } from '../../../constants/cursoSalesCall';
 
 function resolveHostPhoto(rawSrc: string) {
@@ -55,14 +56,68 @@ const itemVariants = {
   },
 };
 
-export default function CourseScheduleCall() {
+type CourseScheduleCallProps = {
+  /** Título de la sección. En la landing queda el copy original. */
+  title?: string;
+  /** Línea bajo el título, por ejemplo en el checkout. */
+  subtitle?: string;
+  /** Párrafo principal. Si no se pasa, queda el texto histórico de la sección. */
+  body?: string;
+  ctaLabel?: string;
+  /** El eyebrow ya dice «¿Todavía tenés dudas?»; ocultarlo si el título lo repite. */
+  showEyebrow?: boolean;
+  /** `quiet` no compite con el CTA de inscripción. */
+  tone?: 'feature' | 'quiet';
+  /** Oculta nombre y bio de quien atiende la llamada. */
+  hideHost?: boolean;
+};
+
+export default function CourseScheduleCall({
+  title = 'Hablemos antes de que decidas',
+  subtitle,
+  body,
+  ctaLabel = CURSO_SALES_CALL_CTA_LABEL,
+  showEyebrow = true,
+  tone = 'feature',
+  hideHost = false,
+}: CourseScheduleCallProps = {}) {
   const reduceMotion = useReducedMotion();
-  const { productName } = useCursoLanding();
   const hostPhoto = resolveHostPhoto(CURSO_SALES_CALL_HOST.imageSrc);
+  const paragraph =
+    body ||
+    'Si querés entender mejor cómo funciona Cuerpo Autónomo, saber si es para vos o simplemente charlar sobre lo que estás buscando, podés agendar una videollamada con alguien del equipo.';
+
+  if (tone === 'quiet') {
+    return (
+      <section
+        id="llamada"
+        className="scroll-mt-28 border-t border-palette-stone/20 bg-palette-cream py-12 font-montserrat md:py-16"
+        aria-labelledby="course-schedule-call-heading"
+      >
+        <div className="mx-auto w-[92%] max-w-3xl px-3 text-center sm:px-4">
+          <h2 id="course-schedule-call-heading" className={`${landingSectionTitle} !text-[1.75rem] md:!text-[2.15rem]`}>
+            {title}
+          </h2>
+          <p className="mx-auto mt-4 max-w-2xl text-[16px] font-normal leading-relaxed text-palette-ink md:text-[18px]">
+            {paragraph}
+          </p>
+          <a
+            href={CURSO_SALES_CALL_BOOKING_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => trackCursoLandingEvent('curso_llamada_click')}
+            className={`${landingCtaUniformGhost} mt-6 w-full min-w-0 max-w-full !h-auto !whitespace-normal !px-5 !py-3 text-center !leading-snug sm:w-auto sm:min-w-[18rem] sm:!h-12 sm:!whitespace-nowrap sm:!px-6 sm:!py-0`}
+          >
+            {ctaLabel}
+          </a>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section
-      className="relative isolate overflow-hidden border-t border-palette-stone/30 bg-palette-ink py-16 font-montserrat md:py-20"
+      className="relative isolate overflow-hidden border-t border-palette-stone/30 bg-palette-ink py-0 font-montserrat md:py-20"
       aria-labelledby="course-schedule-call-heading"
     >
       <CourseDarkSectionBackground />
@@ -70,7 +125,7 @@ export default function CourseScheduleCall() {
       {/* Orbes extra sobre el fondo compartido */}
       <div className="pointer-events-none absolute inset-0 z-[1] overflow-hidden" aria-hidden>
         <motion.div
-          className="absolute -left-[12%] top-[18%] h-56 w-56 rounded-full bg-palette-sage/20 blur-[90px] md:h-72 md:w-72"
+          className="absolute -left-[12%] top-[18%] h-56 w-56 rounded-full bg-palette-sage-cream/20 blur-[90px] md:h-72 md:w-72"
           animate={
             reduceMotion
               ? { opacity: 0.35 }
@@ -89,20 +144,20 @@ export default function CourseScheduleCall() {
         />
       </div>
 
-      <div className={`relative z-10 ${landingSectionContainer}`}>
+      <div className="relative z-10 w-full md:mx-auto md:w-[92%] md:max-w-6xl md:px-4">
         <motion.div
           initial={{ opacity: 0, y: 24, scale: 0.98 }}
           whileInView={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
           viewport={{ once: true, margin: '-60px' }}
-          className="relative mx-auto max-w-3xl overflow-hidden rounded-[1.75rem] border border-palette-cream/15 bg-palette-ink/72 shadow-[0_28px_80px_-32px_rgba(0,0,0,0.75)] backdrop-blur-xl md:rounded-[2rem]"
+          className="relative w-full overflow-hidden border-y border-palette-cream/15 bg-palette-ink/72 shadow-[0_28px_80px_-32px_rgba(0,0,0,0.75)] backdrop-blur-xl md:mx-auto md:max-w-3xl md:rounded-[2rem] md:border"
         >
           <div
-            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-palette-sage/12 via-transparent to-palette-cream/8"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-br from-palette-sage-cream/12 via-transparent to-palette-cream/8"
             aria-hidden
           />
           <div
-            className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[min(100%,28rem)] -translate-x-1/2 rounded-full bg-palette-sage/25 blur-3xl"
+            className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[min(100%,28rem)] -translate-x-1/2 rounded-full bg-palette-sage-cream/25 blur-3xl"
             aria-hidden
           />
 
@@ -113,49 +168,58 @@ export default function CourseScheduleCall() {
             viewport={{ once: true, margin: '-40px' }}
             className="relative px-6 py-10 text-center md:px-12 md:py-14"
           >
-            <motion.div variants={itemVariants} className="mb-4 flex justify-center">
-              <span className="inline-flex items-center gap-2 rounded-full border border-palette-sage/40 bg-palette-sage/15 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-palette-cream/90 backdrop-blur-sm">
-                <motion.span
-                  className="relative flex h-2 w-2"
-                  animate={reduceMotion ? undefined : { scale: [1, 1.35, 1] }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                >
-                  <span className="absolute inline-flex h-full w-full rounded-full bg-palette-sage opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-palette-sage" />
-                </motion.span>
-                ¿Todavía tenés dudas?
-              </span>
-            </motion.div>
+            {showEyebrow ? (
+              <motion.div variants={itemVariants} className="mb-4 flex justify-center">
+                <span className="inline-flex items-center gap-2 rounded-full border border-palette-sage-cream/40 bg-palette-sage-cream/15 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.18em] text-palette-cream/90 backdrop-blur-sm">
+                  <motion.span
+                    className="relative flex h-2 w-2"
+                    animate={reduceMotion ? undefined : { scale: [1, 1.35, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                  >
+                    <span className="absolute inline-flex h-full w-full rounded-full bg-palette-sage-cream opacity-75" />
+                    <span className="relative inline-flex h-2 w-2 rounded-full bg-palette-sage-cream" />
+                  </motion.span>
+                  ¿Todavía tenés dudas?
+                </span>
+              </motion.div>
+            ) : null}
 
             <motion.h2
               id="course-schedule-call-heading"
               variants={itemVariants}
               className={`${landingSectionTitleDark} mx-auto max-w-2xl !mt-0`}
             >
-              Hablemos antes de que decidas
+              {title}
             </motion.h2>
+
+            {subtitle ? (
+              <motion.p
+                variants={itemVariants}
+                className="mx-auto mt-4 max-w-2xl text-[17px] font-medium leading-[1.68] text-palette-cream/90 md:text-[19px] md:leading-[1.7]"
+              >
+                {subtitle}
+              </motion.p>
+            ) : null}
 
             <motion.div
               variants={itemVariants}
               className="mx-auto mt-5 max-w-2xl space-y-4 text-left md:text-center"
             >
-              <p className={landingCardBodyDark}>
-                Si querés entender mejor cómo funciona Cuerpo Autónomo, saber si es para vos o
-                simplemente charlar sobre lo que estás buscando, podés agendar una videollamada con
-                alguien del equipo.
-              </p>
-              <p className={landingCardBodyDark}>
-                Son {CURSO_SALES_CALL_DURATION_MIN} minutos, sin compromiso. La idea es conocerte,
-                responder tus dudas y ver si este programa tiene sentido para vos.
-              </p>
+              <p className={landingCardBodyDark}>{paragraph}</p>
+              {!body ? (
+                <p className={landingCardBodyDark}>
+                  Son {CURSO_SALES_CALL_DURATION_MIN} minutos, sin compromiso. La idea es conocerte,
+                  responder tus dudas y ver si este programa tiene sentido para vos.
+                </p>
+              ) : null}
             </motion.div>
 
-            <motion.div
+            {!hideHost ? <motion.div
               variants={itemVariants}
               className="mx-auto mt-8 max-w-xl text-left md:max-w-2xl"
             >
               <div className="flex flex-col items-center gap-4 rounded-2xl border border-palette-cream/12 bg-palette-ink/45 p-5 backdrop-blur-sm md:flex-row md:items-start md:gap-5 md:p-6">
-                <div className="relative flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-palette-sage/35 bg-palette-sage/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:h-[4.75rem] md:w-[4.75rem]">
+                <div className="relative flex h-[4.25rem] w-[4.25rem] shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-palette-sage-cream/35 bg-palette-sage-cream/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)] md:h-[4.75rem] md:w-[4.75rem]">
                   {hostPhoto.kind === 'cloudinary' ? (
                     <CldImage
                       src={hostPhoto.publicId}
@@ -176,7 +240,7 @@ export default function CourseScheduleCall() {
                   ) : (
                     <span
                       aria-hidden
-                      className="font-montserrat text-lg font-semibold text-palette-sage md:text-xl"
+                      className="font-montserrat text-lg font-semibold text-palette-sage-cream md:text-xl"
                     >
                       {initialsOf(CURSO_SALES_CALL_HOST.name)}
                     </span>
@@ -201,20 +265,21 @@ export default function CourseScheduleCall() {
                   </blockquote>
                 </div>
               </div>
-            </motion.div>
+            </motion.div> : null}
 
-            <motion.p
+            {!hideHost ? <motion.p
               variants={itemVariants}
               className="mt-7 text-sm font-semibold tracking-wide text-palette-cream/90"
             >
               {CURSO_SALES_CALL_DURATION_MIN} min · Videollamada · Sin costo
-            </motion.p>
+            </motion.p> : null}
 
             <motion.div variants={itemVariants} className="mt-9 flex justify-center">
               <motion.a
                 href={CURSO_SALES_CALL_BOOKING_URL}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() => trackCursoLandingEvent('curso_llamada_click')}
                 className={`${landingCtaInvertedCompact} relative w-full overflow-hidden sm:w-auto`}
                 whileHover={reduceMotion ? undefined : { scale: 1.03, y: -2 }}
                 whileTap={reduceMotion ? undefined : { scale: 0.98 }}
@@ -226,7 +291,7 @@ export default function CourseScheduleCall() {
                   transition={{ duration: 2.8, repeat: Infinity, repeatDelay: 1.2, ease: 'easeInOut' }}
                   aria-hidden
                 />
-                <span className="relative z-[1]">{cursoSalesCallCtaLabel(productName)}</span>
+                <span className="relative z-[1]">{ctaLabel}</span>
                 <span className="relative z-[1] transition-transform duration-200 group-hover:translate-x-1">
                   →
                 </span>

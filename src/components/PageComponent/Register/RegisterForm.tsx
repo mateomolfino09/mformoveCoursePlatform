@@ -1,7 +1,6 @@
 'use client';
 
 import { LoadingSpinner } from '../../LoadingSpinner';
-import imageLoader from '../../../../imageLoader';
 import React, { MouseEvent, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
@@ -17,18 +16,16 @@ import { AnimatePresence, motion as m } from 'framer-motion';
 import './registerStyle.css';
 import ResendEmail from './ResendEmail';
 import { useAuth } from '../../../hooks/useAuth';
-import MainSideBar from '../../MainSidebar/MainSideBar';
-import Footer from '../../Footer';
 import AuthSkeleton from '../../AuthSkeleton';
-import { CldImage } from 'next-cloudinary';
+import AuthPageShell from '../../auth/AuthPageShell';
 import CourseDarkSectionBackground from '../Course/CourseDarkSectionBackground';
 import {
   authBtnGhostClass,
   authBtnPrimaryClass,
   authFormCardInnerClass,
   authFormCardShellClass,
-  REGISTER_BG,
 } from '../../../constants/authFormDesign';
+import { isOAuthHandoff } from '../../../utils/oauthHandoff';
 
 type RegisterStepId = 'cero' | 'one' | 'two' | 'three' | 'resend';
 
@@ -83,6 +80,7 @@ function Register() {
   }, []);
 
   useEffect(() => {
+    if (isOAuthHandoff()) return;
     if (!auth.user) {
       auth.fetchUser();
       return;
@@ -242,106 +240,75 @@ function Register() {
   }
 
   return (
-    <div>
-      <MainSideBar where={'index'} flowLayout className="md:block">
-        <section className="relative isolate flex flex-col min-h-[100dvh] bg-palette-ink text-palette-cream font-montserrat md:min-h-[100svh] md:flex-none">
-          {/* Hero: mínimo 100dvh en mobile para que la imagen cubra toda la pantalla */}
-          <div className="pointer-events-none absolute inset-0 z-0 min-h-[100dvh] md:min-h-full overflow-hidden" aria-hidden>
-            <CldImage
-              src={REGISTER_BG}
-              alt=""
-              fill
-              priority
-              className="object-cover opacity-65 md:opacity-60"
-              style={{ objectPosition: 'center center' }}
-              loader={imageLoader}
-            />
-            <div className="absolute inset-0 bg-black/50 md:bg-black/55" />
+    <AuthPageShell>
+      {loading ? <LoadingSpinner /> : null}
+
+      {!registered && !loading ? (
+        <div className={authFormCardShellClass}>
+          <CourseDarkSectionBackground />
+          <div className={authFormCardInnerClass}>
+            <AnimatePresence mode="wait" custom={direction}>
+              <m.div
+                key={activeStep}
+                custom={direction}
+                variants={stepVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
+                transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+                className="w-full"
+              >
+                {renderStep()}
+              </m.div>
+            </AnimatePresence>
           </div>
-
-          {loading && (
-            <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-center px-4 py-24 md:min-h-[100svh]">
-              <LoadingSpinner />
-            </div>
-          )}
-
-          {!registered && !loading && (
-            <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-center px-3 sm:px-6 py-24 md:min-h-[100svh] md:px-6 md:py-24 md:pt-32 md:pb-16">
-              <div className={authFormCardShellClass}>
-                <CourseDarkSectionBackground />
-                <div className={authFormCardInnerClass}>
-                  <AnimatePresence mode="wait" custom={direction}>
-                    <m.div
-                      key={activeStep}
-                      custom={direction}
-                      variants={stepVariants}
-                      initial="enter"
-                      animate="center"
-                      exit="exit"
-                      transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
-                      className="w-full"
-                    >
-                      {renderStep()}
-                    </m.div>
-                  </AnimatePresence>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {registered && !loading && (
-            <div className="relative z-10 flex min-h-[100dvh] flex-col items-center justify-center px-3 sm:px-6 py-24 md:min-h-[100svh] md:px-6 md:py-12">
-              <div className={authFormCardShellClass}>
-                <CourseDarkSectionBackground />
-                <div className={`${authFormCardInnerClass} space-y-6`}>
-                  <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-palette-cream/55">
-                      Paso final
-                    </p>
-                    <h1 className="text-2xl md:text-3xl font-bold leading-tight text-palette-cream mt-2">
-                      Revisá tu correo
-                    </h1>
-                  </div>
-
-                  <p className="text-palette-cream/80 text-sm md:text-base leading-relaxed">
-                    Te enviamos un correo para confirmar tu cuenta. Abrilo y seguí el enlace para
-                    activar tu acceso.
-                  </p>
-
-                  <div className="rounded-2xl border border-palette-cream/15 bg-palette-cream/5 p-4 space-y-2">
-                    <p className="text-sm text-palette-cream/90 font-semibold">¿No lo ves?</p>
-                    <ul className="text-sm text-palette-cream/70 list-disc pl-5 space-y-1">
-                      <li>Chequeá tu carpeta de spam o promociones.</li>
-                      <li>Esperá unos segundos y volvé a actualizar.</li>
-                      <li>Si no llega, podés reenviarlo desde abajo.</li>
-                    </ul>
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-3">
-                    <a href="/iniciar-sesion" className={authBtnPrimaryClass}>
-                      Volver al inicio
-                    </a>
-                    <button
-                      type="button"
-                      onClick={handleResendFromSummary}
-                      disabled={resendCooldown > 0 || loading}
-                      className={`${authBtnGhostClass} disabled:opacity-60 disabled:cursor-not-allowed`}
-                    >
-                      {resendCooldown > 0
-                        ? `Reenviar en ${resendCooldown}s`
-                        : 'Reenviar verificación'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </section>
-        <div className="relative z-20 shrink-0 bg-palette-cream">
-          <Footer />
         </div>
-      </MainSideBar>
-    </div>
+      ) : null}
+
+      {registered && !loading ? (
+        <div className={authFormCardShellClass}>
+          <CourseDarkSectionBackground />
+          <div className={`${authFormCardInnerClass} space-y-6`}>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-palette-cream/55">
+                Paso final
+              </p>
+              <h1 className="mt-2 text-2xl font-bold leading-tight text-palette-cream md:text-3xl">
+                Revisá tu correo
+              </h1>
+            </div>
+
+            <p className="text-sm leading-relaxed text-palette-cream/80 md:text-base">
+              Te enviamos un correo para confirmar tu cuenta. Abrilo y seguí el enlace para
+              activar tu acceso.
+            </p>
+
+            <div className="space-y-2 rounded-2xl border border-palette-cream/15 bg-palette-cream/5 p-4">
+              <p className="text-sm font-semibold text-palette-cream/90">¿No lo ves?</p>
+              <ul className="list-disc space-y-1 pl-5 text-sm text-palette-cream/70">
+                <li>Chequeá tu carpeta de spam o promociones.</li>
+                <li>Esperá unos segundos y volvé a actualizar.</li>
+                <li>Si no llega, podés reenviarlo desde abajo.</li>
+              </ul>
+            </div>
+
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <a href="/iniciar-sesion" className={authBtnPrimaryClass}>
+                Volver al inicio
+              </a>
+              <button
+                type="button"
+                onClick={handleResendFromSummary}
+                disabled={resendCooldown > 0 || loading}
+                className={`${authBtnGhostClass} disabled:cursor-not-allowed disabled:opacity-60`}
+              >
+                {resendCooldown > 0 ? `Reenviar en ${resendCooldown}s` : 'Reenviar verificación'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </AuthPageShell>
   );
 }
 

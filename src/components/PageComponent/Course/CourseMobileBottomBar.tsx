@@ -1,33 +1,69 @@
 'use client';
-import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { IoCloseOutline } from 'react-icons/io5';
 import { useMembershipNav } from '../../MainSidebar/MembershipNavContext';
 import { useCursoLanding } from './CursoLandingContext';
+import { useAuth } from '../../../hooks/useAuth';
+import { userHasPurchasedCourseBySlug } from '../../../lib/clientCourseAccess';
+import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 
 /** Botones de conversión + Menú para reutilizar en barra flotante. */
 export const CourseBottomBarButtons = () => {
+  const router = useRouter();
+  const auth = useAuth();
   const nav = useMembershipNav();
-  const { cursoConfig, landingPath, plansSectionId } = useCursoLanding();
-  const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
+  const { cursoConfig, slug, checkoutStartPath } = useCursoLanding();
+  const [applyPressed, setApplyPressed] = useState(false);
   if (!nav) return null;
   const { toggleNav, showNav } = nav;
-  const ctaBarraMovil = cursoConfig.navegacion.ctaBarraMovil;
-  const ctaClass = `font-montserrat font-light text-xs tracking-[0.12em] uppercase rounded-full px-4 py-2 transition-all duration-200 shrink-0 ${showNav ? 'text-white border border-white/80 hover:bg-white hover:text-palette-ink hover:border-white' : 'bg-black text-white border border-black hover:bg-palette-steel hover:border-palette-steel hover:text-palette-ink'}`;
+  const yaEsAlumno = userHasPurchasedCourseBySlug(auth.user, slug);
+
+  const handleApply = () => {
+    if (yaEsAlumno) {
+      router.push(cursoConfig.hero.rutaUsuarioSuscriptor || '/biblioteca');
+      return;
+    }
+    trackCursoLandingEvent('curso_inscripcion_click', { slug });
+    router.push(checkoutStartPath);
+  };
+
+  const ctaClass = `max-w-[16.5rem] whitespace-normal text-center font-montserrat font-light text-[11px] leading-snug tracking-[0.06em] uppercase rounded-full border px-3.5 py-2 transition-colors duration-100 active:border-palette-sage-cream active:bg-palette-sage-cream active:text-palette-ink ${
+    applyPressed
+      ? 'border-palette-sage-cream bg-palette-sage-cream text-palette-ink'
+      : showNav
+        ? 'border-white/80 text-white hover:border-white hover:bg-white hover:text-palette-ink'
+        : 'border-black bg-black text-white hover:border-palette-steel hover:bg-palette-steel hover:text-palette-ink'
+  }`;
 
   return (
     <>
-      {!ventaPorLlamada ? (
-        <Link href={`${landingPath}#${plansSectionId}`} className={ctaClass}>
-          {ctaBarraMovil}
-        </Link>
-      ) : null}
+      <button
+        type="button"
+        onClick={handleApply}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          setApplyPressed(true);
+          try {
+            e.currentTarget.setPointerCapture(e.pointerId);
+          } catch {
+            /* Si el puntero ya no está activo, el color sage igual queda aplicado. */
+          }
+        }}
+        onPointerUp={() => setApplyPressed(false)}
+        onPointerCancel={() => setApplyPressed(false)}
+        className={ctaClass}
+      >
+        {yaEsAlumno ? 'Entrar a la escuela' : cursoConfig.hero.ctaTexto?.trim() || 'Quiero sumarme'}
+        <span aria-hidden> →</span>
+      </button>
       <button
         type="button"
         onClick={toggleNav}
-        className={`font-montserrat font-light text-xs tracking-[0.12em] uppercase rounded-full px-4 py-2 transition-all duration-200 shrink-0 inline-flex items-center justify-center gap-1 ${
+        className={`font-montserrat font-light text-xs tracking-[0.12em] uppercase rounded-full border px-4 py-2 transition-all duration-200 shrink-0 inline-flex items-center justify-center gap-1 active:border-palette-sage-cream active:bg-palette-sage-cream active:text-palette-ink ${
           showNav
-            ? 'bg-white text-palette-ink border border-white hover:bg-palette-steel hover:border-palette-steel hover:text-palette-ink'
-            : 'bg-white text-palette-ink border border-white/80 hover:bg-palette-cream hover:border-white'
+            ? 'border-palette-sage-cream bg-palette-sage-cream text-palette-ink'
+            : 'border-white/80 bg-white text-palette-ink hover:border-white hover:bg-palette-cream'
         }`}
       >
         {showNav ? <IoCloseOutline className="h-5 w-5" /> : <span>Menú</span>}
@@ -46,7 +82,7 @@ const CourseMobileBottomBar = () => {
 
   return (
     <div
-      className="fixed bottom-0 left-0 right-0 z-[210] flex items-center justify-end md:hidden px-4 py-3"
+      className="fixed bottom-0 left-0 right-0 z-[210] flex w-full items-center justify-center  px-4 py-3 backdrop-blur-[2px] md:hidden"
       style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom, 0))' }}
     >
       <div className="flex items-center justify-center gap-3">

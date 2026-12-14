@@ -25,16 +25,19 @@
 ## Regla no negociable: inputs con texto visible
 
 Ver `CLAUDE.md` § Non-Negotiable Constraints regla 2. Todo `<input>`, `<textarea>`, `<select>` —
-admin o público — lleva:
+admin o público — lleva color de texto y fondo explícitos, con contraste AA.
+
+En formularios claros:
 
 ```jsx
 className="... text-gray-900 bg-white placeholder:text-gray-500"
 ```
 
-(`<select>` no necesita `placeholder:text-gray-500`.) Esto aplica incluso a componentes de MUI
-(`TextField`, `Select`, etc.) vía `sx`/`slotProps`/clases equivalentes cuando el componente hereda
-color claro de un tema oscuro — el objetivo es que el valor y el placeholder sean legibles sobre fondo
-claro, sin importar el mecanismo de estilado usado en ese componente puntual.
+(`<select>` no necesita `placeholder:text-gray-500`.) En una superficie oscura de la plataforma se
+acepta `text-palette-cream` sobre un fondo oscuro explícito, si el contraste llega a AA. Un
+`<select>` nativo en oscuro lleva `color-scheme: dark`. Esto aplica incluso a componentes de MUI
+(`TextField`, `Select`, etc.) vía `sx`/`slotProps`/clases equivalentes: el objetivo es que el valor
+y el placeholder sean legibles sobre el fondo real del campo, sin importar el mecanismo de estilado.
 
 ## Rutas duplicadas en inglés y español — cómo decidir cuál tocar
 
