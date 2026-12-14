@@ -9,7 +9,7 @@ import {
   weekDayKeysMontevideo,
   weekKeyMontevideo,
 } from './montevideo';
-import { processWeekFromInitial } from './processWeek';
+import { processIsComplete, processWeekFromInitial } from './processWeek';
 
 export type ActivitySource = 'web' | 'admin' | 'system';
 
@@ -259,12 +259,13 @@ export async function recomputeUserProductStats(
   const initial = await PhysicalAssessment.findOne({
     userId: uid,
     productId: pid,
-    moment: 'week0',
+    moment: 'week_0',
     status: 'completed',
   })
     .select('completedAt')
     .lean();
   const processWeek = processWeekFromInitial(initial?.completedAt || null);
+  const processComplete = processIsComplete(initial?.completedAt || null);
 
   // moduleProgress: % clases completed por timelineIndex
   const classes = await CourseClass.find({
@@ -329,6 +330,7 @@ export async function recomputeUserProductStats(
         moduleProgress,
         livesAttended,
         processWeek,
+        processComplete,
         lastActivityAt,
         practiceDaysByProcessWeek,
         practiceMinutesByDayKey,
@@ -374,6 +376,7 @@ export function serializeStats(doc: any) {
     moduleProgress,
     livesAttended: Number(doc.livesAttended) || 0,
     processWeek: Number(doc.processWeek) || 0,
+    processComplete: Boolean(doc.processComplete),
     lastActivityAt: doc.lastActivityAt
       ? new Date(doc.lastActivityAt).toISOString()
       : null,

@@ -10,11 +10,7 @@ import { parseCursoPublicationDate } from '../../../../../lib/cursoLandingPublic
 import { normalizeCursoLandingConfig } from '../../../../../types/cursoLanding';
 import { buildComparison, loadStudentState, perceptionComparison, progressSnapshot, selectComparisonRange } from '../../../../../lib/physicalAssessment/store.mjs';
 import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
-import UserProductStats from '../../../../../models/userProductStatsModel';
-import {
-  recomputeUserProductStats,
-  serializeStats,
-} from '../../../../../lib/activity/recordActivity';
+import { recomputeUserProductStats } from '../../../../../lib/activity/recordActivity';
 import { getQuestsForUser } from '../../../../../lib/activity/quests';
 import { requireUser } from '../../../../../lib/physicalAssessment/requireUser';
 
@@ -44,15 +40,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     const same = !before || !after || before.id === after.id;
     const snapshot = progressSnapshot(state.definition, state.attempts);
 
-    let activityStats = serializeStats(
-      await UserProductStats.findOne({
-        userId: user._id,
-        productId: product._id,
-      }).lean()
-    );
-    if (!activityStats) {
-      activityStats = await recomputeUserProductStats(user._id, product._id);
-    }
+    const activityStats = await recomputeUserProductStats(user._id, product._id);
 
     let quests = null;
     try {

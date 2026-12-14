@@ -12,9 +12,9 @@ export function CursoAmbientGlow({ className = '' }: { className?: string }) {
       className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
       aria-hidden
     >
-      <div className="absolute -left-24 top-0 h-[28rem] w-[28rem] rounded-full bg-palette-sage/[0.09] blur-[100px]" />
-      <div className="absolute -right-16 top-40 h-[22rem] w-[22rem] rounded-full bg-palette-sage/[0.05] blur-[90px]" />
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/25 to-transparent" />
+      <div className="absolute -left-24 top-0 h-[28rem] w-[28rem] rounded-full bg-palette-sage-cream/[0.09] blur-[100px]" />
+      <div className="absolute -right-16 top-40 h-[22rem] w-[22rem] rounded-full bg-palette-sage-cream/[0.05] blur-[90px]" />
+      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage-cream/25 to-transparent" />
     </div>
   );
 }
@@ -100,7 +100,7 @@ export function WeekProgressRing({
           cy={size / 2}
           r={r}
           fill="none"
-          stroke="#acae89"
+          stroke="#e8e9d4"
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
@@ -147,19 +147,19 @@ export function WeekDayStrip({
             transition={{ delay: 0.05 * i, duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             className={`flex min-h-[52px] min-w-[2.5rem] flex-1 flex-col items-center justify-center gap-1.5 rounded-2xl border transition ${
               on
-                ? 'border-palette-sage/50 bg-palette-sage/20 shadow-[0_0_24px_-8px_rgba(172,174,137,0.55)]'
+                ? 'border-palette-sage-cream/50 bg-palette-sage-cream/20 shadow-[0_0_24px_-8px_rgba(232,233,212,0.55)]'
                 : 'border-white/10 bg-white/[0.04]'
             }`}
           >
             <span
               className={`font-montserrat text-[12px] font-medium ${
-                on ? 'text-palette-sage' : 'text-palette-cream/45'
+                on ? 'text-palette-sage-cream' : 'text-palette-cream/45'
               }`}
             >
               {WEEKDAY_SHORT[i]}
             </span>
             <span
-              className={`h-2 w-2 rounded-full ${on ? 'bg-palette-sage' : 'bg-white/20'}`}
+              className={`h-2 w-2 rounded-full ${on ? 'bg-palette-sage-cream' : 'bg-white/20'}`}
             />
           </motion.div>
         );
@@ -183,7 +183,7 @@ export function AnimatedBar({
   const reduce = useReducedMotion();
   const width = `${Math.min(100, Math.max(0, percent))}%`;
   const fill =
-    tone === 'cream' ? 'bg-palette-cream' : 'bg-palette-sage';
+    tone === 'cream' ? 'bg-palette-cream' : 'bg-palette-sage-cream';
 
   return (
     <div className={`overflow-hidden rounded-full bg-white/10 ${className}`}>
@@ -219,7 +219,7 @@ export function SparkBars({
           <div key={point.label} className="flex min-w-0 flex-1 flex-col items-center gap-1.5">
             <div className="flex h-32 w-full items-end rounded-xl bg-white/[0.05] px-1 pb-1">
               <motion.div
-                className="w-full rounded-lg bg-gradient-to-t from-palette-sage/80 to-palette-sage"
+                className="w-full rounded-lg bg-gradient-to-t from-palette-sage-cream/80 to-palette-sage-cream"
                 initial={{ height: reduce ? `${h}%` : 0 }}
                 animate={{ height: `${h}%` }}
                 transition={{ duration: 0.7, delay: 0.08 * i, ease: [0.22, 1, 0.36, 1] }}
@@ -264,9 +264,9 @@ export function ModuleProgressList({
 }
 
 export function oliveCellClass(minutes: number): string {
-  if (minutes >= 30) return 'bg-palette-sage';
-  if (minutes >= 12) return 'bg-palette-sage/70';
-  return 'bg-palette-sage/45';
+  if (minutes >= 30) return 'bg-palette-sage-cream';
+  if (minutes >= 12) return 'bg-palette-sage-cream/70';
+  return 'bg-palette-sage-cream/45';
 }
 
 /** Celda del heatmap con hover. */
@@ -296,9 +296,9 @@ export function HeatCell({
       animate={{ scale: 1 }}
       transition={{ delay, duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
       whileHover={hit ? { scale: 1.15 } : undefined}
-      className={`aspect-square w-full rounded-[4px] ${tone} ${
-        current ? 'ring-1 ring-palette-sage/80 ring-offset-1 ring-offset-palette-ink' : ''
-      } ${future && !hit ? 'opacity-40' : ''} ${hit ? 'cursor-default shadow-[0_0_12px_-6px_rgba(172,174,137,0.7)]' : ''}`}
+      className={`h-4 w-4 rounded-[3px] ${tone} ${
+        future && !hit ? 'opacity-40' : ''
+      } ${hit ? 'cursor-default' : ''}`}
     />
   );
 }
@@ -310,10 +310,10 @@ export function AchievementGlow({ children }: { children: ReactNode }) {
       initial={{ scale: 0.97 }}
       animate={{ scale: 1 }}
       transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-      className="relative overflow-hidden rounded-2xl border border-palette-sage/40 bg-palette-sage/15 px-5 py-4"
+      className="relative overflow-hidden rounded-2xl border border-palette-sage-cream/40 bg-palette-sage-cream/15 px-5 py-4"
     >
       <div
-        className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-palette-sage/25 blur-2xl"
+        className="pointer-events-none absolute -right-8 -top-8 h-28 w-28 rounded-full bg-palette-sage-cream/25 blur-2xl"
         aria-hidden
       />
       <div className="relative">{children}</div>

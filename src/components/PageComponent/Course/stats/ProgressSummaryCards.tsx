@@ -12,6 +12,7 @@ import {
 
 type Props = {
   processWeek: number;
+  processComplete?: boolean;
   activeDaysThisWeek: number;
   weeklyGoalDays: number;
   practiceDaysTotal: number;
@@ -22,6 +23,7 @@ type Props = {
 
 export default function ProgressSummaryCards({
   processWeek,
+  processComplete = false,
   activeDaysThisWeek,
   weeklyGoalDays,
   practiceDaysTotal,
@@ -29,7 +31,7 @@ export default function ProgressSummaryCards({
   hasActivity,
   practicaHref,
 }: Props) {
-  const weekPct = Math.min(100, Math.round((processWeek / 12) * 100));
+  const weekPct = processComplete ? 100 : Math.min(100, Math.round((processWeek / 12) * 100));
   const daysPct =
     weeklyGoalDays > 0
       ? Math.min(100, Math.round((activeDaysThisWeek / weeklyGoalDays) * 100))
@@ -38,7 +40,9 @@ export default function ProgressSummaryCards({
   if (!hasActivity) {
     return (
       <Card className={tremorCardClass}>
-        <p className={tremorLabelClass}>Semana {processWeek} de 12</p>
+        <p className={tremorLabelClass}>
+          {processComplete ? 'Proceso completo' : `Semana ${processWeek} de 12`}
+        </p>
         <ProgressBar
           value={weekPct}
           color={TREMOR_DATA_COLOR}
@@ -59,13 +63,17 @@ export default function ProgressSummaryCards({
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <Card className={tremorCardClass}>
         <Text className={tremorLabelClass}>Semana del proceso</Text>
-        <Metric className={`mt-2 ${tremorMetricClass}`}>
-          {processWeek}
-          <span className="text-[1rem] font-normal text-palette-cream/50">
-            {' '}
-            de 12
-          </span>
-        </Metric>
+        {processComplete ? (
+          <Metric className={`mt-2 ${tremorMetricClass}`}>Proceso completo</Metric>
+        ) : (
+          <Metric className={`mt-2 ${tremorMetricClass}`}>
+            {processWeek}
+            <span className="text-[1rem] font-normal text-palette-cream/50">
+              {' '}
+              de 12
+            </span>
+          </Metric>
+        )}
         <ProgressBar
           value={weekPct}
           color={TREMOR_DATA_COLOR}

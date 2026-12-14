@@ -13,6 +13,7 @@ import AssessmentPhotoThumb from './AssessmentPhotoThumb';
 import CursoAppShell from './CursoAppShell';
 import {
   hubBlockTitle,
+  hubBody,
   hubBodyMuted,
   hubEyebrow,
   hubMeta,
@@ -26,16 +27,16 @@ import {
   Reveal,
 } from './cursoAppViz';
 import ProgressSummaryCards from './stats/ProgressSummaryCards';
+import {
+  progressConsistencyErrors,
+  summarizePractice,
+} from '../../../lib/activity/progressConsistency.mjs';
 
 const compareSelectClass =
   'mt-1.5 w-full appearance-none rounded-xl border border-white/[0.12] bg-white/[0.05] bg-[length:12px] bg-[right_12px_center] bg-no-repeat px-3 py-3 pr-10 text-sm text-palette-cream [color-scheme:dark] focus:border-palette-sage focus:outline-none';
 const compareSelectChevron =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%23787867' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
 
-const EvaluationCompareList = dynamic(
-  () => import('./stats/EvaluationCompareList'),
-  { ssr: false }
-);
 const PerceptionLineChart = dynamic(
   () => import('./stats/PerceptionLineChart'),
   { ssr: false }
@@ -53,6 +54,8 @@ type Point = {
   completedAt?: string | null;
   photoKey?: string;
   photoMeta?: { bodySide?: string; orientation?: string } | null;
+  levelIndex?: number | null;
+  levelCount?: number;
 };
 
 type ActivityStats = {
@@ -64,6 +67,7 @@ type ActivityStats = {
   classesCompleted: number;
   livesAttended: number;
   processWeek: number;
+  processComplete?: boolean;
   moduleProgress: Record<string, number>;
   practiceDaysByProcessWeek: Record<string, string[]>;
   practiceMinutesByDayKey?: Record<string, number>;
@@ -76,6 +80,7 @@ type Payload = {
   timeline: {
     id: string;
     label: string;
+    moment?: string;
     completedAt: string | null;
     context?: { trainsNow?: string; goal?: string; discomfort?: string };
     reflection?: string;
@@ -136,14 +141,6 @@ function weekdayMon0(dayKey: string): number {
   return (utcDay + 6) % 7;
 }
 
-function countPracticeDays(byWeek: Record<string, string[]> | undefined): number {
-  if (!byWeek) return 0;
-  const all = new Set<string>();
-  for (const days of Object.values(byWeek)) {
-    for (const dk of days || []) all.add(dk);
-  }
-  return all.size;
-}
 
 function formatDate(value?: string | null) {
   if (!value) return '';
@@ -159,20 +156,46 @@ function SectionCard({
   title,
   children,
   delay = 0,
+  compact = false,
 }: {
   eyebrow: string;
   title: string;
   children: React.ReactNode;
   delay?: number;
+  compact?: boolean;
 }) {
   return (
-    <Reveal delay={delay} className={`mt-8 md:mt-10 ${cardClass}`}>
+    <Reveal
+      delay={delay}
+      className={`mt-8 md:mt-10 ${
+        compact
+          ? 'rounded-[1.5rem] border border-white/[0.08] bg-white/[0.04] px-4 py-3 md:px-5 md:py-3'
+          : cardClass
+      }`}
+    >
       <p className={hubEyebrow}>{eyebrow}</p>
-      <h2 className={`mt-2 ${hubSectionTitle}`}>{title}</h2>
-      <div className="mt-6">{children}</div>
+      <h2 className={`${compact ? 'mt-1 font-montserrat text-[1.15rem] font-medium leading-tight tracking-tight text-palette-cream' : `mt-2 ${hubSectionTitle}`}`}>{title}</h2>
+      <div className={compact ? 'mt-2' : 'mt-6'}>{children}</div>
     </Reveal>
   );
 }
+
+function deltaChip(resultType: string, before?: Point, after?: Point) {
+  if (typeof before?.number !== 'number' || typeof after?.number !== 'number') return '';
+  const delta = after.number - before.number;
+  const unit = resultType === 'seconds_bilateral' ? 's' : 'rep';
+  return `${delta > 0 ? '+' : ''}${delta} ${unit}`;
+}
+
+function bestLevelPoint(points: Point[]) {
+  return points.reduce<Point | null>((best, point) => {
+    if (typeof point.levelIndex !== 'number') return best;
+    if (!best || (best.levelIndex ?? -1) < point.levelIndex) return point;
+    return best;
+  }, null);
+}
+
+const LONG_ANSWERS = new Set(['goal', 'discomfort', 'reflection', 'trains']);
 
 function buildDemoStats(vista: string): ActivityStats | null {
   if (vista === 'vacia') {
@@ -185,6 +208,7 @@ function buildDemoStats(vista: string): ActivityStats | null {
       classesCompleted: 0,
       livesAttended: 0,
       processWeek: 1,
+      processComplete: false,
       moduleProgress: { percibir: 0, ordenar: 0, construir: 0 },
       practiceDaysByProcessWeek: {},
       practiceMinutesByDayKey: {},
@@ -210,10 +234,11 @@ function buildDemoStats(vista: string): ActivityStats | null {
       practiceMinutesThisWeek: 55,
       activeDaysThisWeek: 2,
       weeklyGoalDays: 3,
-      activeWeeksTotal: 2,
+      activeWeeksTotal: 3,
       classesCompleted: 4,
       livesAttended: 1,
       processWeek: 3,
+      processComplete: false,
       moduleProgress: { percibir: 45, ordenar: 10, construir: 0 },
       practiceDaysByProcessWeek: days,
       practiceMinutesByDayKey: minutes,
@@ -241,10 +266,11 @@ function buildDemoStats(vista: string): ActivityStats | null {
       practiceMinutesThisWeek: 48,
       activeDaysThisWeek: 3,
       weeklyGoalDays: 3,
-      activeWeeksTotal: 9,
+      activeWeeksTotal: 12,
       classesCompleted: 28,
       livesAttended: 6,
       processWeek: 12,
+      processComplete: true,
       moduleProgress: { percibir: 100, ordenar: 100, construir: 85 },
       practiceDaysByProcessWeek: days,
       practiceMinutesByDayKey: minutes,
@@ -255,14 +281,16 @@ function buildDemoStats(vista: string): ActivityStats | null {
 
 function ConstancyGrid({
   processWeek,
+  processComplete,
   byWeek,
   minutesByDay,
 }: {
   processWeek: number;
+  processComplete?: boolean;
   byWeek: Record<string, string[]>;
   minutesByDay: Record<string, number>;
 }) {
-  const current = Math.min(12, Math.max(1, processWeek || 1));
+  const current = processComplete ? 0 : Math.min(12, Math.max(1, processWeek || 1));
 
   const cells = useMemo(() => {
     const map = new Map<string, { minutes: number; dayKey: string }>();
@@ -278,92 +306,102 @@ function ConstancyGrid({
   }, [byWeek, minutesByDay]);
 
   return (
-    <div className="overflow-x-auto pb-1">
-      <div className="mb-4 flex flex-wrap items-center gap-4 text-[12px] text-palette-cream/50">
+    <div>
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-[14px] text-palette-cream/60">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage-cream/45" /> Poco
+          <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/45" /> Poco
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage-cream/70" /> Medio
+          <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/70" /> Medio
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-[3px] bg-palette-sage-cream" /> Más minutos
+          <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream" /> Más minutos
         </span>
       </div>
 
-      <div className="hidden min-w-[520px] md:block">
-        <div
-          className="grid gap-1.5"
-          style={{ gridTemplateColumns: '2rem repeat(12, minmax(0, 1fr))' }}
-        >
-          <span />
-          {Array.from({ length: 12 }, (_, i) => (
-            <span
-              key={`h-${i}`}
-              className={`text-center font-montserrat text-[14px] font-medium ${
-                i + 1 === current ? 'text-palette-sage-cream' : 'text-palette-cream/55'
-              }`}
-            >
-              S{i + 1}
-            </span>
-          ))}
-          {WEEKDAY_LABELS.map((label, dayIdx) => (
-            <div key={`row-${dayIdx}`} className="contents">
-              <span className="flex items-center font-montserrat text-[14px] font-medium text-palette-cream/55">
+      <div className="hidden md:block">
+        <div className="flex w-max items-start gap-1">
+          <div className="flex w-5 flex-col gap-1 pt-5">
+            {WEEKDAY_LABELS.map((label) => (
+              <span
+                key={label}
+                className="flex h-4 items-center font-montserrat text-[14px] font-medium leading-none text-palette-cream/60"
+              >
                 {label}
               </span>
-              {Array.from({ length: 12 }, (_, weekIdx) => {
-                const week = weekIdx + 1;
-                const hit = cells.get(`${week}-${dayIdx}`);
-                return (
-                  <HeatCell
-                    key={`${week}-${dayIdx}`}
-                    minutes={hit ? hit.minutes : null}
-                    future={week > current}
-                    current={week === current}
-                    title={hit?.dayKey}
-                    delay={0.01 * (weekIdx + dayIdx * 0.3)}
-                  />
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="md:hidden">
-        <div
-          className="grid gap-1.5"
-          style={{ gridTemplateColumns: '2.25rem repeat(7, minmax(0, 1fr))' }}
-        >
-          <span />
-          {WEEKDAY_LABELS.map((label, i) => (
-            <span
-              key={`mh-${i}`}
-              className="text-center font-montserrat text-[14px] font-medium text-palette-cream/55"
-            >
-              {label}
-            </span>
-          ))}
+            ))}
+          </div>
           {Array.from({ length: 12 }, (_, weekIdx) => {
             const week = weekIdx + 1;
+            const isCurrent = week === current;
             return (
-              <div key={`mrow-${week}`} className="contents">
+              <div
+                key={`col-${week}`}
+                className={`flex flex-col gap-1 ${
+                  isCurrent ? 'rounded-md border border-palette-sage-cream/70 px-0.5 py-0.5' : 'px-0.5 py-0.5'
+                }`}
+              >
                 <span
-                  className={`flex items-center font-montserrat text-[14px] font-medium ${
-                    week === current ? 'text-palette-sage-cream' : 'text-palette-cream/55'
+                  className={`h-4 text-center font-montserrat text-[14px] font-medium leading-none ${
+                    isCurrent ? 'text-palette-sage-cream' : 'text-palette-cream/60'
                   }`}
                 >
                   S{week}
                 </span>
-                {Array.from({ length: 7 }, (_, dayIdx) => {
+                {WEEKDAY_LABELS.map((_, dayIdx) => {
+                  const hit = cells.get(`${week}-${dayIdx}`);
+                  return (
+                    <HeatCell
+                      key={`${week}-${dayIdx}`}
+                      minutes={hit ? hit.minutes : null}
+                      future={current > 0 && week > current}
+                      title={hit?.dayKey}
+                      delay={0.01 * (weekIdx + dayIdx * 0.3)}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="md:hidden">
+        <div className="mb-1 flex w-max gap-1 pl-8">
+          {WEEKDAY_LABELS.map((label) => (
+            <span
+              key={`mh-${label}`}
+              className="w-4 text-center font-montserrat text-[14px] font-medium text-palette-cream/60"
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+        <div className="flex w-max flex-col gap-1">
+          {Array.from({ length: 12 }, (_, weekIdx) => {
+            const week = weekIdx + 1;
+            const isCurrent = week === current;
+            return (
+              <div
+                key={`mrow-${week}`}
+                className={`flex items-center gap-1 ${
+                  isCurrent ? 'rounded-md border border-palette-sage-cream/70 px-1 py-0.5' : 'px-1 py-0.5'
+                }`}
+              >
+                <span
+                  className={`w-6 font-montserrat text-[14px] font-medium ${
+                    isCurrent ? 'text-palette-sage-cream' : 'text-palette-cream/60'
+                  }`}
+                >
+                  S{week}
+                </span>
+                {WEEKDAY_LABELS.map((_, dayIdx) => {
                   const hit = cells.get(`${week}-${dayIdx}`);
                   return (
                     <HeatCell
                       key={`m-${week}-${dayIdx}`}
                       minutes={hit ? hit.minutes : null}
-                      future={week > current}
-                      current={week === current}
+                      future={current > 0 && week > current}
                       delay={0.012 * (weekIdx + dayIdx)}
                     />
                   );
@@ -438,14 +476,30 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
 
   const demoStats = buildDemoStats(vista);
   const stats = demoStats || data?.activityStats || null;
+  const practice = summarizePractice(stats);
   const processWeek = Math.min(12, Math.max(1, stats?.processWeek || 1));
-  const practiceDaysTotal = countPracticeDays(stats?.practiceDaysByProcessWeek);
+  const processComplete = Boolean(stats?.processComplete);
+  const practiceDaysTotal = practice.practiceDaysTotal;
   const hasActivity =
     practiceDaysTotal > 0 ||
-    (stats?.classesCompleted || 0) > 0 ||
-    (stats?.practiceMinutesTotal || 0) > 0;
+    practice.classesCompleted > 0 ||
+    practice.practiceMinutesTotal > 0;
   const practicaHref = cursoContenidoPath(slug);
   const demoEvaluation = vista === 'semana12';
+  const compareFrom = from || data?.selected?.from || data?.timeline?.[0]?.id || '';
+  const compareTo = to || data?.selected?.to || data?.timeline?.[data.timeline.length - 1]?.id || '';
+
+  useEffect(() => {
+    if (!stats || process.env.NODE_ENV === 'production') return;
+    const errors = progressConsistencyErrors({
+      ...stats,
+      practiceMinutesTotal: practice.practiceMinutesTotal,
+    });
+    if (practiceDaysTotal !== practice.practiceDaysTotal) {
+      errors.push('El resumen y la grilla no cuentan los mismos días.');
+    }
+    if (errors.length) console.warn('[progreso]', errors.join(' '));
+  }, [stats, practice.practiceDaysTotal, practice.practiceMinutesTotal, practiceDaysTotal]);
 
   return (
     <MainSideBar where="membership" flowLayout>
@@ -474,10 +528,11 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
               <Reveal delay={0.05} className="mt-8 md:mt-10">
                 <ProgressSummaryCards
                   processWeek={processWeek}
+                  processComplete={processComplete}
                   activeDaysThisWeek={stats.activeDaysThisWeek}
                   weeklyGoalDays={stats.weeklyGoalDays}
                   practiceDaysTotal={practiceDaysTotal}
-                  classesCompleted={stats.classesCompleted}
+                  classesCompleted={practice.classesCompleted}
                   hasActivity={hasActivity}
                   practicaHref={practicaHref}
                 />
@@ -485,7 +540,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
             ) : null}
 
             {stats ? (
-              <SectionCard eyebrow="Práctica" title="Constancia" delay={0.08}>
+              <SectionCard eyebrow="Práctica" title="Constancia" delay={0.08} compact>
                 {!hasActivity ? (
                   <div className="flex flex-col items-start gap-4">
                     <p className={hubBodyMuted}>
@@ -497,19 +552,20 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   </div>
                 ) : (
                   <>
-                    <p className={`mb-5 ${hubBodyMuted}`}>
-                      {stats.activeWeeksTotal}{' '}
-                      {stats.activeWeeksTotal === 1
+                    <p className={`mb-3 ${hubBodyMuted}`}>
+                      {practice.paintedWeeks}{' '}
+                      {practice.paintedWeeks === 1
                         ? 'semana activa'
                         : 'semanas activas'}{' '}
                       · {practiceDaysTotal}{' '}
                       {practiceDaysTotal === 1 ? 'día' : 'días'}
-                      {stats.practiceMinutesTotal > 0
-                        ? ` · ${stats.practiceMinutesTotal} min`
+                      {practice.practiceMinutesTotal > 0
+                        ? ` · ${practice.practiceMinutesTotal} min`
                         : ''}
                     </p>
                     <ConstancyGrid
                       processWeek={processWeek}
+                      processComplete={processComplete}
                       byWeek={stats.practiceDaysByProcessWeek || {}}
                       minutesByDay={stats.practiceMinutesByDayKey || {}}
                     />
@@ -525,7 +581,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                     href={data.current.href}
                     className="group mb-6 flex flex-col gap-1 rounded-[1.25rem] border border-palette-sage-cream/40 bg-gradient-to-br from-palette-sage-cream/20 to-transparent px-5 py-5 shadow-[0_0_40px_-16px_rgba(232,233,212,0.55)] transition hover:from-palette-sage-cream/25"
                   >
-                    <span className="font-montserrat text-[11px] font-medium uppercase tracking-[0.16em] text-palette-sage-cream">
+                    <span className="font-montserrat text-[14px] font-medium text-palette-sage-cream">
                       Pendiente
                     </span>
                     <span className="font-montserrat text-[18px] font-medium tracking-tight text-white">
@@ -537,144 +593,171 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   </Link>
                 ) : null}
 
-                {demoEvaluation && !data?.timeline?.length ? (
-                  <div className="space-y-4">
-                    <p className={hubBlockTitle}>Evaluación inicial → Semana 12</p>
-                    <p className={hubBodyMuted}>
-                      Más estabilidad al sostener. La percepción de esfuerzo bajó.
+                {data?.tests?.length ? (
+                  <div>
+                    <h3 className={hubSectionTitle}>Tu cambio</h3>
+                    <p className={`mt-2 ${hubBodyMuted}`}>
+                      De la evaluación inicial a la última.
                     </p>
-                    <EvaluationCompareList
-                      items={[
-                        {
-                          id: 'demo-sostener',
-                          name: 'Sostener',
-                          beforeNumber: 4,
-                          afterNumber: 7,
-                          beforeLabel: 'Inicio',
-                          afterLabel: 'S12',
-                          changeText: '+3',
-                        },
-                      ]}
-                    />
-                  </div>
-                ) : null}
-
-                {data?.timeline?.length ? (
-                  <ol className="space-y-6">
-                    {data.timeline.map((item) => (
-                      <li
-                        key={item.id}
-                        className="border-b border-white/10 pb-6 last:border-0 last:pb-0"
-                      >
-                        <p className={hubBlockTitle}>{item.label}</p>
-                        {item.completedAt ? (
-                          <p className={`mt-1 ${hubMeta}`}>{formatDate(item.completedAt)}</p>
-                        ) : null}
-                        {(item.answers || [])
-                          .filter((answer) => answer.value)
-                          .map((answer) => (
-                            <p key={answer.questionId} className={`mt-3 ${hubBodyMuted}`}>
-                              <span className="text-palette-cream">
-                                {answer.promptSnapshot}:
-                              </span>{' '}
-                              {answer.value}
+                    {data.options.length > 1 ? (
+                      <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                        <label className="block text-[14px] text-palette-cream/65">
+                          Desde
+                          <select
+                            className={compareSelectClass}
+                            style={{ backgroundImage: compareSelectChevron }}
+                            value={compareFrom}
+                            onChange={(event) => setFrom(event.target.value)}
+                          >
+                            {data.options.map((option) => (
+                              <option key={option.id} value={option.id}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="block text-[14px] text-palette-cream/65">
+                          Hasta
+                          <select
+                            className={compareSelectClass}
+                            style={{ backgroundImage: compareSelectChevron }}
+                            value={compareTo}
+                            onChange={(event) => setTo(event.target.value)}
+                          >
+                            {data.options.map((option) => (
+                              <option key={option.id} value={option.id}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                      </div>
+                    ) : null}
+                    <ul className="mt-6 space-y-5">
+                      {data.tests.map((test) => {
+                        const before = test.points.find((point) => point.assessmentId === compareFrom) || test.points[0];
+                        const after = test.points.find((point) => point.assessmentId === compareTo) || test.points[test.points.length - 1];
+                        const chip = test.resultType === 'level' ? '' : deltaChip(test.resultType, before, after);
+                        const best = test.resultType === 'level' ? bestLevelPoint(test.points) : null;
+                        const showBest =
+                          best &&
+                          after &&
+                          typeof after.levelIndex === 'number' &&
+                          typeof best.levelIndex === 'number' &&
+                          after.levelIndex < best.levelIndex;
+                        const steps = before?.levelCount || after?.levelCount || 0;
+                        return (
+                          <li key={test.id} className="border-b border-white/10 pb-5 last:border-0">
+                            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                              <p className={hubBlockTitle}>{test.name}</p>
+                              {chip ? (
+                                <span className="rounded-full bg-palette-sage-cream/15 px-2.5 py-1 font-montserrat text-[14px] font-medium text-palette-sage-cream">
+                                  {chip}
+                                </span>
+                              ) : null}
+                            </div>
+                            <p className="mt-2 font-montserrat text-[15px] leading-snug">
+                              <span className="text-palette-cream/70">{before?.text || 'Sin dato'}</span>
+                              <span className="mx-2 text-palette-cream/40">→</span>
+                              <span className="font-medium text-palette-sage-cream">{after?.text || 'Sin dato'}</span>
                             </p>
-                          ))}
-                        {!item.answers?.length && item.context?.trainsNow ? (
-                          <p className={`mt-3 ${hubBodyMuted}`}>{item.context.trainsNow}</p>
-                        ) : null}
-                        {!item.answers?.length && item.context?.goal ? (
-                          <p className={`mt-2 ${hubBodyMuted}`}>{item.context.goal}</p>
-                        ) : null}
-                        {!item.answers?.length && item.context?.discomfort ? (
-                          <p className={`mt-2 ${hubBodyMuted}`}>{item.context.discomfort}</p>
-                        ) : null}
-                        {item.reflection ? (
-                          <p className={`mt-3 ${hubBodyMuted}`}>{item.reflection}</p>
-                        ) : null}
-                      </li>
-                    ))}
-                  </ol>
-                ) : !demoEvaluation ? (
+                            {test.resultType === 'level' && steps > 0 ? (
+                              <div className="mt-3 flex gap-1" aria-hidden>
+                                {Array.from({ length: steps }, (_, index) => {
+                                  const reached = typeof after?.levelIndex === 'number' && index <= after.levelIndex;
+                                  const initial = before?.levelIndex === index;
+                                  return (
+                                    <span
+                                      key={index}
+                                      className={`h-2 flex-1 rounded-full ${
+                                        reached ? 'bg-palette-sage-cream' : 'bg-white/10'
+                                      } ${initial ? 'ring-1 ring-palette-cream/50' : ''}`}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            ) : null}
+                            {showBest ? (
+                              <p className={`mt-2 ${hubMeta}`}>Tu mejor marca: {best?.text}</p>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {data.perception.length ? (
+                      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+                        {data.perception.map((item) => {
+                          const before = item.points.find((point) => point.assessmentId === compareFrom) || item.points[0];
+                          const after = item.points.find((point) => point.assessmentId === compareTo) || item.points[item.points.length - 1];
+                          return (
+                            <div key={item.id} className="rounded-2xl border border-white/10 bg-white/[0.03] px-3 py-3">
+                              <p className="font-montserrat text-[14px] text-palette-cream/65">{item.label}</p>
+                              <p className="mt-1 font-montserrat text-[22px] font-medium tracking-tight text-white">
+                                {before?.number ?? '—'}
+                                <span className="mx-1 text-palette-cream/40">→</span>
+                                <span className="text-palette-sage-cream">{after?.number ?? '—'}</span>
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </div>
+                ) : demoEvaluation ? (
+                  <div>
+                    <h3 className={hubSectionTitle}>Tu cambio</h3>
+                    <p className={`mt-2 ${hubBodyMuted}`}>De la evaluación inicial a la última.</p>
+                  </div>
+                ) : (
                   <p className={hubBodyMuted}>
                     Cuando completes una evaluación, el recorrido queda guardado acá.
                   </p>
-                ) : null}
+                )}
 
-                {data?.tests?.length ? (
-                  <div className="mt-8 border-t border-white/10 pt-8">
-                    <EvaluationCompareList
-                      items={data.tests.map((test) => {
-                        const numeric = test.points.filter(
-                          (p) => typeof p.number === 'number'
-                        );
-                        const first = numeric[0];
-                        const last = numeric[numeric.length - 1];
-                        const delta =
-                          typeof first?.number === 'number' &&
-                          typeof last?.number === 'number'
-                            ? last.number - first.number
-                            : null;
-                        return {
-                          id: test.id,
-                          name: test.name,
-                          levelText:
-                            test.resultType === 'level'
-                              ? test.points
-                                  .map((p) => p.text)
-                                  .filter(Boolean)
-                                  .join(' → ') || null
-                              : null,
-                          beforeLabel: first?.label || 'Inicial',
-                          afterLabel: last?.label || 'Última',
-                          beforeNumber:
-                            test.resultType === 'level' ? null : first?.number ?? null,
-                          afterNumber:
-                            test.resultType === 'level' ? null : last?.number ?? null,
-                          changeText:
-                            delta != null
-                              ? `${delta > 0 ? '+' : ''}${delta}${
-                                  test.resultType === 'number' ? ' repeticiones' : ''
-                                }`
-                              : data.comparison.find((c) => c.testId === test.id)?.change,
-                        };
-                      })}
-                    />
-                    {data.tests.map((test) => {
+                {data?.tests?.some((test) => test.photoEnabled) ? (
+                  <div className="mt-8 border-t border-white/10 pt-6">
+                    <h3 className={hubSectionTitle}>Fotos</h3>
+                    <p className={`mt-2 ${hubBodyMuted}`}>
+                      Antes y después, de costado, en plegado, sentadilla y hombros.
+                    </p>
+                    {data.tests.filter((test) => test.photoEnabled).map((test) => {
                       const photoPoints = test.points.filter((point) => point.photoKey);
-                      if (!test.photoEnabled || !photoPoints.length) return null;
+                      const first = photoPoints[0];
+                      const last = photoPoints[photoPoints.length - 1];
+                      const pair = first && last && first.photoKey !== last.photoKey ? [first, last] : first ? [first] : [];
+                      if (!pair.length) {
+                        return (
+                          <p key={`photos-${test.id}`} className={`mt-4 ${hubBodyMuted}`}>
+                            {test.name}: todavía no hay una foto guardada.
+                          </p>
+                        );
+                      }
                       return (
-                        <div key={`photos-${test.id}`} className="mt-6">
-                          <p className={hubBlockTitle}>{test.name} · fotos</p>
+                        <div key={`photos-${test.id}`} className="mt-5">
+                          <p className={hubBlockTitle}>{test.name}</p>
                           <div className="mt-3 grid grid-cols-2 gap-3">
-                            {photoPoints.map((point) => (
+                            {pair.map((point, index) => (
                               <div
                                 key={`${point.label}-${point.photoKey}`}
-                                className="overflow-hidden rounded-2xl bg-black/40 ring-1 ring-white/10"
+                                className="relative overflow-hidden rounded-2xl bg-black/40 ring-1 ring-white/10"
                                 data-ph-block
                               >
-                                <AssessmentPhotoThumb
-                                  slug={slug}
-                                  photoKey={point.photoKey || ''}
-                                />
-                                <div className="bg-white/[0.06] px-3 py-2.5">
-                                  <p className="font-montserrat text-[14px] font-medium text-palette-cream">
-                                    {point.label}
-                                  </p>
-                                  <p className={hubMeta}>
-                                    {formatDate(point.completedAt)}
-                                  </p>
+                                <AssessmentPhotoThumb slug={slug} photoKey={point.photoKey || ''} />
+                                <div className="flex items-center justify-between bg-white/[0.06] px-3 py-2">
+                                  <div>
+                                    <p className="font-montserrat text-[14px] font-medium text-palette-cream">
+                                      {pair.length === 1 ? point.label : index === 0 ? 'Antes' : 'Después'}
+                                    </p>
+                                    <p className={hubMeta}>{point.label}</p>
+                                  </div>
                                   <button
                                     type="button"
+                                    aria-label={`Borrar foto de ${test.name}`}
                                     disabled={busyKey === point.photoKey}
-                                    className="mt-1.5 min-h-[44px] text-[13px] text-red-300 underline disabled:opacity-50"
-                                    onClick={() =>
-                                      point.photoKey && deletePhoto(point.photoKey)
-                                    }
+                                    className="inline-flex h-9 w-9 items-center justify-center rounded-full text-palette-cream/70 transition hover:bg-white/10 hover:text-palette-cream disabled:opacity-50"
+                                    onClick={() => point.photoKey && deletePhoto(point.photoKey)}
                                   >
-                                    {busyKey === point.photoKey
-                                      ? 'Borrando…'
-                                      : 'Borrar foto'}
+                                    {busyKey === point.photoKey ? '…' : '×'}
                                   </button>
                                 </div>
                               </div>
@@ -686,10 +769,65 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   </div>
                 ) : null}
 
+                {data?.timeline?.length ? (
+                  <details className="mt-8 border-t border-white/10 pt-6">
+                    <summary className="cursor-pointer font-montserrat text-[16px] font-medium text-palette-cream">
+                      Ver todas las evaluaciones
+                    </summary>
+                    <ol className="mt-5 space-y-6">
+                      {data.timeline.map((item) => {
+                        const answers = (item.answers || []).filter((answer) => answer.value);
+                        const reflectionAlready =
+                          Boolean(item.reflection) &&
+                          answers.some(
+                            (answer) =>
+                              answer.questionId === 'reflection' || answer.value === item.reflection
+                          );
+                        return (
+                          <li key={item.id} className="border-b border-white/10 pb-5 last:border-0">
+                            <p className={hubBlockTitle}>{item.label}</p>
+                            {item.completedAt ? (
+                              <p className={`mt-1 ${hubMeta}`}>{formatDate(item.completedAt)}</p>
+                            ) : null}
+                            <dl className="mt-3 space-y-2">
+                              {answers
+                                .filter((answer) => !LONG_ANSWERS.has(answer.questionId))
+                                .map((answer) => (
+                                  <div key={answer.questionId} className="grid grid-cols-1 gap-1 sm:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+                                    <dt className="font-montserrat text-[14px] text-palette-cream/65">{answer.promptSnapshot}</dt>
+                                    <dd className="font-montserrat text-[14px] text-palette-cream">{answer.value}</dd>
+                                  </div>
+                                ))}
+                            </dl>
+                            {answers
+                              .filter((answer) => LONG_ANSWERS.has(answer.questionId))
+                              .map((answer) => (
+                                <p key={answer.questionId} className={`mt-3 ${hubBody}`}>
+                                  {answer.value}
+                                </p>
+                              ))}
+                            {!answers.length && item.context?.trainsNow ? (
+                              <p className={`mt-3 ${hubBody}`}>{item.context.trainsNow}</p>
+                            ) : null}
+                            {!answers.length && item.context?.goal ? (
+                              <p className={`mt-2 ${hubBody}`}>{item.context.goal}</p>
+                            ) : null}
+                            {!answers.length && item.context?.discomfort ? (
+                              <p className={`mt-2 ${hubBody}`}>{item.context.discomfort}</p>
+                            ) : null}
+                            {item.reflection && !reflectionAlready ? (
+                              <p className={`mt-3 ${hubBody}`}>{item.reflection}</p>
+                            ) : null}
+                          </li>
+                        );
+                      })}
+                    </ol>
+                  </details>
+                ) : null}
+
                 {data?.perception?.length ? (
-                  <div className="mt-10 border-t border-white/10 pt-8">
-                    <p className={hubEyebrow}>Percepción</p>
-                    <h3 className={`mt-2 ${hubSectionTitle}`}>Cómo te sentís</h3>
+                  <div className="mt-8 border-t border-white/10 pt-6">
+                    <h3 className={hubSectionTitle}>Cómo te sentís</h3>
                     <div className="mt-5">
                       <PerceptionLineChart
                         series={data.perception.map((item) => ({
@@ -699,64 +837,6 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                           points: item.points,
                         }))}
                       />
-                    </div>
-                  </div>
-                ) : null}
-
-                {data && data.options.length > 1 ? (
-                  <div className="mt-10 border-t border-white/10 pt-8">
-                    <p className={hubEyebrow}>Comparar</p>
-                    <h3 className={`mt-2 ${hubSectionTitle}`}>Comparar</h3>
-                    <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      <label className="block text-[14px] text-palette-cream/65">
-                        Desde
-                        <select
-                          className={compareSelectClass}
-                          style={{ backgroundImage: compareSelectChevron }}
-                          value={from}
-                          onChange={(event) => setFrom(event.target.value)}
-                        >
-                          {data.options.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="block text-[14px] text-palette-cream/65">
-                        Hasta
-                        <select
-                          className={compareSelectClass}
-                          style={{ backgroundImage: compareSelectChevron }}
-                          value={to}
-                          onChange={(event) => setTo(event.target.value)}
-                        >
-                          {data.options.map((option) => (
-                            <option key={option.id} value={option.id}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                    <div className="mt-6 space-y-4">
-                      {data.comparison.map((item) => (
-                        <article
-                          key={item.testId}
-                          className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3"
-                        >
-                          <p className={hubBlockTitle}>{item.name}</p>
-                          <p className={`mt-1 ${hubBodyMuted}`}>{item.change}</p>
-                        </article>
-                      ))}
-                      {data.perceptionComparison.map((item) => (
-                        <article
-                          key={item.key}
-                          className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3"
-                        >
-                          <p className={hubBlockTitle}>{item.label} · {item.change}</p>
-                        </article>
-                      ))}
                     </div>
                   </div>
                 ) : null}
@@ -834,7 +914,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
 
                 {(data?.quests?.completed || []).length > 0 ? (
                   <div className="mt-10">
-                    <p className={hubEyebrow}>Logrados</p>
+                    <p className="font-montserrat text-[15px] font-medium text-palette-cream">Logrados</p>
                     <ul className="mt-4 space-y-4">
                       {data!.quests!.completed.map((q) => (
                         <li

@@ -51,7 +51,7 @@ export async function getGroupActivityPanel(productId: string) {
     UserProductStats.find({ productId: pid, userId: { $in: studentIds } }).lean(),
     PhysicalAssessment.find({
       productId: pid,
-      moment: 'week0',
+      moment: 'week_0',
       status: 'completed',
     })
       .select('userId completedAt')

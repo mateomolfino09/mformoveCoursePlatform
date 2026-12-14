@@ -370,6 +370,8 @@ export function progressSnapshot(definition, attempts) {
         photoKey: assessmentPhotoKey(result?.photoKey),
         photoMeta: result?.photoMeta || null,
         angles: result?.angles || null,
+        levelIndex: levelIndex(test, result),
+        levelCount: test.resultType === 'level' ? (test.options || []).length : 0,
       };
     }),
   }));
@@ -381,6 +383,7 @@ export function progressSnapshot(definition, attempts) {
     shortLabel: String(question.shortLabel || '').trim(),
     points: completed.map((attempt) => ({
       label: momentLabel(attempt.moment, attempt.sequence),
+      assessmentId: attempt.id,
       number: perceptionNumber(attempt, question.id),
     })),
   }));
@@ -393,6 +396,12 @@ function perceptionNumber(attempt, key) {
   if (!found || found.value === '') return null;
   const number = Number(found.value);
   return Number.isFinite(number) ? number : null;
+}
+
+function levelIndex(test, result) {
+  if (!result || result.couldNotDo || test.resultType !== 'level') return null;
+  const index = (test.options || []).findIndex((option) => option.value === result.level);
+  return index >= 0 ? index : null;
 }
 
 function numericPoint(test, result) {

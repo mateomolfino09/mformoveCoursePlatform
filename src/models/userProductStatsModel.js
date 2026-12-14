@@ -25,6 +25,7 @@ const userProductStatsSchema = new mongoose.Schema(
     livesAttended: { type: Number, default: 0 },
     /** Semana del proceso de 12 semanas desde la evaluación inicial (1–12). */
     processWeek: { type: Number, default: 0 },
+    processComplete: { type: Boolean, default: false },
     lastActivityAt: { type: Date, default: null },
     /**
      * Días practicados por semana del proceso (para el calendario de constancia).

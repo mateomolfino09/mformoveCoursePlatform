@@ -24,7 +24,7 @@ async function resolveProcessWeek(
   const initial = await PhysicalAssessment.findOne({
     userId,
     productId,
-    moment: 'week0',
+    moment: 'week_0',
     status: 'completed',
   })
     .select('completedAt')
@@ -42,7 +42,7 @@ async function evaluateCondition(
   const eventType = String(cond.eventType || '');
 
   if (eventType === 'assessment_completed') {
-    const moment = String(cond.moment || 'week0');
+    const moment = String(cond.moment || 'week_0') === 'week0' ? 'week_0' : String(cond.moment || 'week_0');
     const found = await PhysicalAssessment.findOne({
       userId,
       productId,
