@@ -122,7 +122,7 @@ export default function CursoSectionLocked({ slug, seccion }: Props) {
                     source: 'locked_section',
                   })
                 }
-                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-palette-sage px-6 text-[14px] font-semibold text-palette-ink transition hover:bg-palette-sage-soft"
+                className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-palette-sage-cream px-6 text-[14px] font-semibold text-palette-ink transition hover:bg-palette-cream"
               >
                 Sumarme a Cuerpo Autónomo
               </Link>

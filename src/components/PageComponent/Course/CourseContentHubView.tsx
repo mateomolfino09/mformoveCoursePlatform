@@ -127,7 +127,7 @@ const contentMax = `${CURSO_APP_CONTENT_MAX} mx-auto`;
 
 /** Mismos CTAs que secciones oscuras de la landing (CourseCTA, CoursePlans). */
 const btnPrimaryDarkClass =
-  'inline-flex items-center justify-center rounded-full bg-palette-cream text-palette-ink border-2 border-palette-cream/80 font-montserrat font-semibold text-xs uppercase tracking-[0.1em] px-4 py-2 md:text-base md:tracking-[0.14em] md:px-8 md:py-3.5 hover:bg-palette-sage hover:border-palette-sage hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-lg';
+  'inline-flex items-center justify-center rounded-full bg-palette-cream text-palette-ink border-2 border-palette-cream/80 font-montserrat font-semibold text-xs uppercase tracking-[0.1em] px-4 py-2 md:text-base md:tracking-[0.14em] md:px-8 md:py-3.5 hover:bg-palette-sage-cream hover:border-palette-sage-cream hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-lg';
 
 export default function CourseContentHubView({ data }: Props) {
   const dispatch = useAppDispatch();
@@ -456,7 +456,7 @@ export default function CourseContentHubView({ data }: Props) {
                 className="pointer-events-none absolute inset-0 overflow-hidden"
                 aria-hidden
               >
-                <div className="absolute -right-20 top-10 h-72 w-72 rounded-full bg-palette-sage/[0.08] blur-[90px]" />
+                <div className="absolute -right-20 top-10 h-72 w-72 rounded-full bg-palette-sage-cream/[0.08] blur-[90px]" />
               </div>
               <div className={`relative ${contentPadding}`}>
                 <div className={contentMax}>
@@ -483,9 +483,9 @@ export default function CourseContentHubView({ data }: Props) {
                               target="_blank"
                               rel="noopener noreferrer"
                               download
-                              className="group flex h-full flex-col overflow-hidden rounded-[1.35rem] border border-white/[0.08] bg-white/[0.04] transition hover:border-palette-sage/40 hover:bg-white/[0.06]"
+                              className="group flex h-full flex-col overflow-hidden rounded-[1.35rem] border border-white/[0.08] bg-white/[0.04] transition hover:border-palette-sage-cream/40 hover:bg-white/[0.06]"
                             >
-                              <div className="flex aspect-[16/10] items-center justify-center bg-palette-sage/10 text-palette-sage">
+                              <div className="flex aspect-[16/10] items-center justify-center bg-palette-sage-cream/10 text-palette-sage-cream">
                                 <DocumentArrowDownIcon className="h-9 w-9 transition group-hover:scale-105" />
                               </div>
                               <div className="flex flex-1 flex-col px-4 py-4 md:px-5">
@@ -499,7 +499,7 @@ export default function CourseContentHubView({ data }: Props) {
                                     {recurso.descripcion}
                                   </p>
                                 ) : null}
-                                <span className="mt-3 font-montserrat text-[12px] font-semibold uppercase tracking-[0.12em] text-palette-sage">
+                                <span className="mt-3 font-montserrat text-[12px] font-semibold uppercase tracking-[0.12em] text-palette-sage-cream">
                                   Descargar
                                 </span>
                               </div>
@@ -520,7 +520,7 @@ export default function CourseContentHubView({ data }: Props) {
                         <li key={recurso.recursoId}>
                           <Link
                             href={cursoRecursoPath(slug, recurso.recursoId)}
-                            className="group flex h-full flex-col overflow-hidden rounded-[1.35rem] border border-white/[0.08] bg-white/[0.04] transition hover:border-palette-sage/40 hover:bg-white/[0.06]"
+                            className="group flex h-full flex-col overflow-hidden rounded-[1.35rem] border border-white/[0.08] bg-white/[0.04] transition hover:border-palette-sage-cream/40 hover:bg-white/[0.06]"
                           >
                             <div className="relative aspect-[16/10] overflow-hidden bg-black/40">
                               {thumb ? (
@@ -531,11 +531,11 @@ export default function CourseContentHubView({ data }: Props) {
                                   className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
                                 />
                               ) : (
-                                <div className="flex h-full w-full items-center justify-center text-palette-sage">
+                                <div className="flex h-full w-full items-center justify-center text-palette-sage-cream">
                                   <PlayIcon className="h-9 w-9" />
                                 </div>
                               )}
-                              <span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-palette-sage text-palette-ink shadow-[0_0_24px_-6px_rgba(172,174,137,0.7)]">
+                              <span className="absolute bottom-3 right-3 flex h-10 w-10 items-center justify-center rounded-full bg-palette-sage-cream text-palette-ink shadow-[0_0_24px_-6px_rgba(232,233,212,0.7)]">
                                 <PlayIcon className="h-5 w-5" />
                               </span>
                             </div>

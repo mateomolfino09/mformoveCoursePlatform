@@ -80,7 +80,7 @@ export default function CursoComunidad({ slug }: Props) {
           <CursoAmbientGlow />
           <main className={`relative ${CURSO_APP_CONTENT_CLASS} pb-28 pt-24 md:pb-24 md:pt-28`}>
             <Reveal>
-              <p className="font-montserrat text-[12px] font-medium uppercase tracking-[0.18em] text-palette-sage/80">
+              <p className="font-montserrat text-[12px] font-medium uppercase tracking-[0.18em] text-palette-sage-cream/80">
                 {programName}
               </p>
               <h1 className="mt-2 font-montserrat text-[clamp(2rem,5vw,2.75rem)] font-semibold leading-[1.05] tracking-tight text-white">

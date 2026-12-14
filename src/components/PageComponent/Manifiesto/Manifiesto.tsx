@@ -8,11 +8,6 @@ import FooterProfile from '../Profile/FooterProfile';
 import { getSiteWhatsappUrl } from '../../../lib/siteContact';
 import { landingEyebrowDark } from '../../../constants/landingSectionDesign';
 
-/** Solo en local: notas entre corchetes para Mateo. Nunca en producción. */
-const SHOW_DEV_NOTES =
-  process.env.NODE_ENV === 'development' ||
-  process.env.NEXT_PUBLIC_SHOW_MANIFIESTO_NOTES === '1';
-
 /**
  * Fotos elegidas (Cloudinary public IDs):
  * - Hero: my_uploads/fondos/DSC00708_copy_k9gwfn.jpg → /eventos (hero)
@@ -23,8 +18,8 @@ const BIO_IMAGE = 'my_uploads/plaza/IMG_0333_mheawa';
 
 const PAGE_SHELL = 'mx-auto w-full max-w-6xl px-5 md:px-8';
 const TEXT_COL = 'max-w-[640px]';
-const ACCENT = 'text-palette-sage';
-const BODY_MUTED = 'text-palette-stone';
+const ACCENT = 'text-palette-sage-cream';
+const BODY_MUTED = 'text-palette-sage-cream';
 const DIVIDER = 'border-white/10';
 
 const PRINCIPLES = [
@@ -53,15 +48,15 @@ const PRINCIPLES = [
 const METHOD_STEPS = [
   {
     title: 'Percibir',
-    body: 'Aprender a notar cómo te movés hoy, dónde hay rango, dónde falta y qué compensa.',
+    body: 'Aprender a escuchar tu cuerpo, reconocer sus sensaciones y comprender cómo te relacionás con el movimiento.',
   },
   {
     title: 'Ordenar',
-    body: 'Darle a cada articulación el rango y el control que le faltan, en el orden correcto.',
+    body: 'Entender cómo tus hábitos, tu entorno y tu vida cotidiana influyen en tu cuerpo, para crear condiciones que te permitan moverte y entrenar mejor.',
   },
   {
     title: 'Construir',
-    body: 'Sumar fuerza y habilidades sobre esa base, hasta armar tu propia práctica.',
+    body: 'Desarrollar fuerza, movilidad y coordinación, aprendiendo los principios que te permiten mejorar tus capacidades y entrenar con mayor criterio.',
   },
 ] as const;
 
@@ -138,15 +133,6 @@ function SectionFade({
   );
 }
 
-function DevNote({ children }: { children: ReactNode }) {
-  if (!SHOW_DEV_NOTES) return null;
-  return (
-    <p className="mt-3 rounded-sm border border-dashed border-palette-sage/40 bg-palette-sage/10 px-3 py-2 font-montserrat text-[13px] leading-relaxed text-palette-sage">
-      {children}
-    </p>
-  );
-}
-
 export default function Manifiesto() {
   const whatsappUrl = getSiteWhatsappUrl();
 
@@ -170,17 +156,17 @@ export default function Manifiesto() {
           <div className="absolute inset-0 bg-gradient-to-t from-palette-ink via-palette-ink/20 to-palette-ink/35" />
         </div>
 
-        <div className={`relative z-10 flex min-h-[100svh] items-end pb-20 pt-28 md:min-h-screen md:pb-28 md:pt-36`}>
+        <div className="relative z-10 flex min-h-[100svh] items-center pb-28 pt-20 md:min-h-screen md:items-end md:pb-28 md:pt-36">
           <SectionFade eager className={`${PAGE_SHELL}`}>
             <div className="max-w-3xl">
               <p className={landingEyebrowDark}>Manifiesto</p>
-              <h1 className="mt-5 text-[2.5rem] font-bold leading-[1.05] tracking-tight sm:text-[2.85rem] md:text-[4.25rem] md:leading-[1.02] lg:text-[4.75rem]">
-                <span className="block text-palette-stone">
+              <h1 className="mt-4 text-[2.25rem] font-bold leading-[1.05] tracking-tight sm:mt-5 sm:text-[2.85rem] md:text-[4.25rem] md:leading-[1.02] lg:text-[4.75rem]">
+                <span className="block text-palette-sage-cream">
                   Tu cuerpo no necesita otra rutina.
                 </span>
                 <span className="mt-1 block text-white md:mt-2">Necesita que lo entiendas.</span>
               </h1>
-              <p className="mt-6 max-w-[640px] text-[17px] font-normal leading-[1.6] text-white/75 md:text-[18px]">
+              <p className="mt-5 max-w-[640px] text-[16px] font-normal leading-[1.55] text-white/75 sm:mt-6 sm:text-[17px] md:text-[18px] md:leading-[1.6]">
                 MMOVE existe para que dejes de seguir ejercicios a ciegas y aprendas a leer, ordenar
                 y construir tu propio movimiento.
               </p>
@@ -253,9 +239,6 @@ export default function Manifiesto() {
             <h2 className="mt-4 text-[2.15rem] font-bold leading-[1.1] tracking-tight text-white md:text-[3rem]">
               Cuerpo Autónomo
             </h2>
-            <DevNote>
-              [Mateo: confirmar que estas tres descripciones reflejan los módulos]
-            </DevNote>
           </div>
 
           <div className="mt-10 grid gap-8 md:grid-cols-3 md:gap-0">
@@ -264,14 +247,14 @@ export default function Manifiesto() {
                 key={step.title}
                 className={`relative md:px-6 ${
                   index > 0
-                    ? 'border-t border-palette-sage/25 pt-8 md:border-l md:border-t-0 md:pt-0'
+                    ? 'border-t border-palette-sage-cream/25 pt-8 md:border-l md:border-t-0 md:pt-0'
                     : 'md:pl-0'
                 } ${index === METHOD_STEPS.length - 1 ? 'md:pr-0' : ''}`}
               >
-                <p className={`text-[11px] font-semibold uppercase tracking-[0.2em] ${ACCENT}`}>
-                  {String(index + 1).padStart(2, '0')}
-                </p>
-                <p className="mt-3 text-[24px] font-semibold leading-tight text-white md:text-[28px]">
+                <p className="text-[24px] font-semibold leading-tight text-white md:text-[28px]">
+                  <span className={ACCENT}>
+                    {String(index + 1).padStart(2, '0')} —
+                  </span>{' '}
                   {step.title}
                 </p>
                 <p
@@ -316,25 +299,22 @@ export default function Manifiesto() {
               className={`mt-6 space-y-5 text-[17px] font-normal leading-[1.6] text-white/75 md:text-[18px]`}
             >
               <p>
-                Soy Mateo Molfino, profesor de movimiento en Uruguay.
-                {SHOW_DEV_NOTES ? (
-                  <>
-                    {' '}
-                    <span className={BODY_MUTED}>
-                      [Desde cuándo enseñás y de dónde viene tu práctica: completar en 1–2 frases].
-                    </span>
-                  </>
-                ) : null}
+                Soy Mateo Molfino, profesor de movimiento en Uruguay. Hace más de cinco años que
+                trabajo con el cuerpo y el entrenamiento, explorando herramientas del yoga, la
+                calistenia y distintas disciplinas del movimiento.
               </p>
               <p>
-                Doy clases en Montevideo y acompaño a alumnos online con Cuerpo Autónomo y la
-                mentoría 1:1.
+                Doy clases presenciales en Montevideo y acompaño a alumnos de todo el mundo a través
+                de Cuerpo Autónomo y mentorías personalizadas online.
               </p>
-              {SHOW_DEV_NOTES ? (
-                <p className={BODY_MUTED}>
-                  [Por qué creaste MMOVE, en una frase tuya: completar].
-                </p>
-              ) : null}
+              <p>
+                Creé MMOVE porque creo que entrenar no debería tratarse solamente de repetir
+                ejercicios, sino de{' '}
+                <span className="font-semibold text-white">
+                  desarrollar un cuerpo fuerte, móvil y capaz, y aprender a entenderlo para seguir
+                  explorando sus posibilidades.
+                </span>
+              </p>
             </div>
             <a
               href="https://www.instagram.com/mateo.move/"
@@ -415,7 +395,7 @@ export default function Manifiesto() {
             href="https://www.instagram.com/mateo.move/"
             target="_blank"
             rel="noopener noreferrer"
-            className={`mt-5 font-montserrat text-[15px] ${ACCENT} underline decoration-palette-sage/50 underline-offset-4 transition hover:text-palette-cream hover:decoration-palette-cream`}
+            className={`mt-5 font-montserrat text-[15px] ${ACCENT} underline decoration-palette-sage-cream/50 underline-offset-4 transition hover:text-palette-cream hover:decoration-palette-cream`}
           >
             o escribime por Instagram
           </a>

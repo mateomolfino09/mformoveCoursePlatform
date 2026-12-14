@@ -56,6 +56,8 @@ module.exports = {
           'sage-ring': '#c9db6b',
           'sage-mid': '#d2d3b4',
           'sage-soft': '#c5c6a6',
+          /* Oliva casi crema — acento suave sobre ink (Manifiesto, etc.) */
+          'sage-cream': '#e8e9d4',
           stone: '#787867',
           steel: '#8f9db3',
           skysteel: '#e0ecff',
@@ -69,17 +71,17 @@ module.exports = {
           white: '#FAF8F4',
           cream: '#FAF8F4',
         },
-        /* Escala para charts Tremor (colors={["sage"]}) — acento = sage-vivid */
+        /* Escala para charts Tremor (colors={["sage"]}) — acento = sage-cream */
         sage: {
-          50: '#f6f6ef',
-          100: '#ececd9',
-          200: '#dfe0c3',
-          300: '#d2d3b4',
-          400: '#c5c6a6',
-          500: '#8fad3a',
-          600: '#6b8e23',
-          700: '#5a7a1e',
-          800: '#424B54',
+          50: '#f7f7ef',
+          100: '#f1f2e4',
+          200: '#e8e9d4',
+          300: '#e8e9d4',
+          400: '#e8e9d4',
+          500: '#e8e9d4',
+          600: '#d2d3b4',
+          700: '#c5c6a6',
+          800: '#acae89',
           900: '#141411',
           950: '#0a0a08',
         },
@@ -88,9 +90,9 @@ module.exports = {
           brand: {
             faint: '#1a1a16',
             muted: '#2a2a24',
-            subtle: '#c5c6a6',
-            DEFAULT: '#8fad3a',
-            emphasis: '#6b8e23',
+            subtle: '#e8e9d4',
+            DEFAULT: '#e8e9d4',
+            emphasis: '#d2d3b4',
             inverted: '#141411',
           },
           background: {
@@ -103,7 +105,7 @@ module.exports = {
             DEFAULT: 'rgba(255,255,255,0.12)',
           },
           ring: {
-            DEFAULT: '#8fad3a',
+            DEFAULT: '#e8e9d4',
           },
           content: {
             subtle: '#787867',
@@ -117,9 +119,9 @@ module.exports = {
           brand: {
             faint: '#1a1a16',
             muted: '#2a2a24',
-            subtle: '#c5c6a6',
-            DEFAULT: '#8fad3a',
-            emphasis: '#6b8e23',
+            subtle: '#e8e9d4',
+            DEFAULT: '#e8e9d4',
+            emphasis: '#d2d3b4',
             inverted: '#141411',
           },
           background: {
@@ -132,7 +134,7 @@ module.exports = {
             DEFAULT: 'rgba(255,255,255,0.12)',
           },
           ring: {
-            DEFAULT: '#8fad3a',
+            DEFAULT: '#e8e9d4',
           },
           content: {
             subtle: '#787867',

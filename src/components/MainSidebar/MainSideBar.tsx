@@ -87,7 +87,8 @@ const MainSideBar = ({
       {showLegacyHeader && showNav ? (
         <MainSideBarDash showNav={showNav} where={where} toggleNav={toggleNav}/>
       ) : null}
-      {snap.loginForm ? <LoginModal /> : null}
+      {/* En sitio el modal vive en SitioShell (evita doble mount). */}
+      {snap.loginForm && !inSitio ? <LoginModal /> : null}
       {wrapWithAppNav ? (
         <CursoAppShell slug={appNavSlug}>{content}</CursoAppShell>
       ) : (

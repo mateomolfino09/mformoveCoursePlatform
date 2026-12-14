@@ -34,17 +34,28 @@ const Mentorship = ({ plans, origin, plansLoading = false, plansError = null }: 
   }, [auth.user]);
 
   const handleScroll = (event: any) => {
-    const isScrolled = event.target.scrollTop;
+    const scrollTop = event.target.scrollTop ?? 0;
 
-    if (isScrolled === 0) {
+    if (scrollTop === 0) {
       dispatch(toggleScroll(false));
     } else {
       dispatch(toggleScroll(true));
     }
 
+    // Mismo canal que Course: SitioHeader pone fondo opaco al scrollear.
+    window.dispatchEvent(
+      new CustomEvent('course-scroll', {
+        detail: {
+          scrollTop,
+          scrollHeight: event.target.scrollHeight,
+          clientHeight: event.target.clientHeight,
+        },
+      })
+    );
+
     const max = event.target.scrollHeight - event.target.clientHeight;
     if (max <= 0) return;
-    const scrollPercentage = Math.round((isScrolled / max) * 100);
+    const scrollPercentage = Math.round((scrollTop / max) * 100);
     const bucket = Math.floor(scrollPercentage / 25) * 25;
     if (bucket > 0 && bucket !== lastTrackedDepth.current && bucket % 25 === 0) {
       lastTrackedDepth.current = bucket;

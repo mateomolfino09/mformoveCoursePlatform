@@ -4,7 +4,7 @@ export const hubEyebrow =
   'font-montserrat text-[11px] uppercase tracking-[0.2em] text-palette-cream/70 font-medium';
 
 export const hubMicroLabel =
-  'font-montserrat text-[11px] uppercase tracking-[0.16em] text-palette-sage/85 font-medium';
+  'font-montserrat text-[11px] uppercase tracking-[0.16em] text-palette-sage-cream/85 font-medium';
 
 export const hubHeroTitle =
   'font-montserrat text-[clamp(1.75rem,4.2vw,2.75rem)] font-medium leading-[1.12] tracking-tight text-palette-cream';
@@ -25,7 +25,7 @@ export const hubMeta =
   'font-montserrat text-[12px] font-normal text-palette-cream/55';
 
 export const hubPieceNumber =
-  'font-montserrat text-[13px] font-medium tabular-nums text-palette-sage/80 shrink-0';
+  'font-montserrat text-[13px] font-medium tabular-nums text-palette-sage-cream/80 shrink-0';
 
 /** Variantes sobre fondo cream — contraste WCAG AA (texto ≥ 4,5:1). */
 export const hubEyebrowOnLight =
@@ -60,14 +60,14 @@ export const hubAccentIconOnLight = 'text-palette-granite/50';
 
 /** CTA principal con acento sage / verde oliva (solo acción primaria de la pantalla). */
 export const hubPrimaryCtaOnLight =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-palette-sage px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:bg-palette-sage-soft';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-palette-sage-cream px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:bg-palette-cream';
 
 export const hubSecondaryCtaOnLight =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-palette-ink/25 px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:border-palette-ink';
 
 /** CTAs sobre fondo ink (área Cuerpo Autónomo). */
 export const hubPrimaryCta =
-  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-palette-sage px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:bg-palette-sage-soft';
+  'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-palette-sage-cream px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-ink transition hover:bg-palette-cream';
 
 export const hubSecondaryCta =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-palette-cream/35 px-5 font-montserrat text-[13px] font-semibold tracking-wide text-palette-cream transition hover:border-palette-cream/60 hover:bg-palette-cream/10';

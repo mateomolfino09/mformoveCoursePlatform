@@ -5,6 +5,7 @@
  * Uso:
  *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs
  *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs --skip-transcode
+ *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs --only=hombros
  */
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -24,8 +25,9 @@ const SOURCE_DIR =
 
 const TMP_DIR = join(process.cwd(), '.tmp', 'assessment-videos');
 const SKIP_TRANSCODE = process.argv.includes('--skip-transcode');
+const ONLY = (process.argv.find((arg) => arg.startsWith('--only=')) || '').slice('--only='.length);
 
-/** Mapeo archivo → slot de la evaluación. Sin hombros (todavía no hay video). */
+/** Mapeo archivo → slot de la evaluación. */
 const JOBS = [
   { file: 'INTRO.mp4', slot: 'intro', kind: 'demo' },
   { file: 'PLEGADO FULL.mp4', slot: 'plegado', kind: 'demo' },
@@ -38,6 +40,8 @@ const JOBS = [
   { file: 'LEVANTARSE PREVIEW.mp4', slot: 'silla', kind: 'preview' },
   { file: 'EQUILIBRIO FULL.mp4', slot: 'equilibrio', kind: 'demo' },
   { file: 'EQUILIBRIO PREVIEW.mp4', slot: 'equilibrio', kind: 'preview' },
+  { file: 'HOMBROS FULL.mp4', slot: 'hombros', kind: 'demo' },
+  { file: 'HOMBROS PREVIEW.mp4', slot: 'hombros', kind: 'preview' },
 ];
 
 function run(cmd, args) {
@@ -127,8 +131,11 @@ async function main() {
   if (!product) throw new Error('No está el producto cuerpo-autonomo en test');
   const definition = await ensureDefinition({ ...product, cursoConfig: product.cursoConfig }, { create: true });
 
+  const jobs = ONLY ? JOBS.filter((job) => job.slot === ONLY) : JOBS;
+  if (!jobs.length) throw new Error(`No hay videos para --only=${ONLY}`);
+
   const uploaded = [];
-  for (const job of JOBS) {
+  for (const job of jobs) {
     const sourcePath = join(SOURCE_DIR, job.file);
     if (!existsSync(sourcePath)) {
       console.warn(`SKIP falta archivo: ${job.file}`);
@@ -177,7 +184,6 @@ async function main() {
       demoVideoKey: t.demoVideoKey || '',
       previewVideoKey: t.previewVideoKey || '',
     })),
-    hombros: 'sin video (no había archivo)',
   }, null, 2));
 
   await mongoose.disconnect();

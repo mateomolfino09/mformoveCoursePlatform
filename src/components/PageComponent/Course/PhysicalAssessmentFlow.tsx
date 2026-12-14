@@ -19,7 +19,7 @@ import {
   hubSecondaryCta,
   hubSectionTitle,
 } from './courseHubTypography';
-import CursoAppShell from './CursoAppShell';
+import CursoAppShell, { CURSO_APP_NAV_WIDTH_CLASS } from './CursoAppShell';
 import { capturePostHog } from '../../../lib/analytics/posthogClient';
 import { PH } from '../../../lib/analytics/events';
 
@@ -135,6 +135,27 @@ const emptyResult = (testId: string): Result => ({
   angleSource: '',
   modelVersion: '',
 });
+
+function testAnswered(test: Test, saved?: Result) {
+  if (!saved) return false;
+  if (saved.couldNotDo) return true;
+  if (test.resultType === 'level') return Boolean(saved.level);
+  if (test.resultType === 'reps') return saved.reps != null;
+  if (test.resultType === 'variant_reps') return Boolean(saved.variant) && saved.reps != null;
+  return saved.secondsRight != null && saved.secondsLeft != null;
+}
+
+function testAnswerError(test: Test, saved?: Result) {
+  if (testAnswered(test, saved)) return '';
+  if (test.resultType === 'level') return `Elegí un nivel en ${test.name}, o marcá que no la pudiste hacer.`;
+  if (test.resultType === 'reps') return `Anotá las repeticiones de ${test.name}, o marcá que no la pudiste hacer.`;
+  if (test.resultType === 'variant_reps') return `Completá la variante y las repeticiones de ${test.name}, o marcá que no la pudiste hacer.`;
+  return `Anotá los segundos de ${test.name} en cada pierna, o marcá que no la pudiste hacer.`;
+}
+
+function firstOpenTest(tests: Test[], results: Result[]) {
+  return tests.findIndex((test) => !testAnswered(test, results.find((item) => item.testId === test.id)));
+}
 
 function hydrateAnswers(attempt: Attempt | null): Record<string, string> {
   const answers: Record<string, string> = {};
@@ -280,8 +301,23 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
     const attempt = data?.attempt;
     if (!attempt || attempt.status === 'completed') return;
     setAnswers(hydrateAnswers(attempt));
-    setResults(tests.map((test) => attempt.results.find((result) => result.testId === test.id) || emptyResult(test.id)));
+    const hydrated = tests.map((test) => attempt.results.find((result) => result.testId === test.id) || emptyResult(test.id));
+    setResults(hydrated);
     const saved = steps.indexOf(attempt.step === 'test' ? `test:${attempt.testIndex || 0}` : attempt.step);
+    const savedStep = saved >= 0 ? steps[saved] : 'intro';
+    const missing = firstOpenTest(tests, hydrated);
+    const savedTestIndex = savedStep.startsWith('test:') ? Number(savedStep.split(':')[1]) : -1;
+    const skippedAhead =
+      missing >= 0 &&
+      (savedStep === 'reflection' ||
+        savedStep === 'perception' ||
+        savedStep === 'review' ||
+        (savedTestIndex >= 0 && savedTestIndex > missing));
+    if (skippedAhead) {
+      const target = steps.indexOf(`test:${missing}`);
+      setCursor(target >= 0 ? target : 0);
+      return;
+    }
     setCursor(saved >= 0 ? saved : 0);
   }, [data?.attempt, steps, tests]);
 
@@ -860,7 +896,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
         </div>
 
         {active ? (
-          <div className="fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-palette-ink/95 px-4 py-3.5 backdrop-blur-md">
+          <div className={`fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-palette-ink/95 px-4 py-3.5 backdrop-blur-md ${CURSO_APP_NAV_WIDTH_CLASS}`}>
             <div className="mx-auto flex max-w-3xl gap-2.5">
               <button
                 type="button"
@@ -875,7 +911,16 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   type="button"
                   className="inline-flex h-12 flex-1 items-center justify-center rounded-full border-2 border-palette-sage-cream bg-palette-sage-cream font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-ink transition hover:border-palette-cream hover:bg-palette-cream disabled:opacity-50"
                   disabled={saving}
-                  onClick={() => persist('complete')}
+                  onClick={() => {
+                    const missing = firstOpenTest(tests, results);
+                    if (missing >= 0) {
+                      const target = steps.indexOf(`test:${missing}`);
+                      setError(testAnswerError(tests[missing], results.find((item) => item.testId === tests[missing].id)));
+                      if (target >= 0) goTo(target);
+                      return;
+                    }
+                    persist('complete');
+                  }}
                 >
                   {saving ? 'Guardando…' : 'Confirmar'}
                 </button>
@@ -885,6 +930,13 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   className="inline-flex h-12 flex-1 items-center justify-center rounded-full border-2 border-palette-sage-cream bg-palette-sage-cream font-montserrat text-[13px] font-semibold uppercase tracking-[0.12em] text-palette-ink transition hover:border-palette-cream hover:bg-palette-cream disabled:opacity-50"
                   disabled={saving}
                   onClick={async () => {
+                    if (test) {
+                      const message = testAnswerError(test, result || undefined);
+                      if (message) {
+                        setError(message);
+                        return;
+                      }
+                    }
                     const next = Math.min(steps.length - 1, cursor + 1);
                     const ok = await persist('save', next);
                     if (ok) goTo(next);

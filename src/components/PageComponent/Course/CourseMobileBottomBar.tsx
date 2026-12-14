@@ -28,9 +28,9 @@ export const CourseBottomBarButtons = () => {
     router.push(checkoutStartPath);
   };
 
-  const ctaClass = `max-w-[16.5rem] whitespace-normal text-center font-montserrat font-light text-[11px] leading-snug tracking-[0.06em] uppercase rounded-full border px-3.5 py-2 transition-colors duration-100 active:border-palette-sage active:bg-palette-sage active:text-palette-ink ${
+  const ctaClass = `max-w-[16.5rem] whitespace-normal text-center font-montserrat font-light text-[11px] leading-snug tracking-[0.06em] uppercase rounded-full border px-3.5 py-2 transition-colors duration-100 active:border-palette-sage-cream active:bg-palette-sage-cream active:text-palette-ink ${
     applyPressed
-      ? 'border-palette-sage bg-palette-sage text-palette-ink'
+      ? 'border-palette-sage-cream bg-palette-sage-cream text-palette-ink'
       : showNav
         ? 'border-white/80 text-white hover:border-white hover:bg-white hover:text-palette-ink'
         : 'border-black bg-black text-white hover:border-palette-steel hover:bg-palette-steel hover:text-palette-ink'
@@ -60,9 +60,9 @@ export const CourseBottomBarButtons = () => {
       <button
         type="button"
         onClick={toggleNav}
-        className={`font-montserrat font-light text-xs tracking-[0.12em] uppercase rounded-full border px-4 py-2 transition-all duration-200 shrink-0 inline-flex items-center justify-center gap-1 active:border-palette-sage active:bg-palette-sage active:text-palette-ink ${
+        className={`font-montserrat font-light text-xs tracking-[0.12em] uppercase rounded-full border px-4 py-2 transition-all duration-200 shrink-0 inline-flex items-center justify-center gap-1 active:border-palette-sage-cream active:bg-palette-sage-cream active:text-palette-ink ${
           showNav
-            ? 'border-palette-sage bg-palette-sage text-palette-ink'
+            ? 'border-palette-sage-cream bg-palette-sage-cream text-palette-ink'
             : 'border-white/80 bg-white text-palette-ink hover:border-white hover:bg-palette-cream'
         }`}
       >

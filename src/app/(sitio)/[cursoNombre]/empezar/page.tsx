@@ -90,7 +90,7 @@ export default function CursoEmpezarPage({ params }: CursoEmpezarPageProps) {
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className="px-8 py-3 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage hover:border-palette-sage hover:text-palette-ink rounded-xl font-semibold transition-all duration-200"
+          className="px-8 py-3 bg-palette-ink text-palette-cream border-2 border-palette-ink hover:bg-palette-sage-cream hover:border-palette-sage-cream hover:text-palette-ink rounded-xl font-semibold transition-all duration-200"
         >
           Reintentar
         </button>

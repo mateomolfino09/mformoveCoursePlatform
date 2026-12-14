@@ -12,6 +12,7 @@ import {
   isSitioNavActive,
   SITIO_NAV_ITEMS,
 } from '../../constants/sitioNav';
+import state from '../../valtio';
 
 export default function SitioHeader() {
   const auth = useAuth();
@@ -21,31 +22,49 @@ export default function SitioHeader() {
   const lightFg = isSitioDarkSurface(pathname);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    setScrolled(false);
+
+    const syncScrolled = (y: number) => setScrolled(y > 8);
+
+    const onWindowScroll = () => syncScrolled(window.scrollY);
+    const onCourseScroll = (event: Event) => {
+      const detail = (event as CustomEvent<{ scrollTop?: number }>).detail;
+      syncScrolled(detail?.scrollTop ?? 0);
+    };
+
+    onWindowScroll();
+    window.addEventListener('scroll', onWindowScroll, { passive: true });
+    // Curso y mentoría scrollean un contenedor interno, no window.
+    window.addEventListener('course-scroll', onCourseScroll);
+    return () => {
+      window.removeEventListener('scroll', onWindowScroll);
+      window.removeEventListener('course-scroll', onCourseScroll);
+    };
+  }, [pathname]);
 
   const practicaHref = cursoInicioPath(resolveAppNavSlug(auth.user));
-  const sessionHref = auth.user ? practicaHref : routes.user.login;
-  const sessionLabel = auth.user ? 'Ir a mi práctica' : 'Iniciar sesión';
+  const sessionBtn = lightFg
+    ? 'border-white/35 text-white hover:bg-white/10'
+    : 'border-black/20 text-palette-ink hover:bg-black/[0.04]';
+  const sessionClass = `justify-self-end inline-flex h-8 items-center rounded-full border px-3 font-montserrat text-[12px] font-medium tracking-wide transition sm:px-3.5 ${sessionBtn}`;
+
+  const openLoginModal = () => {
+    state.authModalMode = 'login';
+    state.loginForm = true;
+  };
 
   const shellBg = scrolled
     ? lightFg
-      ? 'bg-palette-ink/90 backdrop-blur-md'
-      : 'bg-palette-cream/90 backdrop-blur-md'
-    : 'bg-transparent';
+      ? 'border-b border-white/10 bg-palette-ink/85 backdrop-blur-md'
+      : 'border-b border-black/5 bg-palette-cream/90 backdrop-blur-md'
+    : 'border-b border-transparent bg-transparent';
 
   const brand = lightFg ? 'text-white' : 'text-palette-ink';
   const linkIdle = lightFg ? 'text-white/75 hover:text-white' : 'text-black/65 hover:text-black';
   const linkActive = lightFg ? 'font-semibold text-white' : 'font-semibold text-palette-ink';
-  const sessionBtn = lightFg
-    ? 'border-white/35 text-white hover:bg-white/10'
-    : 'border-black/20 text-palette-ink hover:bg-black/[0.04]';
 
   return (
-    <header className={`fixed inset-x-0 top-0 z-[270] m-0 block w-full p-0 transition-colors ${shellBg}`}>
+    <header className={`fixed inset-x-0 top-0 z-[270] m-0 block w-full p-0 transition-[background-color,backdrop-filter,border-color] duration-200 ${shellBg}`}>
       <div className="grid h-16 w-full grid-cols-[1fr_auto] items-center gap-3 px-5 md:grid-cols-[1fr_auto_1fr] md:gap-4 md:px-6 lg:px-8">
         {/* Logo izquierda */}
         <Link
@@ -73,13 +92,16 @@ export default function SitioHeader() {
           ))}
         </nav>
 
-        {/* Login derecha — desktop y mobile */}
-        <Link
-          href={sessionHref}
-          className={`justify-self-end inline-flex min-h-[44px] items-center rounded-full border px-3.5 font-montserrat text-sm font-medium transition sm:px-4 ${sessionBtn}`}
-        >
-          {sessionLabel}
-        </Link>
+        {/* Sesión derecha — login en modal; logueado va a la práctica */}
+        {auth.user ? (
+          <Link href={practicaHref} className={sessionClass}>
+            Ir a mi práctica
+          </Link>
+        ) : (
+          <button type="button" onClick={openLoginModal} className={sessionClass}>
+            Iniciar sesión
+          </button>
+        )}
       </div>
     </header>
   );

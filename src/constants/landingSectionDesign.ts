@@ -53,11 +53,11 @@ export const landingFadeUp = {
 };
 
 export const landingCtaPrimary =
-  'group inline-flex items-center justify-center gap-2 rounded-full border-2 border-palette-ink bg-palette-ink px-7 py-3 font-montserrat text-sm font-semibold uppercase tracking-[0.2em] text-palette-cream transition-all duration-200 hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink';
+  'group inline-flex items-center justify-center gap-2 rounded-full border-2 border-palette-ink bg-palette-ink px-7 py-3 font-montserrat text-sm font-semibold uppercase tracking-[0.2em] text-palette-cream transition-all duration-200 hover:border-palette-sage-cream hover:bg-palette-sage-cream hover:text-palette-ink';
 
 /** CTA más chico para labels largos (ej. "Aplicar a Cuerpo Autónomo"). */
 export const landingCtaPrimaryCompact =
-  'group inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-palette-ink bg-palette-ink px-5 py-2.5 font-montserrat text-[11px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition-all duration-200 hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink';
+  'group inline-flex items-center justify-center gap-1.5 rounded-full border-2 border-palette-ink bg-palette-ink px-5 py-2.5 font-montserrat text-[11px] font-semibold uppercase tracking-[0.12em] text-palette-cream transition-all duration-200 hover:border-palette-sage-cream hover:bg-palette-sage-cream hover:text-palette-ink';
 
 export const landingCtaInverted =
   'group inline-flex items-center justify-between gap-4 rounded-full border-2 border-palette-cream/80 bg-palette-cream px-7 py-3 font-montserrat text-sm font-semibold uppercase tracking-[0.2em] text-palette-ink transition-all duration-200 hover:border-white hover:bg-white';
@@ -73,7 +73,7 @@ export const landingCtaUniform =
   'group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full border-2 px-6 font-montserrat text-[13px] font-semibold uppercase leading-none tracking-[0.12em] transition-all duration-200';
 
 export const landingCtaUniformPrimary =
-  `${landingCtaUniform} border-palette-ink bg-palette-ink text-palette-cream hover:border-palette-sage hover:bg-palette-sage hover:text-palette-ink`;
+  `${landingCtaUniform} border-palette-ink bg-palette-ink text-palette-cream hover:border-palette-sage-cream hover:bg-palette-sage-cream hover:text-palette-ink`;
 
 export const landingCtaUniformGhost =
   `${landingCtaUniform} border-palette-ink/40 bg-transparent text-palette-ink hover:border-palette-ink hover:bg-palette-ink hover:text-palette-cream`;

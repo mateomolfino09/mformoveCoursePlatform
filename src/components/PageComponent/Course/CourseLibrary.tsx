@@ -49,10 +49,10 @@ const FALLBACK_IMAGE =
 const ease = [0.22, 1, 0.36, 1] as const;
 
 const btnPrimaryClass =
-  'inline-flex items-center justify-center rounded-full bg-palette-ink text-palette-cream border-2 border-palette-ink font-montserrat font-semibold text-xs uppercase tracking-[0.1em] px-4 py-2 md:text-base md:tracking-[0.14em] md:px-8 md:py-3.5 hover:bg-palette-sage hover:border-palette-sage hover:text-palette-ink hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-lg';
+  'inline-flex items-center justify-center rounded-full bg-palette-ink text-palette-cream border-2 border-palette-ink font-montserrat font-semibold text-xs uppercase tracking-[0.1em] px-4 py-2 md:text-base md:tracking-[0.14em] md:px-8 md:py-3.5 hover:bg-palette-sage-cream hover:border-palette-sage-cream hover:text-palette-ink hover:scale-[1.02] active:scale-[0.98] transition-all duration-200 shadow-lg';
 
 const btnSecondaryClass =
-  'inline-flex items-center justify-center rounded-full bg-palette-cream text-palette-ink border-2 border-palette-ink/25 font-montserrat font-semibold text-xs uppercase tracking-[0.1em] px-4 py-2 md:text-base md:tracking-[0.14em] md:px-8 md:py-3.5 hover:bg-palette-sage hover:border-palette-sage hover:scale-[1.02] active:scale-[0.98] transition-all duration-200';
+  'inline-flex items-center justify-center rounded-full bg-palette-cream text-palette-ink border-2 border-palette-ink/25 font-montserrat font-semibold text-xs uppercase tracking-[0.1em] px-4 py-2 md:text-base md:tracking-[0.14em] md:px-8 md:py-3.5 hover:bg-palette-sage-cream hover:border-palette-sage-cream hover:scale-[1.02] active:scale-[0.98] transition-all duration-200';
 
 function CoverImage({ src, alt }: { src: string; alt: string }) {
   const value = src.trim();
@@ -315,7 +315,7 @@ export default function CourseLibrary({ slug }: { slug: string }) {
                           whileTap={{ scale: 0.985 }}
                           transition={{ type: 'spring', stiffness: 260, damping: 22 }}
                           className={`relative aspect-[4/5] overflow-hidden rounded-3xl bg-palette-stone/10 ring-1 ring-palette-stone/15 ${
-                            selected ? 'ring-2 ring-palette-sage shadow-[0_16px_40px_rgba(20,20,17,0.16)]' : ''
+                            selected ? 'ring-2 ring-palette-sage-cream shadow-[0_16px_40px_rgba(20,20,17,0.16)]' : ''
                           }`}
                         >
                           <motion.div
@@ -367,7 +367,7 @@ export default function CourseLibrary({ slug }: { slug: string }) {
                 {recursos.map((recurso, index) => {
                   const selected = selectedRecurso === recurso.recursoId;
                   const cardClass = `flex flex-col overflow-hidden rounded-2xl bg-palette-cream ring-1 ${
-                    selected ? 'ring-2 ring-palette-sage shadow-lg' : 'ring-palette-stone/10'
+                    selected ? 'ring-2 ring-palette-sage-cream shadow-lg' : 'ring-palette-stone/10'
                   }`;
 
                   if (recurso.tipo === 'archivo') {
@@ -592,7 +592,7 @@ export function CourseResourceView({ slug, recursoId }: { slug: string; recursoI
               <span
                 className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border font-montserrat text-[11px] font-semibold tabular-nums ${
                   active
-                    ? 'border-palette-sage/70 bg-palette-ink text-palette-cream shadow-[0_0_0_3px_rgba(223,224,195,0.1)]'
+                    ? 'border-palette-sage-cream/70 bg-palette-ink text-palette-cream shadow-[0_0_0_3px_rgba(223,224,195,0.1)]'
                     : 'border-palette-cream/25 text-palette-cream/50 group-hover:border-palette-cream/45 group-hover:text-palette-cream/80'
                 }`}
               >
@@ -611,7 +611,7 @@ export function CourseResourceView({ slug, recursoId }: { slug: string; recursoI
       <MainSideBar where="membership" className="bg-palette-ink">
         <div className="min-h-screen bg-palette-ink text-palette-cream flex flex-col items-center justify-center gap-4 px-6">
           <p>{error || 'No se encontró la clase.'}</p>
-          <Link href={cursoBibliotecaPath(slug)} className="text-palette-sage hover:underline inline-flex items-center gap-2">
+          <Link href={cursoBibliotecaPath(slug)} className="text-palette-sage-cream hover:underline inline-flex items-center gap-2">
             <ArrowLeftIcon className="w-4 h-4" />
             Biblioteca
           </Link>
@@ -639,7 +639,7 @@ export function CourseResourceView({ slug, recursoId }: { slug: string; recursoI
             ) : directVideoUrl ? (
               <video src={directVideoUrl} controls playsInline className="w-full h-full object-contain bg-palette-ink" poster={recurso.videoThumbnail || undefined} />
             ) : (
-              <div className="w-full h-full flex flex-col items-center justify-center text-palette-sage gap-4">
+              <div className="w-full h-full flex flex-col items-center justify-center text-palette-sage-cream gap-4">
                 <PlayIcon className="w-16 h-16 opacity-50" />
                 <p>No hay video disponible.</p>
               </div>
@@ -666,7 +666,7 @@ export function CourseResourceView({ slug, recursoId }: { slug: string; recursoI
               ) : directVideoUrl ? (
                 <video src={directVideoUrl} controls playsInline className="absolute inset-0 w-full h-full object-cover" poster={recurso.videoThumbnail || undefined} />
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-palette-sage gap-4">
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-palette-sage-cream gap-4">
                   <PlayIcon className="w-16 h-16 opacity-50" />
                   <p>No hay video disponible.</p>
                 </div>

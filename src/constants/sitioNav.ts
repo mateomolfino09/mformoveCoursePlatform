@@ -41,11 +41,12 @@ export function isSitioNavActive(pathname: string, href: string) {
 }
 
 /**
- * true = header/dock con texto claro (fondo oscuro debajo).
- * false = texto tinta (fondos cream/claros: venta CA, etc.).
+ * true = header con texto claro (superficie oscura debajo).
+ * false = texto tinta (cream/claro). Por defecto false: mejor ilegible
+ * blanco-sobre-cream que al revés.
  *
- * Landing/checkout de curso van en cream (CourseHero / empezar) → no oscuros.
- * Manifiesto (/nosotros) es oscuro como la home.
+ * Oscuras: home, manifiesto, listado/ficha de eventos (hero ink), auth.
+ * Claras: mentoría, CA landing/checkout, legales, contacto, etc.
  */
 export function isSitioDarkSurface(pathname: string) {
   const curso = parseCursoPublicPath(pathname);
@@ -53,20 +54,34 @@ export function isSitioDarkSurface(pathname: string) {
     return false;
   }
 
-  return (
+  // Mentoría (landing, empezar, consulta, pago, éxito): cream.
+  if (
+    pathname === '/mentoria' ||
+    pathname === '/mentorship' ||
+    pathname.startsWith('/mentoria/') ||
+    pathname.startsWith('/mentorship/')
+  ) {
+    return false;
+  }
+
+  // Eventos success / cream checkouts.
+  if (
+    pathname.includes('/success') ||
+    pathname.includes('/exito') ||
+    pathname.includes('/pago-exitoso') ||
+    pathname.includes('/success-payment')
+  ) {
+    return false;
+  }
+
+  if (
     pathname === '/' ||
     pathname === '/nosotros' ||
     pathname === '/about' ||
     pathname === '/eventos' ||
-    pathname.startsWith('/eventos/') ||
     pathname === '/events' ||
+    pathname.startsWith('/eventos/') ||
     pathname.startsWith('/events/') ||
-    pathname === '/mentoria' ||
-    pathname.startsWith('/mentoria/empezar') ||
-    pathname.startsWith('/mentoria/completar-pago') ||
-    pathname.startsWith('/mentoria/exito') ||
-    pathname === '/mentorship' ||
-    pathname.startsWith('/mentorship/') ||
     pathname.startsWith('/iniciar-sesion') ||
     pathname.startsWith('/login') ||
     pathname.startsWith('/registro') ||
@@ -75,5 +90,10 @@ export function isSitioDarkSurface(pathname: string) {
     pathname.startsWith('/forget') ||
     pathname.startsWith('/restablecer') ||
     pathname.startsWith('/reset')
-  );
+  ) {
+    return true;
+  }
+
+  // Cualquier otra ruta del sitio: asumir claro (texto tinta).
+  return false;
 }

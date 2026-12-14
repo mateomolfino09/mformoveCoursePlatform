@@ -193,7 +193,7 @@ export default function CursoHome({ slug }: { slug: string }) {
 
           <main className={`relative ${CURSO_APP_CONTENT_CLASS} pb-36 pt-24 md:pb-28 md:pt-28`}>
             <Reveal>
-              <p className="font-montserrat text-[12px] font-medium uppercase tracking-[0.18em] text-palette-sage/80">
+              <p className="font-montserrat text-[12px] font-medium uppercase tracking-[0.18em] text-palette-sage-cream/80">
                 {programName}
               </p>
               <h1 className="mt-2 font-montserrat text-[clamp(2.6rem,7vw,4rem)] font-semibold leading-[1.02] tracking-tight text-white">
@@ -216,7 +216,7 @@ export default function CursoHome({ slug }: { slug: string }) {
                 </p>
                 <Link
                   href={continueClass.href}
-                  className="group relative block overflow-hidden rounded-[1.75rem] bg-[#1a1a17] ring-1 ring-white/10 transition hover:ring-palette-sage/40"
+                  className="group relative block overflow-hidden rounded-[1.75rem] bg-[#1a1a17] ring-1 ring-white/10 transition hover:ring-palette-sage-cream/40"
                 >
                   <div className="relative aspect-[16/10] w-full md:aspect-[21/9]">
                     {continueClass.thumbnail ? (
@@ -244,15 +244,15 @@ export default function CursoHome({ slug }: { slug: string }) {
                       </div>
                     </div>
                     <motion.span
-                      className="absolute right-5 top-1/2 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-palette-sage text-palette-ink shadow-[0_0_32px_-4px_rgba(172,174,137,0.7)] transition group-hover:scale-105 md:right-10 md:h-16 md:w-16"
+                      className="absolute right-5 top-1/2 flex h-14 w-14 -translate-y-1/2 items-center justify-center rounded-full bg-palette-sage-cream text-palette-ink shadow-[0_0_32px_-4px_rgba(232,233,212,0.7)] transition group-hover:scale-105 md:right-10 md:h-16 md:w-16"
                       animate={
                         reduce
                           ? undefined
                           : {
                               boxShadow: [
-                                '0 0 28px -4px rgba(172,174,137,0.45)',
-                                '0 0 40px -2px rgba(172,174,137,0.75)',
-                                '0 0 28px -4px rgba(172,174,137,0.45)',
+                                '0 0 28px -4px rgba(232,233,212,0.45)',
+                                '0 0 40px -2px rgba(232,233,212,0.75)',
+                                '0 0 28px -4px rgba(232,233,212,0.45)',
                               ],
                             }
                       }
@@ -297,7 +297,7 @@ export default function CursoHome({ slug }: { slug: string }) {
                             }}
                             className={`relative min-h-[40px] min-w-[36px] rounded-full px-2.5 font-montserrat text-[13px] font-medium tabular-nums transition disabled:opacity-60 sm:min-w-[40px] ${
                               selected
-                                ? 'bg-palette-sage text-palette-ink shadow-[0_0_20px_-6px_rgba(172,174,137,0.7)]'
+                                ? 'bg-palette-sage-cream text-palette-ink shadow-[0_0_20px_-6px_rgba(232,233,212,0.7)]'
                                 : 'text-palette-cream/55 hover:bg-white/[0.06] hover:text-palette-cream'
                             }`}
                           >
@@ -307,7 +307,7 @@ export default function CursoHome({ slug }: { slug: string }) {
                       })}
                     </div>
                     {weekMet ? (
-                      <p className="mt-3 font-montserrat text-[13px] font-medium text-palette-sage">
+                      <p className="mt-3 font-montserrat text-[13px] font-medium text-palette-sage-cream">
                         Meta alcanzada esta semana
                       </p>
                     ) : null}
@@ -322,7 +322,7 @@ export default function CursoHome({ slug }: { slug: string }) {
             !dismissedCompletion ? (
               <Reveal delay={0.08} className="mt-6">
                 <AchievementGlow>
-                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-palette-sage">
+                  <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-palette-sage-cream">
                     Logrado
                   </p>
                   <p className="mt-1 text-[17px] font-medium text-white">
@@ -367,12 +367,12 @@ export default function CursoHome({ slug }: { slug: string }) {
                   {pending.map((item) => (
                     <li
                       key={item.id}
-                      className="flex flex-col gap-3 rounded-2xl border border-palette-sage/25 bg-palette-sage/[0.08] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-3 rounded-2xl border border-palette-sage-cream/25 bg-palette-sage-cream/[0.08] px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
                     >
                       <p className="text-[16px] leading-snug text-white/90">{item.title}</p>
                       <Link
                         href={item.href}
-                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-palette-sage px-5 text-[13px] font-semibold text-palette-ink transition hover:bg-palette-sage-soft"
+                        className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full bg-palette-sage-cream px-5 text-[13px] font-semibold text-palette-ink transition hover:bg-palette-cream"
                       >
                         {item.cta}
                         <ArrowRightIcon className="h-4 w-4" />
@@ -397,7 +397,7 @@ export default function CursoHome({ slug }: { slug: string }) {
                 </Link>
                 <Link
                   href={cursoProgresoPath(slug)}
-                  className="inline-flex min-h-[44px] items-center rounded-full border border-palette-sage/40 bg-palette-sage/10 px-5 text-[13px] font-semibold text-palette-sage transition hover:bg-palette-sage/20"
+                  className="inline-flex min-h-[44px] items-center rounded-full border border-palette-sage-cream/40 bg-palette-sage-cream/10 px-5 text-[13px] font-semibold text-palette-sage-cream transition hover:bg-palette-sage-cream/20"
                 >
                   Ver mi progreso
                 </Link>
@@ -422,7 +422,7 @@ export default function CursoHome({ slug }: { slug: string }) {
                     });
                   }
                 }}
-                className="mx-auto flex max-w-7xl items-center gap-4 rounded-2xl border border-palette-sage/25 bg-[#1c1c18]/95 px-3 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-4 md:px-5"
+                className="mx-auto flex max-w-7xl items-center gap-4 rounded-2xl border border-palette-sage-cream/25 bg-[#1c1c18]/95 px-3 py-3 shadow-[0_8px_32px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-4 md:px-5"
               >
                 <div className="min-w-0 flex-1">
                   <p className="font-montserrat text-[15px] font-medium text-white">
@@ -432,7 +432,7 @@ export default function CursoHome({ slug }: { slug: string }) {
                     {invite.text}
                   </p>
                 </div>
-                <span className="hidden shrink-0 rounded-full bg-palette-sage px-4 py-2 text-[12px] font-semibold text-palette-ink sm:inline-flex sm:min-h-[40px] sm:items-center">
+                <span className="hidden shrink-0 rounded-full bg-palette-sage-cream px-4 py-2 text-[12px] font-semibold text-palette-ink sm:inline-flex sm:min-h-[40px] sm:items-center">
                   {invite.cta}
                 </span>
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-palette-ink sm:hidden">
