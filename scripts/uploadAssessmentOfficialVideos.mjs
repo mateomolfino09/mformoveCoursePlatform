@@ -6,6 +6,8 @@
  *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs
  *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs --skip-transcode
  *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs --only=hombros
+ *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs --only=saltos,secuencia,cadera
+ *   node --env-file=.env scripts/uploadAssessmentOfficialVideos.mjs --only=barra
  */
 import { createReadStream, existsSync, mkdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -36,12 +38,22 @@ const JOBS = [
   { file: 'SENTADILLA PREVIEW.mp4', slot: 'sentadilla', kind: 'preview' },
   { file: 'FLEXIONES FULL.mp4', slot: 'flexiones', kind: 'demo' },
   { file: 'FLEXIONES PREVIEW.mp4', slot: 'flexiones', kind: 'preview' },
+  { file: 'COLGADO FULL.mp4', slot: 'barra', kind: 'demo' },
+  { file: 'COLGADO PREVIEW.mp4', slot: 'barra', kind: 'preview' },
   { file: 'LEVANTARSE FULL.mp4', slot: 'silla', kind: 'demo' },
   { file: 'LEVANTARSE PREVIEW.mp4', slot: 'silla', kind: 'preview' },
   { file: 'EQUILIBRIO FULL.mp4', slot: 'equilibrio', kind: 'demo' },
   { file: 'EQUILIBRIO PREVIEW.mp4', slot: 'equilibrio', kind: 'preview' },
   { file: 'HOMBROS FULL.mp4', slot: 'hombros', kind: 'demo' },
   { file: 'HOMBROS PREVIEW.mp4', slot: 'hombros', kind: 'preview' },
+  { file: 'SALTOS FULL.mp4', slot: 'saltos', kind: 'demo' },
+  { file: 'SALTOS PREVIEW.mp4', slot: 'saltos', kind: 'preview' },
+  { file: 'SECUENCIA FULL.mp4', slot: 'secuencia', kind: 'demo' },
+  { file: 'SECUENCIA PREVIEW.mp4', slot: 'secuencia', kind: 'preview' },
+  { file: 'CADERA INTERNA FULL.mp4', slot: 'cadera', kind: 'demo' },
+  { file: 'CADERA INTERNA PREVIEW.mp4', slot: 'cadera', kind: 'preview' },
+  { file: 'CADERA EXTERNA FULL.mp4', slot: 'cadera', kind: 'demo', alt: true },
+  { file: 'CADERA EXTERNA PREVIEW.mp4', slot: 'cadera', kind: 'preview', alt: true },
 ];
 
 function run(cmd, args) {
@@ -53,20 +65,25 @@ function run(cmd, args) {
 }
 
 async function transcode(inputPath, outputPath, kind) {
-  const crf = kind === 'preview' ? '26' : '23';
-  await run('ffmpeg', [
-    '-y',
-    '-i', inputPath,
-    '-c:v', 'libx264',
-    '-pix_fmt', 'yuv420p',
-    '-preset', 'medium',
-    '-crf', crf,
-    '-vf', "scale='min(1920,iw)':-2",
-    '-c:a', 'aac',
-    '-b:a', '128k',
-    '-movflags', '+faststart',
-    outputPath,
-  ]);
+  const max = kind === 'preview' ? PREVIEW_MAX_BYTES : DEMO_MAX_BYTES;
+  const crfs = kind === 'preview' ? ['26', '30', '34'] : ['23', '28'];
+  for (const crf of crfs) {
+    await run('ffmpeg', [
+      '-y',
+      '-i', inputPath,
+      '-c:v', 'libx264',
+      '-pix_fmt', 'yuv420p',
+      '-preset', 'medium',
+      '-crf', crf,
+      '-vf', "scale='min(1920,iw)':-2",
+      '-c:a', 'aac',
+      '-b:a', '128k',
+      '-movflags', '+faststart',
+      outputPath,
+    ]);
+    if (statSync(outputPath).size <= max) return;
+    console.warn(`  transcode ${crf} quedó grande, reintento con más compresión`);
+  }
 }
 
 function clientFor(config) {
@@ -119,7 +136,11 @@ async function main() {
   if (!existsSync(SOURCE_DIR)) throw new Error(`No está la carpeta: ${SOURCE_DIR}`);
   mkdirSync(TMP_DIR, { recursive: true });
 
-  await mongoose.connect(process.env.MONGODB_URI);
+  const mongoUri = String(process.env.MONGODB_URI || '');
+  if (!mongoUri.toLowerCase().includes('clustertest')) {
+    throw new Error('Abortado: MONGODB_URI no apunta a clustertest');
+  }
+  await mongoose.connect(mongoUri);
   const dbName = mongoose.connection.db.databaseName;
   if (dbName !== 'test') {
     throw new Error(`Abortado: DB es "${dbName}", solo se permite "test"`);
@@ -131,7 +152,8 @@ async function main() {
   if (!product) throw new Error('No está el producto cuerpo-autonomo en test');
   const definition = await ensureDefinition({ ...product, cursoConfig: product.cursoConfig }, { create: true });
 
-  const jobs = ONLY ? JOBS.filter((job) => job.slot === ONLY) : JOBS;
+  const onlySlots = ONLY.split(',').map((slot) => slot.trim()).filter(Boolean);
+  const jobs = onlySlots.length ? JOBS.filter((job) => onlySlots.includes(job.slot)) : JOBS;
   if (!jobs.length) throw new Error(`No hay videos para --only=${ONLY}`);
 
   const uploaded = [];
@@ -142,8 +164,8 @@ async function main() {
       continue;
     }
     const safeName = basename(job.file).replace(/\s+/g, '_').replace(/[^\w.-]/g, '');
-    const outPath = join(TMP_DIR, `${job.slot}-${job.kind}-${safeName}`);
-    console.log(`\n→ ${job.file} (${job.slot}/${job.kind})`);
+    const outPath = join(TMP_DIR, `${job.slot}-${job.alt ? 'alt-' : ''}${job.kind}-${safeName}`);
+    console.log(`\n→ ${job.file} (${job.slot}${job.alt ? '-alt' : ''}/${job.kind})`);
     if (SKIP_TRANSCODE) {
       // no recomendado: los originales son HEVC y Chrome no los reproduce
       await run('cp', [sourcePath, outPath]);
@@ -158,7 +180,7 @@ async function main() {
   if (!uploaded.length) throw new Error('No se subió ningún video');
 
   const bySlot = Object.fromEntries(
-    uploaded.map((item) => [`${item.slot}:${item.kind}`, item.key])
+    uploaded.map((item) => [`${item.slot}:${item.alt ? 'alt:' : ''}${item.kind}`, item.key])
   );
 
   if (bySlot['intro:demo']) {
@@ -167,10 +189,14 @@ async function main() {
   definition.tests = (definition.tests || []).map((test) => {
     const demo = bySlot[`${test.id}:demo`];
     const preview = bySlot[`${test.id}:preview`];
+    const demoAlt = bySlot[`${test.id}:alt:demo`];
+    const previewAlt = bySlot[`${test.id}:alt:preview`];
     return {
       ...(typeof test.toObject === 'function' ? test.toObject() : test),
       demoVideoKey: demo ? assessmentMediaKey(demo) : (test.demoVideoKey || ''),
       previewVideoKey: preview ? assessmentMediaKey(preview) : (test.previewVideoKey || ''),
+      demoVideoKeyAlt: demoAlt ? assessmentMediaKey(demoAlt) : (test.demoVideoKeyAlt || ''),
+      previewVideoKeyAlt: previewAlt ? assessmentMediaKey(previewAlt) : (test.previewVideoKeyAlt || ''),
     };
   });
   definition.markModified('tests');
@@ -183,6 +209,8 @@ async function main() {
       id: t.id,
       demoVideoKey: t.demoVideoKey || '',
       previewVideoKey: t.previewVideoKey || '',
+      demoVideoKeyAlt: t.demoVideoKeyAlt || '',
+      previewVideoKeyAlt: t.previewVideoKeyAlt || '',
     })),
   }, null, 2));
 

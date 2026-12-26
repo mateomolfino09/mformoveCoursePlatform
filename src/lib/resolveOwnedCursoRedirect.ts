@@ -37,6 +37,7 @@ export function resolveOwnedCursoRedirectPath(
   if (curso.rutaContenido) return curso.rutaContenido;
 
   const slug = curso.slug || slugFallback;
+
   if (slug) return `/${encodeURIComponent(slug)}/contenido`;
 
   return '/';

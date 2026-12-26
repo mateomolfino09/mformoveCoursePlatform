@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import Success from '../../../../components/PageComponent/MembershipActions/Success';
+import EscuelaPagoRetorno from '../../../../components/PageComponent/Escuela/EscuelaPagoRetorno';
 import connectDB from '../../../../config/connectDB';
 import Product from '../../../../models/productModel';
 import { formatTitleCaseWords } from '../../../../lib/formatDisplayTitle';
@@ -11,6 +12,7 @@ export const dynamic = 'force-dynamic';
 type SearchParams = {
   productId?: string;
   tipo?: string;
+  checkoutId?: string;
 };
 
 export async function generateMetadata({
@@ -65,7 +67,15 @@ export async function generateMetadata({
   }
 }
 
-export default function Page() {
+export default function Page({ searchParams }: { searchParams: SearchParams }) {
+  if (searchParams.tipo === 'escuela') {
+    return (
+      <Suspense fallback={null}>
+        <EscuelaPagoRetorno />
+      </Suspense>
+    );
+  }
+
   return (
     <Suspense fallback={null}>
       <Success />

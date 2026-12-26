@@ -7,8 +7,10 @@ import { parseCursoPublicationDate } from '../../../../../../lib/cursoLandingPub
 import { normalizeCursoLandingConfig } from '../../../../../../types/cursoLanding';
 import { assessmentMediaKey } from '../../../../../../lib/physicalAssessment/keys.mjs';
 import { signAssessmentRead } from '../../../../../../lib/physicalAssessment/r2.mjs';
-import { definitionUsesKey, ensureDefinition } from '../../../../../../lib/physicalAssessment/store.mjs';
+import PhysicalAssessmentDefinition from '../../../../../../models/physicalAssessmentDefinitionModel';
+import { definitionUsesKey } from '../../../../../../lib/physicalAssessment/store.mjs';
 import { requireUser } from '../../../../../../lib/physicalAssessment/requireUser';
+import { escuelaAccessOptions } from '../../../../../../lib/escuelaAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,12 +22,18 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     if (!key) return NextResponse.json({ error: 'Video no disponible' }, { status: 400 });
     const userId = auth.userId;
     await connectDB();
-    const user = await Users.findById(userId).select('_id rol cursosAdquiridos').lean();
+    const user = await Users.findById(userId).select('_id rol cursosAdquiridos escuelasAdquiridas').lean();
     const slug = params.slug?.trim().toLowerCase();
-    const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug }).select('nombre cursoConfig').lean();
+    const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug }).select('nombre cursoConfig escuela').lean();
     if (!product) return NextResponse.json({ error: 'Curso no encontrado' }, { status: 404 });
     const cursoConfig = normalizeCursoLandingConfig(product.cursoConfig, product.nombre || 'Curso');
-    const access = canUserAccessCursoContenido(user, String(product._id), cursoConfig);
+    const access = canUserAccessCursoContenido(
+      user,
+      String(product._id),
+      cursoConfig,
+      new Date(),
+      await escuelaAccessOptions(user, product)
+    );
     if (!access.ok) {
       const launchDate = parseCursoPublicationDate(cursoConfig.fechaPublicacion);
       return NextResponse.json(
@@ -33,7 +41,9 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
         { status: access.reason === 'no_auth' ? 401 : 403 }
       );
     }
-    const definition = await ensureDefinition({ ...product, cursoConfig });
+    const definition = await PhysicalAssessmentDefinition.findOne({ productId: product._id })
+      .select('introVideoKey tests.demoVideoKey tests.previewVideoKey tests.demoVideoKeyAlt tests.previewVideoKeyAlt')
+      .lean();
     if (!definitionUsesKey(definition, key)) {
       return NextResponse.json({ error: 'Ese video no pertenece a esta evaluación.' }, { status: 403 });
     }

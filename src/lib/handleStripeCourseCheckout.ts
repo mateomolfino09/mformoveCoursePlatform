@@ -3,6 +3,9 @@ import connectDB from '../config/connectDB';
 import Product from '../models/productModel';
 import { stripe } from '../app/api/payments/stripe/stripeConfig';
 import { fulfillCoursePurchase } from '../app/api/payments/course/fulfillCoursePurchase';
+import { applyEscuelaPaymentEvent } from './fulfillEscuelaPurchase';
+import { isEscuelaPurchaseMetadata } from './escuelaPaymentRefs';
+import EscuelaCheckout from '../models/escuelaCheckoutModel';
 import { coursePaymentDebug, coursePaymentWarn } from './coursePaymentDebug';
 
 export async function resolveStripeCheckoutProductId(
@@ -48,6 +51,35 @@ export async function resolveStripeCheckoutProductId(
 export async function handleStripeCourseCheckoutCompleted(
   session: Stripe.Checkout.Session
 ): Promise<{ fulfilled: boolean; productId?: string }> {
+  if (isEscuelaPurchaseMetadata(session.metadata as Record<string, unknown> | undefined)) {
+    await connectDB();
+    const checkoutId = String(session.metadata?.checkoutId || '');
+    const subscriptionId =
+      typeof session.subscription === 'string'
+        ? session.subscription
+        : session.subscription?.id;
+    if (checkoutId && subscriptionId) {
+      await EscuelaCheckout.findByIdAndUpdate(checkoutId, {
+        providerCheckoutId: subscriptionId,
+      });
+    }
+    if (session.payment_status !== 'paid') {
+      return { fulfilled: false };
+    }
+    const paymentId = String(session.payment_intent || subscriptionId || session.id);
+    await applyEscuelaPaymentEvent({
+      checkoutId,
+      provider: 'stripe',
+      providerPaymentId: paymentId,
+      providerStatus: String(session.payment_status || session.status || ''),
+      paid: true,
+      amount: session.amount_total != null ? session.amount_total / 100 : undefined,
+      currency: session.currency?.toUpperCase(),
+      email: session.customer_details?.email,
+    });
+    return { fulfilled: true };
+  }
+
   if (session.payment_status && session.payment_status !== 'paid') {
     return { fulfilled: false };
   }

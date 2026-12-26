@@ -5,6 +5,7 @@ import connectDB from '../../../../../config/connectDB';
 import Product from '../../../../../models/productModel';
 import Users from '../../../../../models/userModel';
 import { userHasCourseAccess } from '../../../../../lib/courseAccess';
+import { productIncludedForEscuelaMember } from '../../../../../lib/escuelaAccess';
 import {
   getQuestsForUser,
   markQuestCompletionSeen,
@@ -28,14 +29,19 @@ async function open(slug: string) {
   if (!userId) return { error: 'No autorizado', status: 401 as const };
   await connectDB();
   const [user, product] = await Promise.all([
-    Users.findById(userId).select('_id rol cursosAdquiridos').lean(),
+    Users.findById(userId).select('_id rol cursosAdquiridos escuelasAdquiridas').lean(),
     Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug })
-      .select('_id')
+      .select('_id cursoConfig.slug escuela')
       .lean(),
   ]);
   if (!user) return { error: 'Usuario no encontrado', status: 404 as const };
   if (!product) return { error: 'Curso no encontrado', status: 404 as const };
-  if (!userHasCourseAccess(user, String(product._id))) {
+  const escuelaUnlock = await productIncludedForEscuelaMember(
+    user,
+    product.cursoConfig?.slug,
+    product.escuela
+  );
+  if (!userHasCourseAccess(user, String(product._id)) && !escuelaUnlock) {
     return { error: 'Sin acceso', status: 403 as const };
   }
   return { user, product };

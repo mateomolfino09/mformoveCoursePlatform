@@ -49,10 +49,46 @@ export default function AssessmentNotice({ slug, notice }: { slug: string; notic
 
   useEffect(() => {
     if (!open) return undefined;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    const body = document.body;
+    const html = document.documentElement;
+    const scrollY = window.scrollY;
+    const previous = {
+      bodyOverflow: body.style.overflow,
+      bodyPosition: body.style.position,
+      bodyTop: body.style.top,
+      bodyLeft: body.style.left,
+      bodyRight: body.style.right,
+      bodyWidth: body.style.width,
+      htmlOverflow: html.style.overflow,
+      htmlOverscroll: html.style.overscrollBehavior,
+    };
+    body.style.overflow = 'hidden';
+    body.style.position = 'fixed';
+    body.style.top = `-${scrollY}px`;
+    body.style.left = '0';
+    body.style.right = '0';
+    body.style.width = '100%';
+    html.style.overflow = 'hidden';
+    html.style.overscrollBehavior = 'none';
+    const blockScroll = (event: Event) => {
+      const target = event.target;
+      if (target instanceof Node && target instanceof Element && target.closest('[data-assessment-notice]')) return;
+      event.preventDefault();
+    };
+    document.addEventListener('touchmove', blockScroll, { passive: false });
+    document.addEventListener('wheel', blockScroll, { passive: false });
     return () => {
-      document.body.style.overflow = previous;
+      body.style.overflow = previous.bodyOverflow;
+      body.style.position = previous.bodyPosition;
+      body.style.top = previous.bodyTop;
+      body.style.left = previous.bodyLeft;
+      body.style.right = previous.bodyRight;
+      body.style.width = previous.bodyWidth;
+      html.style.overflow = previous.htmlOverflow;
+      html.style.overscrollBehavior = previous.htmlOverscroll;
+      document.removeEventListener('touchmove', blockScroll);
+      document.removeEventListener('wheel', blockScroll);
+      window.scrollTo(0, scrollY);
     };
   }, [open]);
 
@@ -62,12 +98,14 @@ export default function AssessmentNotice({ slug, notice }: { slug: string; notic
   const copy = copyFor(activeNotice);
 
   async function dismiss() {
-    await fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion/aviso`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ moment: activeNotice.moment, sequence: activeNotice.sequence }),
-    });
+    if (activeNotice.moment !== 'week_0') {
+      await fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion/aviso`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ moment: activeNotice.moment, sequence: activeNotice.sequence }),
+      });
+    }
     setOpen(false);
   }
 
@@ -75,7 +113,7 @@ export default function AssessmentNotice({ slug, notice }: { slug: string; notic
     <AnimatePresence>
       {open ? (
         <motion.div
-          className="fixed inset-0 z-[320] flex items-end justify-center bg-palette-ink/72 p-3 backdrop-blur-[6px] sm:items-center sm:p-6"
+          className="fixed inset-0 z-[320] flex items-center justify-center overflow-hidden overscroll-none bg-palette-ink/80 p-4 backdrop-blur-[8px] touch-none sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -83,43 +121,42 @@ export default function AssessmentNotice({ slug, notice }: { slug: string; notic
           role="presentation"
         >
           <motion.div
+            data-assessment-notice
             role="dialog"
             aria-modal="true"
             aria-labelledby="assessment-notice-title"
-            className="w-full max-w-[26rem] overflow-hidden rounded-[1.75rem] border border-palette-stone/20 bg-palette-cream font-montserrat text-palette-ink shadow-[0_28px_70px_-28px_rgba(20,20,17,0.65)]"
-            initial={{ opacity: 0, y: 28 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 16 }}
-            transition={{ duration: 0.38, ease: [0.16, 1, 0.3, 1] }}
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-[24rem] touch-auto overflow-y-auto overscroll-contain rounded-[1.75rem] border border-palette-stone/15 bg-palette-cream font-montserrat text-palette-ink shadow-[0_24px_60px_-24px_rgba(20,20,17,0.55)]"
+            initial={{ opacity: 0, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.98 }}
+            transition={{ duration: 0.32, ease: [0.16, 1, 0.3, 1] }}
           >
             <div className="h-1 bg-palette-sage-cream" aria-hidden />
             <div className="px-6 pb-6 pt-7 sm:px-7">
-              <p className={hubEyebrowOnLight}>{copy.eyebrow}</p>
-              <h2 id="assessment-notice-title" className="mt-3 text-[1.85rem] font-medium leading-[1.12] tracking-tight text-palette-ink">
+              <p className={`${hubEyebrowOnLight} text-center`}>{copy.eyebrow}</p>
+              <h2 id="assessment-notice-title" className="mt-3 text-center text-[1.85rem] font-medium leading-[1.12] tracking-tight text-palette-ink">
                 {copy.title}
               </h2>
-              <p className="mt-4 text-[15px] leading-relaxed text-palette-ink/90">
+              <p className="mt-4 text-center text-[15px] leading-relaxed text-palette-ink/90">
                 No es un examen ni un diagnóstico. Es una foto de cómo está tu cuerpo hoy, para mirarla de nuevo más adelante.
               </p>
-              <p className={`mt-3 ${hubBodyMutedOnLight}`}>
+              <p className={`mt-3 text-center ${hubBodyMutedOnLight}`}>
                 Lleva unos 15 minutos, en casa. Si alguna prueba genera dolor, la frenás.
               </p>
-              <ul className="mt-6 grid grid-cols-3 gap-2.5">
-                {ASSESSMENT_NEEDS.map(({ label, note, Icon }, index) => (
-                  <motion.li
+              <ul className="mt-6 grid grid-cols-2 gap-2.5">
+                {ASSESSMENT_NEEDS.map(({ label, note, Icon, optional }) => (
+                  <li
                     key={label}
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.12 + index * 0.06, duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                    className="group relative overflow-hidden rounded-[1.35rem] border border-palette-stone/20 bg-white px-2.5 pb-3.5 pt-4 text-center shadow-[0_10px_28px_-18px_rgba(20,20,17,0.35)]"
+                    className="flex flex-col items-center rounded-2xl border border-palette-stone/15 bg-white px-3 py-4 text-center"
                   >
-                    <span className="absolute inset-x-5 top-0 h-px bg-palette-sage-cream/80" aria-hidden />
-                    <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-palette-ink text-palette-cream shadow-[0_8px_20px_-10px_rgba(20,20,17,0.55)] transition-transform duration-300 group-hover:scale-[1.04]">
-                      <Icon className="h-9 w-9" />
+                    <span className="flex h-12 w-12 items-center justify-center text-palette-ink">
+                      <Icon className="h-10 w-10" />
                     </span>
-                    <span className="mt-3 block text-[13px] font-semibold tracking-tight text-palette-ink">{label}</span>
-                    <span className="mt-0.5 block text-[11px] leading-snug text-palette-stone">{note}</span>
-                  </motion.li>
+                    <span className="mt-2 block text-[13px] font-semibold tracking-tight text-palette-ink">{label}</span>
+                    <span className={`mt-0.5 block leading-snug text-palette-stone ${optional ? 'text-[10px] font-semibold uppercase tracking-[0.14em]' : 'text-[11px]'}`}>
+                      {note}
+                    </span>
+                  </li>
                 ))}
               </ul>
               <div className="mt-7 flex flex-col gap-2.5">

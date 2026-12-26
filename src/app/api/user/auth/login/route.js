@@ -5,6 +5,7 @@ import absoluteUrl from 'next-absolute-url';
 import { serialize } from 'cookie';
 import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
+import { applyPendingEscuelaInvitesForUser } from '../../../../../lib/grantEscuelaAccess';
 
 export async function POST(req) {
     connectDB();
@@ -48,6 +49,11 @@ export async function POST(req) {
   
           user.token = `${token}`
           await user.save()
+          try {
+            await applyPendingEscuelaInvitesForUser(user);
+          } catch (inviteError) {
+            console.error('[login] invitación Escuela pendiente', inviteError);
+          }
 
           return NextResponse.json({
             login: true,

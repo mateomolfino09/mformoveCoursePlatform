@@ -6,6 +6,9 @@ import { useMembershipNav } from '../../MainSidebar/MembershipNavContext';
 import { useCursoLanding } from './CursoLandingContext';
 import { useAuth } from '../../../hooks/useAuth';
 import { userHasPurchasedCourseBySlug } from '../../../lib/clientCourseAccess';
+import { userBelongsToEscuelaClient } from '../../../lib/clientEscuelaAccess';
+import { cursoContenidoPath } from '../../../lib/cursoPaths';
+import { escuelaHomePath } from '../../../lib/escuelaPaths';
 import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 
 /** Botones de conversión + Menú para reutilizar en barra flotante. */
@@ -17,11 +20,20 @@ export const CourseBottomBarButtons = () => {
   const [applyPressed, setApplyPressed] = useState(false);
   if (!nav) return null;
   const { toggleNav, showNav } = nav;
-  const yaEsAlumno = userHasPurchasedCourseBySlug(auth.user, slug);
+  const yaEsAlumno =
+    slug === 'escuela-online'
+      ? userBelongsToEscuelaClient(auth.user)
+      : userHasPurchasedCourseBySlug(auth.user, slug);
 
   const handleApply = () => {
     if (yaEsAlumno) {
-      router.push(cursoConfig.hero.rutaUsuarioSuscriptor || '/biblioteca');
+      router.push(
+        slug === 'escuela-online'
+          ? escuelaHomePath()
+          : slug === 'cuerpo-autonomo'
+            ? cursoContenidoPath(slug)
+            : cursoConfig.hero.rutaUsuarioSuscriptor || '/biblioteca'
+      );
       return;
     }
     trackCursoLandingEvent('curso_inscripcion_click', { slug });
@@ -54,7 +66,11 @@ export const CourseBottomBarButtons = () => {
         onPointerCancel={() => setApplyPressed(false)}
         className={ctaClass}
       >
-        {yaEsAlumno ? 'Entrar a la escuela' : cursoConfig.hero.ctaTexto?.trim() || 'Quiero sumarme'}
+        {yaEsAlumno
+          ? slug === 'escuela-online'
+            ? 'Entrar a la escuela'
+            : 'Entrar al curso'
+          : cursoConfig.hero.ctaTexto?.trim() || 'Quiero sumarme'}
         <span aria-hidden> →</span>
       </button>
       <button

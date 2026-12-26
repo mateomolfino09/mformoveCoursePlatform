@@ -11,6 +11,8 @@ import {
   SparklesIcon,
   RectangleStackIcon,
   CreditCardIcon,
+  PlayIcon,
+  ClipboardDocumentCheckIcon,
 } from '@heroicons/react/24/outline';
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -64,9 +66,30 @@ export const adminNav: AdminNavGroup[] = [
       {
         href: '/admin/accesos',
         label: 'Accesos',
-        description: 'Otorgar cursos a un email',
+        description: 'Otorgar cursos y acceso a la Escuela',
         icon: LockClosedIcon,
         match: starts('/admin/accesos'),
+      },
+      {
+        href: '/admin/escuela-oferta',
+        label: 'Oferta Escuela',
+        description: 'Precios, cupo y vigencia',
+        icon: CreditCardIcon,
+        match: starts('/admin/escuela-oferta'),
+      },
+      {
+        href: '/admin/escuela-entrenamientos',
+        label: 'Entrenamientos Escuela',
+        description: 'Períodos, clases guiadas y cohortes',
+        icon: PlayIcon,
+        match: starts('/admin/escuela-entrenamientos'),
+      },
+      {
+        href: '/admin/escuela-evaluaciones',
+        label: 'Evaluaciones Escuela',
+        description: 'Revisar evaluaciones y medir fotografías',
+        icon: ClipboardDocumentCheckIcon,
+        match: (p) => starts('/admin/escuela-evaluaciones')(p) || p.includes('/evaluacion'),
       },
     ],
   },

@@ -2,56 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-const KNOWN_POSES = new Set(['plegado', 'sentadilla', 'hombros']);
-
-function PoseFigure({ testId }: { testId: string }) {
-  if (testId === 'plegado') {
-    return (
-      <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="128" cy="78" r="9" />
-        <path d="M118 84c-18 4-36 10-52 22" />
-        <path d="M78 112v42" />
-        <path d="M66 154h28" />
-        <path d="M104 96c-8 16-10 32-8 48" />
-        <path d="M96 144c-2 6 2 10 8 10" />
-      </g>
-    );
-  }
-  if (testId === 'sentadilla') {
-    return (
-      <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <circle cx="92" cy="46" r="9" />
-        <path d="M94 56c4 18 2 32-4 44" />
-        <path d="M90 100h36" />
-        <path d="M126 100v28" />
-        <path d="M112 128h30" />
-        <path d="M96 68c16 2 28 0 36-8" />
-      </g>
-    );
-  }
-  if (testId === 'hombros') {
-    return (
-      <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M58 24v132" opacity="0.45" />
-        <circle cx="84" cy="52" r="9" />
-        <path d="M84 62v54" />
-        <path d="M84 74c2-22 4-38 4-52" />
-        <path d="M88 22v-8" />
-        <path d="M84 116v38" />
-        <path d="M72 154h28" />
-      </g>
-    );
-  }
-  return (
-    <g fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="88" cy="42" r="9" />
-      <path d="M88 52v48" />
-      <path d="M88 64c12 10 18 18 20 28" />
-      <path d="M88 100v54" />
-      <path d="M76 154h26" />
-    </g>
-  );
-}
+const KNOWN_POSES = new Set(['plegado', 'sentadilla', 'hombros', 'cadera']);
 
 function DemoFrame({ slug, videoKey }: { slug: string; videoKey: string }) {
   const [url, setUrl] = useState('');
@@ -104,46 +55,83 @@ function DemoFrame({ slug, videoKey }: { slug: string; videoKey: string }) {
   );
 }
 
+function guideLines(testId: string, slot = '') {
+  if (testId === 'cadera') {
+    const movement = slot.includes('interna') ? 'hacia adentro' : slot.includes('externa') ? 'hacia afuera' : 'en la posición';
+    return [
+      'Fotografiar de frente a la pierna, con el celular a la altura de la rodilla.',
+      'Que se vean muslo, rodilla y pie. La pelvis queda quieta.',
+      `Esta toma es la rotación ${movement}. No hace falta llegar a un ángulo ideal.`,
+      'Si estás solo, apoyá el celular y usá el temporizador antes de acomodarte.',
+    ];
+  }
+  if (testId === 'hombros') {
+    return [
+      'Fotografiar de costado, con el celular en vertical a la altura del hombro.',
+      'Que se vean cadera, hombro y muñeca.',
+      'Quedate en la altura que llegues, sin forzar la zona lumbar.',
+      'Si estás solo, apoyá el celular y usá el temporizador.',
+    ];
+  }
+  if (testId === 'sentadilla') {
+    return [
+      'Fotografiar de costado, a unos 3 metros y a la altura de la cadera.',
+      'Que se vean talones, rodillas y cadera en el punto más bajo.',
+      'Sostené la posición que te salga, sin corregirla para la foto.',
+      'Si estás solo, apoyá el celular y usá el temporizador.',
+    ];
+  }
+  return [
+    'Fotografiar de costado, con el celular en vertical a la altura de la cadera y a unos 3 metros.',
+    'Que entre el cuerpo entero, de la cabeza a los pies.',
+    'Quedate en la posición a la que llegues, sin rebotar.',
+    'Si estás solo, apoyá el celular y usá el temporizador para llegar a la postura.',
+  ];
+}
+
 export default function AssessmentPhotoGuide({
   testId,
   slug,
   demoVideoKey,
+  slot = '',
 }: {
   testId: string;
   slug: string;
   demoVideoKey?: string;
+  slot?: string;
 }) {
   const illustrated = KNOWN_POSES.has(testId);
 
+  if (illustrated) {
+    const lines = testId === 'hombros'
+      ? [
+          'Ponete de costado. El celular, en vertical, a la altura del hombro.',
+          'Que se vean cadera, hombro y muñeca. Sacá la foto con la cámara del celular o elegila de la galería.',
+        ]
+      : [
+          'Mismo encuadre que el ejemplo. Sacá la foto con la cámara del celular o elegila de la galería.',
+        ];
+    return (
+      <div className="space-y-1.5">
+        {lines.map((line) => (
+          <p key={line} className="text-[13px] leading-relaxed text-palette-cream/80">{line}</p>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-3">
-      {illustrated ? (
-        <svg viewBox="0 0 360 188" className="h-auto w-full text-palette-cream" aria-hidden>
-          <PoseFigure testId={testId} />
-          <text x="92" y="176" textAnchor="middle" fontSize="12" fill="currentColor" opacity="0.75" fontFamily="Montserrat, sans-serif">
-            Posición de perfil
-          </text>
-          <path d="M168 92h52" stroke="currentColor" strokeWidth="1.5" strokeDasharray="4 4" opacity="0.45" />
-          <text x="194" y="82" textAnchor="middle" fontSize="11" fill="currentColor" opacity="0.7" fontFamily="Montserrat, sans-serif">
-            ~3 m
-          </text>
-          <rect x="236" y="48" width="52" height="88" rx="8" fill="none" stroke="currentColor" strokeWidth="2" />
-          <rect x="244" y="58" width="36" height="62" rx="3" fill="currentColor" opacity="0.12" />
-          <circle cx="262" cy="126" r="3.5" fill="currentColor" opacity="0.55" />
-          <text x="262" y="176" textAnchor="middle" fontSize="12" fill="currentColor" opacity="0.75" fontFamily="Montserrat, sans-serif">
-            Celular en vertical
-          </text>
-        </svg>
-      ) : demoVideoKey ? (
+      {demoVideoKey ? (
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-palette-ink">
           <DemoFrame slug={slug} videoKey={demoVideoKey} />
           <p className="px-3 py-2 text-center text-[12px] text-palette-cream/70">Cuadro del video, vista de perfil</p>
         </div>
       ) : null}
       <ol className="list-decimal space-y-1.5 pl-5 text-[13px] leading-relaxed text-palette-cream/80">
-        <li>Celular en vertical, apoyado a la altura de la cadera, a unos 3 metros, mirando tu costado.</li>
-        <li>Que entre el cuerpo entero.</li>
-        <li>Ropa que deje ver la postura, y buena luz.</li>
+        {guideLines(testId, slot).map((line) => (
+          <li key={line}>{line}</li>
+        ))}
       </ol>
     </div>
   );

@@ -171,6 +171,8 @@ const BitacoraNavigator = () => {
     '/bitacora',
     '/mentoria',
     '/cuerpo-autonomo',
+    '/escuela',
+    '/escuela-online',
     '/eventos',
     '/incorporacion/bitacora-base'
   ];

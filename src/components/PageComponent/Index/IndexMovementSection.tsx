@@ -227,7 +227,11 @@ export default function IndexMovementSection() {
     return <IndexMentorshipPromoSection sectionRef={sectionRef} y={y} opacity={opacity} />;
   }
 
-  const cursoHref = curso ? routes.navegation.membership.curso(curso.slug) : routes.navegation.mentorship;
+  const cursoHref = curso
+    ? curso.slug === 'cuerpo-autonomo'
+      ? routes.navegation.membership.escuelaOnline
+      : routes.navegation.membership.curso(curso.slug)
+    : routes.navegation.mentorship;
 
   return (
     <section

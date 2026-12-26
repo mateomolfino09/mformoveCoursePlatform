@@ -19,9 +19,18 @@ import {
 } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import {
+  assessmentComparisonPhotoKey,
+  assessmentEvidenceVideoKey,
+  assessmentExamplePhotoKey,
   assessmentMediaKey,
   assessmentPhotoKey,
+  assessmentStoredObjectKey,
+  assessmentStoredPhotoKey,
+  buildAssessmentComparisonPhotoKey,
+  buildAssessmentEvidenceVideoKey,
+  buildAssessmentExamplePhotoKey,
   buildAssessmentPhotoKey,
+  validateAssessmentEvidenceVideoUpload,
   validateAssessmentPhotoUpload,
   validateAssessmentUpload,
 } from './keys.mjs';
@@ -77,7 +86,7 @@ export async function signAssessmentRead(key) {
 }
 
 export async function headAssessmentObject(key) {
-  const safe = assessmentMediaKey(key) || assessmentPhotoKey(key);
+  const safe = assessmentStoredObjectKey(key);
   if (!safe) return null;
   const config = r2Config();
   if (!config) return null;
@@ -92,10 +101,10 @@ export async function headAssessmentObject(key) {
   }
 }
 
-export async function signAssessmentPhotoUpload({ userId, assessmentId, testId, size, contentType }) {
+export async function signAssessmentPhotoUpload({ userId, assessmentId, testId, slot, size, contentType }) {
   const check = validateAssessmentPhotoUpload({ size, contentType });
   if (!check.ok) return check;
-  const key = buildAssessmentPhotoKey({ userId, assessmentId, testId });
+  const key = buildAssessmentPhotoKey({ userId, assessmentId, testId, slot });
   if (!key) return { ok: false, error: 'No se pudo armar la clave de la foto.' };
   const config = r2Config();
   if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
@@ -109,6 +118,26 @@ export async function signAssessmentPhotoUpload({ userId, assessmentId, testId, 
   return { ok: true, key, uploadUrl, contentType: 'image/jpeg' };
 }
 
+export async function putAssessmentPhoto(key, bytes, contentType = 'image/jpeg') {
+  const safe = assessmentPhotoKey(key);
+  if (!safe) return { ok: false, error: 'La clave de la foto no es válida.' };
+  const check = validateAssessmentPhotoUpload({ size: bytes?.length || 0, contentType });
+  if (!check.ok) return check;
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  try {
+    await clientFor(config).send(new PutObjectCommand({
+      Bucket: config.bucket,
+      Key: safe,
+      Body: bytes,
+      ContentType: 'image/jpeg',
+    }));
+    return { ok: true, key: safe, size: check.size };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'No se pudo guardar la foto.' };
+  }
+}
+
 export async function signAssessmentPhotoRead(key) {
   const safe = assessmentPhotoKey(key);
   if (!safe) return { ok: false, error: 'Esa foto no está disponible.' };
@@ -117,6 +146,134 @@ export async function signAssessmentPhotoRead(key) {
   const command = new GetObjectCommand({ Bucket: config.bucket, Key: safe });
   const url = await getSignedUrl(clientFor(config), command, { expiresIn: 900 });
   return { ok: true, url };
+}
+
+export async function readAssessmentPhoto(key) {
+  const safe = assessmentPhotoKey(key);
+  if (!safe) return { ok: false, error: 'Esa foto no está disponible.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  try {
+    const object = await clientFor(config).send(new GetObjectCommand({ Bucket: config.bucket, Key: safe }));
+    const bytes = await object.Body?.transformToByteArray();
+    if (!bytes?.length) return { ok: false, error: 'Esa foto no está disponible.' };
+    return { ok: true, bytes, contentType: String(object.ContentType || 'image/jpeg') };
+  } catch {
+    return { ok: false, error: 'Esa foto no está disponible.' };
+  }
+}
+
+export async function signAssessmentEvidenceUpload({ userId, assessmentId, testId, size, contentType, fileName }) {
+  const check = validateAssessmentEvidenceVideoUpload({ size, contentType, fileName });
+  if (!check.ok) return check;
+  const key = buildAssessmentEvidenceVideoKey({ userId, assessmentId, testId });
+  if (!key) return { ok: false, error: 'No se pudo armar la clave del video.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  const command = new PutObjectCommand({
+    Bucket: config.bucket,
+    Key: key,
+    ContentType: check.contentType,
+    ContentLength: check.size,
+  });
+  const uploadUrl = await getSignedUrl(clientFor(config), command, { expiresIn: 600 });
+  return { ok: true, key, uploadUrl, contentType: check.contentType };
+}
+
+export async function putAssessmentEvidenceVideo(key, bytes, contentType = 'video/mp4') {
+  const safe = assessmentEvidenceVideoKey(key);
+  if (!safe) return { ok: false, error: 'La clave del video no es válida.' };
+  const check = validateAssessmentEvidenceVideoUpload({
+    size: bytes?.length || 0,
+    contentType,
+    fileName: contentType === 'video/quicktime' ? 'video.mov' : 'video.mp4',
+  });
+  if (!check.ok) return check;
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  try {
+    await clientFor(config).send(new PutObjectCommand({
+      Bucket: config.bucket,
+      Key: safe,
+      Body: bytes,
+      ContentType: check.contentType,
+    }));
+    return { ok: true, key: safe, size: check.size };
+  } catch (error) {
+    return { ok: false, error: error instanceof Error ? error.message : 'No se pudo guardar el video.' };
+  }
+}
+
+export async function signAssessmentEvidenceRead(key) {
+  const safe = assessmentEvidenceVideoKey(key);
+  if (!safe) return { ok: false, error: 'Ese video no está disponible.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  const command = new GetObjectCommand({ Bucket: config.bucket, Key: safe });
+  const url = await getSignedUrl(clientFor(config), command, { expiresIn: 900 });
+  return { ok: true, url };
+}
+
+async function signJpegUpload(key, size, contentType) {
+  const check = validateAssessmentPhotoUpload({ size, contentType });
+  if (!check.ok) return check;
+  if (!key) return { ok: false, error: 'No se pudo armar la clave de la foto.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  const command = new PutObjectCommand({
+    Bucket: config.bucket,
+    Key: key,
+    ContentType: 'image/jpeg',
+    ContentLength: check.size,
+  });
+  const uploadUrl = await getSignedUrl(clientFor(config), command, { expiresIn: 600 });
+  return { ok: true, key, uploadUrl, contentType: 'image/jpeg' };
+}
+
+export async function signAssessmentExamplePhotoUpload({ size, contentType }) {
+  return signJpegUpload(buildAssessmentExamplePhotoKey(randomUUID()), size, contentType);
+}
+
+export async function signAssessmentComparisonPhotoUpload({ userId, assessmentId, testId, side, size, contentType }) {
+  return signJpegUpload(
+    buildAssessmentComparisonPhotoKey({ userId, assessmentId, testId, side, id: randomUUID() }),
+    size,
+    contentType
+  );
+}
+
+export async function signAssessmentStoredPhotoRead(key) {
+  const safe = assessmentStoredPhotoKey(key);
+  if (!safe) return { ok: false, error: 'Esa foto no está disponible.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  const command = new GetObjectCommand({ Bucket: config.bucket, Key: safe });
+  const url = await getSignedUrl(clientFor(config), command, { expiresIn: 900 });
+  return { ok: true, url };
+}
+
+export async function readAssessmentStoredObject(key) {
+  const safe = assessmentStoredObjectKey(key);
+  if (!safe) return { ok: false, error: 'Ese archivo no está disponible.' };
+  const config = r2Config();
+  if (!config) return { ok: false, error: 'Falta la configuración de almacenamiento.' };
+  try {
+    const object = await clientFor(config).send(new GetObjectCommand({ Bucket: config.bucket, Key: safe }));
+    const bytes = await object.Body?.transformToByteArray();
+    if (!bytes?.length) return { ok: false, error: 'Ese archivo no está disponible.' };
+    const fallback = assessmentStoredPhotoKey(safe) ? 'image/jpeg' : 'video/mp4';
+    return { ok: true, bytes, contentType: String(object.ContentType || fallback) };
+  } catch {
+    return { ok: false, error: 'Ese archivo no está disponible.' };
+  }
+}
+
+export function isAssessmentExamplePhotoKey(key) {
+  return Boolean(assessmentExamplePhotoKey(key));
+}
+
+export function isAssessmentComparisonPhotoKey(key) {
+  return Boolean(assessmentComparisonPhotoKey(key));
 }
 
 export async function deleteAssessmentPhoto(key) {

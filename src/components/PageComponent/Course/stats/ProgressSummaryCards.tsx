@@ -19,6 +19,8 @@ type Props = {
   classesCompleted: number;
   hasActivity: boolean;
   practicaHref: string;
+  classesLabel?: string;
+  daysHint?: string;
 };
 
 export default function ProgressSummaryCards({
@@ -30,6 +32,8 @@ export default function ProgressSummaryCards({
   classesCompleted,
   hasActivity,
   practicaHref,
+  classesLabel = 'Clases hechas',
+  daysHint = 'totales',
 }: Props) {
   const weekPct = processComplete ? 100 : Math.min(100, Math.round((processWeek / 12) * 100));
   const daysPct =
@@ -105,12 +109,12 @@ export default function ProgressSummaryCards({
           <Metric className={tremorMetricClass}>{practiceDaysTotal}</Metric>
         </Flex>
         <p className="mt-3 font-montserrat text-[14px] text-palette-cream/50">
-          totales
+          {daysHint}
         </p>
       </Card>
 
       <Card className={tremorCardClass}>
-        <Text className={tremorLabelClass}>Clases hechas</Text>
+        <Text className={tremorLabelClass}>{classesLabel}</Text>
         <Metric className={`mt-2 ${tremorMetricClass}`}>{classesCompleted}</Metric>
       </Card>
     </div>

@@ -57,11 +57,12 @@ export function canUserAccessCursoContenido(
   user: UserWithCourses | null,
   productId: string,
   cursoConfig?: Pick<CursoLandingConfig, 'publicado' | 'fechaPublicacion'> | null,
-  now = new Date()
+  now = new Date(),
+  options?: { escuelaUnlock?: boolean }
 ): { ok: boolean; reason?: 'no_auth' | 'no_purchase' | 'not_launched' } {
   if (!user) return { ok: false, reason: 'no_auth' };
   if (user.rol === 'Admin') return { ok: true };
-  if (!userHasCourseAccess(user, productId)) {
+  if (!userHasCourseAccess(user, productId) && !options?.escuelaUnlock) {
     return { ok: false, reason: 'no_purchase' };
   }
   if (!isCursoContenidoDisponible(cursoConfig, now)) {

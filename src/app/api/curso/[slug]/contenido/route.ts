@@ -22,6 +22,8 @@ import MoveCrewEvent from '../../../../../models/moveCrewEventModel';
 import { resolveNextMoveCrewEventOccurrence } from '../../../../../lib/resolveNextMoveCrewEvent';
 import { routes } from '../../../../../constants/routes';
 import { loadStudentState } from '../../../../../lib/physicalAssessment/store.mjs';
+import { escuelaAccessOptions } from '../../../../../lib/escuelaAccess';
+import { cursoEvaluacionPath, cursoProgresoPath } from '../../../../../lib/cursoPaths';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,7 +37,7 @@ async function getSessionUser() {
     };
     const userId = decoded?.userId || decoded?._id;
     if (!userId) return null;
-    return Users.findById(userId).select('rol cursosAdquiridos').lean();
+    return Users.findById(userId).select('rol cursosAdquiridos escuelasAdquiridas').lean();
   } catch {
     return null;
   }
@@ -57,7 +59,7 @@ export async function GET(
       'cursoConfig.slug': slug,
     })
       .select(
-        'nombre cursoConfig invitacionGrupoWhatsapp grupoWhatsapp descripcion programaTransformacional'
+        'nombre cursoConfig invitacionGrupoWhatsapp grupoWhatsapp descripcion programaTransformacional escuela'
       )
       .lean();
 
@@ -74,7 +76,13 @@ export async function GET(
     const launchDate = parseCursoPublicationDate(cursoConfig.fechaPublicacion);
     const contenidoDisponible = isCursoContenidoDisponible(cursoConfig);
 
-    const access = canUserAccessCursoContenido(user, productId, cursoConfig);
+    const access = canUserAccessCursoContenido(
+      user,
+      productId,
+      cursoConfig,
+      new Date(),
+      await escuelaAccessOptions(user, product)
+    );
 
     if (!access.ok) {
       return NextResponse.json(
@@ -186,8 +194,13 @@ export async function GET(
       const state = user ? await loadStudentState(user, { ...product, cursoConfig }) : null;
       if (state) {
         evaluacion = {
-          progresoHref: `/${slug}/progreso`,
-          notice: state.notice ? { ...state.notice, href: `/${slug}/evaluacion?moment=${state.notice.moment}&sequence=${state.notice.sequence || 0}` } : null,
+          progresoHref: cursoProgresoPath(slug),
+          notice: state.notice
+            ? {
+                ...state.notice,
+                href: cursoEvaluacionPath(slug, state.notice.moment, state.notice.sequence || 0),
+              }
+            : null,
         };
       }
     } catch (cardError) {

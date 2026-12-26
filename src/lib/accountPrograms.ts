@@ -14,6 +14,7 @@ import {
   cursoLandingPath,
   cursoProgresoPath,
 } from './cursoPaths';
+import { escuelaOnlinePath } from './escuelaPaths';
 import { formatSentenceCase, formatTitleCaseWords } from './formatDisplayTitle';
 import {
   resolveCloudinaryOrHttpUrl,
@@ -430,8 +431,8 @@ export async function buildCursoHomePayload(
         kind: 'curso' as const,
         title: name,
         text: 'Un proceso de 12 semanas para practicar con dirección, a tu ritmo y con el grupo.',
-        cta: 'Sumarme a Cuerpo Autónomo',
-        href: cursoLandingPath(slug),
+        cta: slug === 'cuerpo-autonomo' ? 'Sumarme a Escuela online' : `Sumarme a ${name}`,
+        href: slug === 'cuerpo-autonomo' ? escuelaOnlinePath() : cursoLandingPath(slug),
       }
     : activeMentorship
       ? null

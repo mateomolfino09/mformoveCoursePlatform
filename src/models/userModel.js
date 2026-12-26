@@ -206,6 +206,40 @@ const userSchema = new mongoose.Schema(
     freeSubscription: freeSubscriptionSchema,
     memberShip: { token: String, productId: String },
     productToken: { token: String, productId: String },
+    /**
+     * Pertenencia a una Escuela. Independiente de cursosAdquiridos.
+     * Los alumnos actuales de Cuerpo Autónomo siguen entrando por compatibilidad
+     * hasta una migración verificada.
+     */
+    escuelasAdquiridas: [{
+      escuelaId: { type: mongoose.Types.ObjectId, ref: 'School', required: true },
+      fechaInscripcion: { type: Date, default: Date.now },
+      startsAt: { type: Date, default: Date.now },
+      accessStartsAt: { type: Date, default: null },
+      assessmentOpensAt: { type: Date, default: null },
+      metodoPago: { type: String, enum: ['stripe', 'dlocalgo', 'mercadopago', 'transferencia', 'gratis'] },
+      transaccionId: { type: String },
+      monto: { type: Number },
+      moneda: { type: String, default: 'USD' },
+      source: {
+        type: String,
+        enum: ['compra_unica', 'cuotas', 'manual', 'acuerdo_historico', 'compat_cuerpo_autonomo'],
+        default: 'compra_unica',
+      },
+      durationKind: {
+        type: String,
+        enum: ['mensual', 'formacion', 'anual', 'personalizada', 'indefinida'],
+      },
+      cohorte: { type: String },
+      planPago: { type: String, enum: ['pago_unico', 'cuotas'] },
+      grantedByAdminId: { type: mongoose.Types.ObjectId, ref: 'User' },
+      status: {
+        type: String,
+        enum: ['active', 'expired', 'revoked'],
+        default: 'active',
+      },
+      expiresAt: { type: Date, default: null },
+    }],
     cursosAdquiridos: [{
       productoId: { type: mongoose.Types.ObjectId, ref: 'Product', required: true },
       fechaCompra: { type: Date, default: Date.now },
@@ -262,6 +296,11 @@ userSchema.index(
   { 'oauthAccounts.providerAccountId': 1 },
   { sparse: true, name: 'oauthAccounts_providerAccountId_sparse' }
 );
+
+const existingUser = mongoose.models.User;
+if (existingUser && !existingUser.schema.path('escuelasAdquiridas')?.schema?.path('accessStartsAt')) {
+  mongoose.deleteModel('User');
+}
 
 let Dataset = mongoose.models.User || mongoose.model('User', userSchema);
 export default Dataset;

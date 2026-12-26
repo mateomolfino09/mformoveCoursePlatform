@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
 import { emailService } from '../../../../../services/email/emailService';
 import Users from '../../../../../models/userModel';
+import { applyPendingEscuelaInvitesForUser } from '../../../../../lib/grantEscuelaAccess';
 import validateCaptcha from '../../validateCaptcha';
 import {validateRecaptcha} from '../../../recaptcha/validate';
 
@@ -46,6 +47,12 @@ export async function POST(request) {
         gender: gender,
         country: country
       }).save();
+
+      try {
+        await applyPendingEscuelaInvitesForUser(newUser);
+      } catch (inviteError) {
+        console.error('[register] invitación Escuela pendiente', inviteError);
+      }
 
       //SUBSCRIBO A MAILCHIMP PLATFORa    
 

@@ -3,6 +3,17 @@
  * Los slugs no deben coincidir con segmentos reservados del sitio.
  */
 
+import { CUERPO_AUTONOMO_COURSE_SLUG } from '../constants/mentorshipCuerpoAutonomoDiscount';
+import {
+  escuelaAprenderClasePath,
+  escuelaAprenderProductoPath,
+  escuelaEncuentrosPath,
+  escuelaEntrenarOnboardingPath,
+  escuelaEntrenarPath,
+  escuelaHomePath,
+  escuelaProgresoPath,
+} from './escuelaPaths';
+
 const RESERVED_FIRST_SEGMENTS = new Set([
   'admin',
   'api',
@@ -17,6 +28,8 @@ const RESERVED_FIRST_SEGMENTS = new Set([
   'dev',
   'documents',
   'elegir-plan',
+  'escuela',
+  'escuela-online',
   'eventos',
   'horario-clases',
   'incorporacion',
@@ -48,6 +61,14 @@ const RESERVED_FIRST_SEGMENTS = new Set([
   'favicon.ico',
 ])
 
+function isCuerpoAutonomo(slug: string): boolean {
+  return normalizeSlug(slug).toLowerCase() === CUERPO_AUTONOMO_COURSE_SLUG;
+}
+
+export function isReservedCursoSegment(slug: string): boolean {
+  return RESERVED_FIRST_SEGMENTS.has(normalizeSlug(slug).toLowerCase());
+}
+
 function normalizeSlug(slug: string): string {
   return slug.trim().replace(/^\/+|\/+$/g, '')
 }
@@ -61,29 +82,52 @@ export function cursoEmpezarPath(slug: string): string {
   return `${cursoLandingPath(slug)}/empezar`
 }
 
-/** Home del alumno dentro del programa (dashboard). */
+/** Home del alumno. En Cuerpo Autónomo el inicio vive en la Escuela. */
 export function cursoInicioPath(slug: string): string {
+  if (isCuerpoAutonomo(slug)) return escuelaHomePath()
   return `${cursoLandingPath(slug)}/inicio`
 }
 
 export function cursoContenidoPath(slug: string): string {
+  if (isCuerpoAutonomo(slug)) return escuelaAprenderProductoPath(CUERPO_AUTONOMO_COURSE_SLUG)
   return `${cursoLandingPath(slug)}/contenido`
 }
 
 export function cursoProgresoPath(slug: string): string {
+  if (isCuerpoAutonomo(slug)) return escuelaProgresoPath()
   return `${cursoLandingPath(slug)}/progreso`
 }
 
 export function cursoComunidadPath(slug: string): string {
+  if (isCuerpoAutonomo(slug)) return escuelaEncuentrosPath()
   return `${cursoLandingPath(slug)}/comunidad`
 }
 
 export function cursoEvaluacionPath(slug: string, moment?: string, sequence?: number): string {
-  const base = `${cursoLandingPath(slug)}/evaluacion`
+  const base = isCuerpoAutonomo(slug)
+    ? '/escuela/evaluacion'
+    : `${cursoLandingPath(slug)}/evaluacion`
   if (!moment) return base
   const params = new URLSearchParams({ moment })
   if (sequence != null) params.set('sequence', String(sequence))
   return `${base}?${params.toString()}`
+}
+
+/** Entrenamiento del alumno. El progreso físico vive en la Escuela, no en el producto. */
+export function cursoEntrenamientoPath(slug: string): string {
+  if (isCuerpoAutonomo(slug)) return escuelaEntrenarPath()
+  return `${cursoLandingPath(slug)}/entrenamiento`
+}
+
+export function cursoOnboardingPath(slug: string): string {
+  if (isCuerpoAutonomo(slug)) return escuelaEntrenarOnboardingPath()
+  return `${cursoLandingPath(slug)}/entrenamiento/onboarding`
+}
+
+/** Progreso físico. En la Escuela es /escuela/progreso; en otros cursos sigue en /mi-cuerpo. */
+export function cursoCuerpoPath(slug: string): string {
+  if (isCuerpoAutonomo(slug)) return escuelaProgresoPath()
+  return `${cursoLandingPath(slug)}/mi-cuerpo`
 }
 
 export function cursoBibliotecaPath(slug: string): string {
@@ -95,6 +139,9 @@ export function cursoRecursoPath(slug: string, recursoId: string): string {
 }
 
 export function cursoClasePath(slug: string, classId: string, moduloIndex?: number): string {
+  if (isCuerpoAutonomo(slug)) {
+    return escuelaAprenderClasePath(CUERPO_AUTONOMO_COURSE_SLUG, classId, moduloIndex)
+  }
   const base = `${cursoContenidoPath(slug)}/clase/${encodeURIComponent(classId)}`
   if (moduloIndex == null) return base
   return `${base}?modulo=${moduloIndex}`

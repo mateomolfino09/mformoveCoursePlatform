@@ -139,3 +139,41 @@ test('no se puede escribir un seguimiento sin semana 12, ni antes de opensAt', (
   assert.equal(allowed.ok, true);
   assert.equal(manualWindows.find((window) => window.moment === 'follow_up').manual, true);
 });
+
+test('el admin puede ver videos y resultados de una evaluación todavía en curso', () => {
+  const attempts = [{
+    id: 'open',
+    moment: 'week_0',
+    sequence: 0,
+    status: 'in_progress',
+    startedAt: new Date('2026-12-23T12:00:00.000Z'),
+    results: [{ testId: 'silla', reps: 14, videoKey: 'assessment/evidence/u/a/silla.mp4' }],
+  }];
+  const hidden = progressSnapshot(definition, attempts);
+  assert.equal(hidden.tests.find((test) => test.id === 'silla').points.length, 0);
+  const visible = progressSnapshot(definition, attempts, { includeOpen: true });
+  const point = visible.tests.find((test) => test.id === 'silla').points[0];
+  assert.equal(point.videoKey, 'assessment/evidence/u/a/silla.mp4');
+  assert.match(point.text, /14 repeticiones/);
+  assert.match(point.label, /en curso/);
+});
+
+test('un resultado histórico conserva su prueba original aunque el protocolo actual sea otro', () => {
+  const snapshot = progressSnapshot(
+    { tests: [{ id: 'plegado', name: 'Plegado hacia adelante', resultType: 'photo_measure', options: [] }], questions: [] },
+    [{
+      id: 'old',
+      moment: 'week_0',
+      sequence: 0,
+      status: 'completed',
+      completedAt: new Date('2026-04-04T15:00:00.000Z'),
+      results: [
+        { testId: 'tobillos', level: 'tobillos', optionsSnapshot: [{ value: 'tobillos', label: 'Tobillos' }] },
+        { testId: 'plegado', level: '3', optionsSnapshot: [{ value: '3', label: 'Tobillos' }] },
+      ],
+    }]
+  );
+  assert.equal(snapshot.tests.some((test) => test.id === 'tobillos'), true);
+  assert.equal(snapshot.tests.find((test) => test.id === 'tobillos').points[0].text, 'Tobillos');
+  assert.equal(snapshot.tests.find((test) => test.id === 'plegado').points[0].text, 'Tobillos');
+});

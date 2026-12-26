@@ -102,11 +102,11 @@ function Banner({ onVideoLoaded }) {
     }
     if (latestCurso?.slug) {
       return {
-        href: routes.navegation.membership.curso(latestCurso.slug),
-        label: 'Cuerpo autónomo',
+        href: routes.navegation.membership.escuelaOnline,
+        label: 'Escuela online',
       };
     }
-    return { href: routes.navegation.membership.moveCrew, label: 'Cuerpo autónomo' };
+    return { href: routes.navegation.membership.escuelaOnline, label: 'Escuela online' };
   })();
 
   useEffect(() => {

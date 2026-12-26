@@ -32,11 +32,13 @@ export default function CourseHighlightsIntro() {
           className="order-1 flex min-w-0 flex-col justify-center font-raleway font-semibold md:order-1"
         >
           <h2 className={landingSectionTitle}>{introHighlights.subtitulo}</h2>
-          <motion.div className={`${prose} mt-6 max-w-2xl text-pretty md:mt-8 md:max-w-none lg:max-w-[36rem] space-y-4`}>
+          {bodyParagraphs.length > 0 ? (
+            <motion.div className={`${prose} mt-6 max-w-2xl text-pretty md:mt-8 md:max-w-none lg:max-w-[36rem] space-y-4`}>
               {bodyParagraphs.map((paragraph, index) => (
                 <p key={`intro-body-${index}`}>{paragraph}</p>
               ))}
-          </motion.div>
+            </motion.div>
+          ) : null}
         </motion.div>
 
         <motion.div
@@ -69,7 +71,7 @@ export default function CourseHighlightsIntro() {
         </motion.div>
       </div>
       {bloques.length > 0 ? (
-        <ol className="mx-auto grid w-[92%] max-w-6xl gap-4 px-3 pb-14 sm:px-4 md:grid-cols-3 md:gap-5 md:pb-16">
+        <ol className={`mx-auto grid w-[92%] max-w-6xl gap-4 px-3 pb-14 sm:px-4 md:gap-5 md:pb-16 ${bloques.length === 4 ? 'md:grid-cols-2' : 'md:grid-cols-3'}`}>
           {bloques.map((bloque, index) => (
             <li
               key={bloque.titulo}
@@ -81,9 +83,13 @@ export default function CourseHighlightsIntro() {
               <h3 className="mt-3 font-montserrat text-lg font-semibold leading-snug text-palette-ink">
                 {bloque.titulo}
               </h3>
-              <p className="mt-2 text-[15px] font-normal leading-relaxed text-palette-ink/85">
-                {bloque.cuerpo}
-              </p>
+              <div className="mt-2 space-y-2">
+                {bloque.cuerpo.split('\n\n').filter(Boolean).map((paragraph) => (
+                  <p key={paragraph.slice(0, 32)} className="text-[15px] font-normal leading-relaxed text-palette-ink/85">
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
             </li>
           ))}
         </ol>

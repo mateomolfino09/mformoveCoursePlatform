@@ -221,6 +221,7 @@ const cursoLandingConfigSchema = new mongoose.Schema({
     titulo: { type: String, default: '' },
     subtitulo: { type: String, default: '' },
     cuerpo: { type: String, default: '' },
+    bloques: [{ titulo: { type: String, default: '' }, cuerpo: { type: String, default: '' } }],
     imagenMobilePublicId: { type: String, default: '' },
     imagenDesktopPublicId: { type: String, default: '' },
     imagenAlt: { type: String, default: '' },
@@ -409,6 +410,16 @@ const productSchema = new mongoose.Schema({
 
   // --- Curso (landing comercial tipo Cuerpo autónomo) ---
   cursoConfig: cursoLandingConfigSchema,
+
+  /**
+   * Relación opcional con la Escuela. Ausente en documentos viejos.
+   * Cuerpo Autónomo no depende de este objeto: se resuelve en src/lib/escuelaCatalog.ts.
+   */
+  escuela: {
+    disponible: { type: Boolean, default: false },
+    incluidoPorDefecto: { type: Boolean, default: false },
+    ubicacion: { type: String, enum: ['aprender', ''], default: '' },
+  },
 
   // --- Clases gratuitas secuenciales (lead magnet evergreen, sin fechas) ---
   secuenciaConfig: secuenciaGratuitaConfigSchema,

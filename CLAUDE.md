@@ -64,6 +64,7 @@ Ver `.env.example` para la lista completa. Claves principales: `MONGODB_URI`, `G
 | 4 | **Webhooks de pago (Stripe/MercadoPago) no se tocan a la ligera.** Cambios en `src/app/api/webhooks/**` o en los handlers de checkout/suscripción requieren entender el flujo completo primero (idempotencia, verificación de firma) — ver `.claude/backend-architecture.md`. |
 | 5 | **No hay test harness en este repo.** No proponer "agregar tests unitarios" como acción — no hay framework que los aloje. Ver `.claude/testing.md`. |
 | 6 | **MongoDB no tiene migraciones formales.** Los cambios de esquema se gestionan vía scripts en `scripts/` (Mongoose es schemaless en la práctica) — ver la skill `db-migration` y `.claude/Agents.MDs/AGENTS-backend.md`. |
+| 7 | **Emojis en emails y mensajes automatizados.** Usar exclusivamente `🙏🏻 👌🏻 💪🏻 🙌🏻 🫶🏻 🥷 🤸🏻‍♂️ 🫡`. Como máximo uno o dos por mensaje, solo si quedan naturales. No es obligatorio incluirlos. Ningún otro emoji. |
 
 ### Formularios: texto siempre visible (detalle)
 

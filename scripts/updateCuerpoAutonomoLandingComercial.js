@@ -29,13 +29,13 @@ const FAQ = {
     ['¿Para quién es Cuerpo Autónomo?', 'Es para quien quiere construir fuerza, movilidad y coordinación, y aprender a entender y entrenar su cuerpo. Sirve si ya te movés y sentís que te falta un criterio, o si querés empezar y no sabés por dónde. No es rehabilitación, terapia ni un entrenamiento individual.'],
     ['¿Necesito experiencia previa?', 'No. Podés empezar desde cero o sumarte si ya entrenás. Cada persona adapta la práctica a su punto de partida.'],
     ['¿Cuánto tiempo tengo que dedicarle?', 'No hay una carga obligatoria. Las clases están para avanzar a tu ritmo. Como referencia, podés empezar con dos o tres momentos por semana e integrarlos a tu vida.'],
-    ['¿Puedo hacerlo si ya voy al gimnasio o practico otro deporte?', 'Sí. El gimnasio y otros deportes pueden convivir con la escuela. Cuerpo Autónomo no los reemplaza: suma una práctica para entender y entrenar el cuerpo.'],
+    ['¿Puedo hacerlo si ya voy al gimnasio o practico otro deporte?', 'Sí. El gimnasio y otros deportes pueden convivir con esta formación. Cuerpo Autónomo no los reemplaza: suma una práctica para entender y entrenar el cuerpo.'],
     ['¿Qué pasa si una semana no puedo entrenar?', 'Podés retomar cuando vuelvas. Durante tu inscripción las clases quedan disponibles para repetirlas y avanzar a tu tiempo. No hace falta seguir el ritmo de nadie.'],
-    ['¿Cómo funcionan los encuentros semanales?', 'Son encuentros grupales con Mateo para practicar movimiento, profundizar en lo que estamos aprendiendo y resolver dudas. El día y el horario se confirman dentro de la escuela.'],
+    ['¿Cómo funcionan los encuentros semanales?', 'Son encuentros grupales con Mateo para practicar movimiento, profundizar en lo que estamos aprendiendo y resolver dudas. El día y el horario se confirman dentro de Cuerpo Autónomo.'],
     ['¿Puedo participar si no llego a los encuentros en vivo?', 'Sí. Podés seguir con las clases a tu ritmo y con la comunidad. No está confirmado que los encuentros en vivo queden grabados.'],
     ['¿Qué pasa después de los cuatro meses?', 'El checkout actual está armado como una suscripción que se renueva cada 4 meses mientras decidas seguir. No es un acceso de por vida por haber pagado un período. Si la suscripción no se renueva, el acceso de ese período termina.'],
     ['¿Qué acceso conservo a las clases?', 'Durante la inscripción tenés las clases de los módulos, los encuentros semanales, la comunidad y los recursos complementarios. No prometemos que las clases queden para siempre después de ese período.'],
-    ['¿En qué se diferencia de una mentoría individual?', 'La mentoría es un proceso individual. Cuerpo Autónomo es una escuela grupal: practicás a tu ritmo, te encontrás con el grupo cada semana y compartís el proceso con otras personas. No incluye una sesión individual.'],
+    ['¿En qué se diferencia de una mentoría individual?', 'La mentoría es un proceso individual. Cuerpo Autónomo es una formación grupal: practicás a tu ritmo, te encontrás con el grupo cada semana y compartís el proceso con otras personas. No incluye una sesión individual.'],
     ['¿Cómo me inscribo?', 'Con el botón «Quiero sumarme», que abre el checkout para pagar directo. La llamada es opcional y no hace falta agendarla para inscribirte.'],
     ['¿Qué métodos de pago aceptan?', 'El checkout operativo cobra con tarjeta en USD a través de Stripe. Si Mercado Pago está habilitado para tu país, también aparece en el checkout. No prometemos una cantidad fija de cuotas.'],
     ['¿Cuáles son las condiciones de cancelación y devolución?', 'La condición publicada hasta ahora es que, una vez activado el acceso, no hay reembolso. La suscripción puede dejar de renovarse; no hay otra política de cancelación confirmada en esta página. Si tenés dudas, mejor conversarlo antes de inscribirte.'],
@@ -103,7 +103,7 @@ function buildSet(doc) {
   }));
 
   return {
-    'cursoConfig.hero.eyebrow': 'CUERPO AUTÓNOMO · ESCUELA ONLINE DE MOVIMIENTO',
+    'cursoConfig.hero.eyebrow': 'CUERPO AUTÓNOMO · FORMACIÓN DE MOVIMIENTO',
     'cursoConfig.hero.tagline': 'Construí un cuerpo fuerte, móvil y capaz.',
     'cursoConfig.hero.ctaTexto': 'Quiero sumarme',
     'cursoConfig.hero.ctaSubcopy':
@@ -127,7 +127,7 @@ function buildSet(doc) {
     'cursoConfig.introHighlights.cuerpo':
       'En Cuerpo Autónomo tenés un camino para seguir a tu ritmo y un grupo con el que encontrarte todas las semanas para practicar, compartir experiencias y resolver dudas.',
     'cursoConfig.introHighlights.bloques': BLOQUES,
-    'cursoConfig.introHighlights.imagenAlt': 'Cuerpo Autónomo — la escuela en práctica',
+    'cursoConfig.introHighlights.imagenAlt': 'Cuerpo Autónomo — la formación en práctica',
     'cursoConfig.introHighlights.imagenMobilePublicId': 'my_uploads/plaza/DSC03366_ctiejt',
     'cursoConfig.introHighlights.imagenDesktopPublicId': 'my_uploads/plaza/DSC03366_ctiejt',
     'cursoConfig.outcomes.titulo':
@@ -135,7 +135,7 @@ function buildSet(doc) {
     'cursoConfig.outcomes.items': OUTCOMES,
     'cursoConfig.highlights.titulos': [
       'Un camino para aprender a entender y entrenar tu cuerpo.',
-      'Empezamos por tres módulos que construyen las bases de tu práctica. Son herramientas para seguir desarrollando capacidades dentro de la escuela.',
+      'Empezamos por tres módulos que construyen las bases de tu práctica. Son herramientas para seguir desarrollando capacidades con más criterio.',
     ],
     'cursoConfig.highlights.puente': '',
     'cursoConfig.highlights.ctaEyebrow': '',
@@ -168,7 +168,7 @@ function buildSet(doc) {
     'cursoConfig.planes.cohorteUrgenciaTexto': '',
     'cursoConfig.planes.titulo': 'Sumate a Cuerpo Autónomo.',
     'cursoConfig.planes.parrafosValor': [
-      'Cuatro meses para construir una práctica con dirección, aprender a entrenar tu cuerpo y formar parte de una escuela donde seguimos moviéndonos juntos.',
+      'Una formación para construir una práctica con dirección, aprender a entrenar tu cuerpo y moverte con más criterio.',
     ],
     'cursoConfig.planes.etiquetaFormasPago': 'Formas de pago',
     'cursoConfig.planes.copyUruguayLatam':

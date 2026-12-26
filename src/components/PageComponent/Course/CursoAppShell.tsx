@@ -10,14 +10,8 @@ import {
   type ReactNode,
 } from 'react';
 import { useSnapshot } from 'valtio';
-import {
-  AcademicCapIcon,
-  BookOpenIcon,
-  ChartBarIcon,
-  ChatBubbleLeftRightIcon,
-  HomeIcon,
-  LockClosedIcon,
-} from '@heroicons/react/24/outline';
+import { isEscuelaPath } from '../../../lib/escuelaPaths';
+import { CURSO_APP_NAV_ICONS, NavLockIcon } from './cursoAppNavIcons';
 import { useAuth } from '../../../hooks/useAuth';
 import { routes } from '../../../constants/routes';
 import { formatDisplayFirstName } from '../../../lib/formatDisplayTitle';
@@ -25,22 +19,14 @@ import state from '../../../valtio';
 import {
   activeCursoAppNavId,
   buildCursoAppNavItems,
-  cursoAppDisplayName,
+  cursoAppNavTitle,
+  isCursoClassPracticePath,
   resolveAppNavAccess,
   resolveAppNavSlug,
   resolveCursoAppTheme,
   splitCursoAppNavItems,
-  type CursoAppNavId,
   type CursoAppNavTheme,
 } from '../../../lib/cursoAppNav';
-
-const ICONS: Record<CursoAppNavId, typeof HomeIcon> = {
-  inicio: HomeIcon,
-  practica: BookOpenIcon,
-  progreso: ChartBarIcon,
-  comunidad: ChatBubbleLeftRightIcon,
-  mentoria: AcademicCapIcon,
-};
 
 /** Ancho del rail: debe coincidir con el offset del header (`md:pl-[13.5rem]`). */
 export const CURSO_APP_NAV_WIDTH_CLASS = 'md:pl-[13.5rem]';
@@ -70,6 +56,7 @@ export default function CursoAppShell({
 }: Props) {
   const nested = useContext(CursoAppShellNestedContext);
   const pathname = usePathname() || '';
+  const immersiveClass = isCursoClassPracticePath(pathname);
   const auth = useAuth();
   const snap = useSnapshot(state);
   const [hash, setHash] = useState('');
@@ -86,12 +73,13 @@ export default function CursoAppShell({
   const items = buildCursoAppNavItems(slug, {
     hasCourseAccess,
     hasMentorshipAccess,
+    escuela: isEscuelaPath(pathname),
   });
   const { program: programItems, mentorship: mentorshipItems } =
     splitCursoAppNavItems(items);
   const activeId = activeCursoAppNavId(pathname, hash);
   const onCuenta = pathname === '/cuenta' || pathname.startsWith('/cuenta/');
-  const title = programName || cursoAppDisplayName(slug);
+  const title = cursoAppNavTitle(pathname, slug, programName);
   const theme = themeProp || resolveCursoAppTheme(pathname);
   const dark = theme === 'dark';
   const initial =
@@ -111,6 +99,16 @@ export default function CursoAppShell({
         if (hideMobileDock) state.cursoAppNavHideDock = false;
       };
     }
+    if (immersiveClass) {
+      state.cursoAppNavActive = false;
+      state.cursoAppNavTheme = 'dark';
+      state.cursoAppNavHideDock = true;
+      return () => {
+        state.cursoAppNavActive = false;
+        state.cursoAppNavTheme = 'light';
+        state.cursoAppNavHideDock = false;
+      };
+    }
     state.cursoAppNavActive = true;
     state.cursoAppNavTheme = theme;
     state.cursoAppNavHideDock = hideMobileDock;
@@ -119,9 +117,13 @@ export default function CursoAppShell({
       state.cursoAppNavTheme = 'light';
       state.cursoAppNavHideDock = false;
     };
-  }, [theme, nested, hideMobileDock]);
+  }, [theme, nested, hideMobileDock, immersiveClass]);
 
   if (nested) {
+    return <>{children}</>;
+  }
+
+  if (immersiveClass) {
     return <>{children}</>;
   }
 
@@ -130,57 +132,55 @@ export default function CursoAppShell({
   // Sin borde: el header se empalma al mismo color y no debe verse un separador.
   const asideClass = dark ? 'bg-palette-ink' : 'bg-white';
   const brandClass = dark ? 'text-white' : 'text-black';
+  const focusRing = dark
+    ? 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-palette-sage-cream/45 focus-visible:ring-offset-2 focus-visible:ring-offset-palette-ink'
+    : 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black/20 focus-visible:ring-offset-2 focus-visible:ring-offset-white';
   const linkIdle = dark
-    ? 'font-medium text-white/70 hover:bg-white/[0.06] hover:text-white'
-    : 'font-medium text-black/70 hover:bg-black/[0.04] hover:text-black';
+    ? 'font-medium text-palette-cream/62 hover:bg-white/[0.045] hover:text-palette-cream'
+    : 'font-medium text-black/62 hover:bg-black/[0.035] hover:text-black';
   const linkLocked = dark
-    ? 'font-medium text-white/55 hover:bg-white/[0.06] hover:text-white/75'
-    : 'font-medium text-black/55 hover:bg-black/[0.04] hover:text-black/75';
+    ? 'font-medium text-white/42 hover:bg-white/[0.04] hover:text-white/68'
+    : 'font-medium text-black/42 hover:bg-black/[0.035] hover:text-black/68';
   const linkActive = dark
-    ? 'bg-white/[0.1] font-semibold text-white'
-    : 'bg-black/[0.06] font-semibold text-black';
-  const iconClass = dark ? 'text-white' : 'text-black';
-  const iconLocked = dark ? 'text-white/55' : 'text-black/55';
+    ? 'bg-palette-sage-cream/[0.12] font-medium text-palette-cream shadow-[inset_2px_0_0_0_rgba(232,233,212,0.88)]'
+    : 'bg-black/[0.05] font-medium text-black shadow-[inset_2px_0_0_0_rgba(20,20,17,0.72)]';
+  const iconIdle = dark ? 'text-palette-cream/70' : 'text-black/70';
+  const iconActive = dark ? 'text-palette-sage-cream' : 'text-black';
+  const iconLocked = dark ? 'text-white/40' : 'text-black/40';
   const avatarClass = dark
-    ? 'border-white/25 bg-white/10 text-white'
-    : 'border-black/20 bg-white text-black';
-  const dockShell = dark
-    ? 'border-white/15 bg-palette-ink/95 shadow-[0_8px_32px_rgba(0,0,0,0.45)]'
-    : 'border-black/10 bg-white/95 shadow-[0_8px_32px_rgba(0,0,0,0.12)]';
-  const dockActive = dark ? 'bg-white/[0.1]' : 'bg-black/[0.06]';
-  const dockLabelIdle = dark ? 'font-medium text-white/70' : 'font-medium text-black/65';
-  const dockLabelLocked = dark ? 'font-medium text-white/55' : 'font-medium text-black/55';
-  const dockLabelActive = dark ? 'font-semibold text-white' : 'font-semibold text-black';
+    ? 'border-white/20 bg-white/[0.06] text-palette-cream'
+    : 'border-black/15 bg-white text-black';
+  const dockShell = dark ? 'bg-palette-ink' : 'bg-white';
+  const dockActive = dark ? 'bg-palette-sage-cream/[0.12]' : 'bg-black/[0.05]';
+  const dockLabelIdle = dark ? 'font-medium text-palette-cream/62' : 'font-medium text-black/62';
+  const dockLabelLocked = dark ? 'font-medium text-white/42' : 'font-medium text-black/42';
+  const dockLabelActive = dark ? 'font-medium text-palette-cream' : 'font-medium text-black';
 
   const renderNavLink = (item: (typeof items)[number], mobile = false) => {
-    const Icon = ICONS[item.id];
+    const Icon = CURSO_APP_NAV_ICONS[item.id];
     const active = activeId === item.id;
     const locked = Boolean(item.locked);
+    const iconTone = locked ? iconLocked : active ? iconActive : iconIdle;
 
     if (mobile) {
       return (
         <Link
           key={item.id}
           href={item.href}
-          className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-2 ${
+          className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2 transition ${focusRing} ${
             active ? dockActive : ''
           }`}
+          aria-current={active ? 'page' : undefined}
           aria-label={locked ? `${item.label} (bloqueado)` : item.label}
         >
           <span className="relative">
-            <Icon
-              className={`h-5 w-5 ${locked ? iconLocked : iconClass}`}
-              aria-hidden
-            />
+            <Icon className={`h-[18px] w-[18px] ${iconTone}`} />
             {locked ? (
-              <LockClosedIcon
-                className={`absolute -right-1.5 -top-1 h-3 w-3 ${iconLocked}`}
-                aria-hidden
-              />
+              <NavLockIcon className={`absolute -right-1.5 -top-1 h-3 w-3 ${iconLocked}`} />
             ) : null}
           </span>
           <span
-            className={`max-w-full truncate font-montserrat text-[10px] tracking-wide ${
+            className={`max-w-full truncate font-montserrat text-[9px] tracking-[0.04em] ${
               active ? dockLabelActive : locked ? dockLabelLocked : dockLabelIdle
             }`}
           >
@@ -194,16 +194,15 @@ export default function CursoAppShell({
       <Link
         key={item.id}
         href={item.href}
-        className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 font-montserrat text-[14px] transition ${
+        className={`flex min-h-[44px] items-center gap-3 rounded-[0.9rem] px-3 py-2.5 font-montserrat text-[13.5px] tracking-[0.01em] transition ${focusRing} ${
           active ? linkActive : locked ? linkLocked : linkIdle
         }`}
+        aria-current={active ? 'page' : undefined}
         aria-label={locked ? `${item.label} (bloqueado)` : item.label}
       >
-        <Icon className={`h-5 w-5 shrink-0 ${locked ? iconLocked : iconClass}`} aria-hidden />
+        <Icon className={`h-[18px] w-[18px] shrink-0 ${iconTone}`} />
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
-        {locked ? (
-          <LockClosedIcon className={`h-4 w-4 shrink-0 ${iconLocked}`} aria-hidden />
-        ) : null}
+        {locked ? <NavLockIcon className={`h-3.5 w-3.5 shrink-0 ${iconLocked}`} /> : null}
       </Link>
     );
   };
@@ -227,27 +226,27 @@ export default function CursoAppShell({
 
           <div className="flex flex-1 flex-col px-3 pb-4 pt-1">
             <p
-              className={`mb-3 px-3 font-montserrat text-[11px] font-semibold uppercase tracking-[0.16em] ${
-                dark ? 'text-white/45' : 'text-black/45'
+              className={`mb-4 px-3 font-montserrat text-[10px] font-medium uppercase tracking-[0.22em] ${
+                dark ? 'text-palette-cream/42' : 'text-black/42'
               }`}
             >
               {title}
             </p>
 
-            <nav className="flex flex-col gap-1">
+            <nav className="flex flex-col gap-0.5">
               {programItems.map((item) => renderNavLink(item))}
             </nav>
 
             <div className="mt-auto">
               {mentorshipItems.length ? (
                 <div
-                  className={`mb-3 rounded-2xl px-1 py-3 ${
-                    dark ? 'bg-white/[0.04]' : 'bg-black/[0.03]'
+                  className={`mb-3 rounded-[1.15rem] px-1 py-3 ${
+                    dark ? 'bg-white/[0.03]' : 'bg-black/[0.025]'
                   }`}
                 >
                   <p
-                    className={`mb-2 px-3 font-montserrat text-[10px] font-semibold uppercase tracking-[0.16em] ${
-                      dark ? 'text-white/40' : 'text-black/40'
+                    className={`mb-2 px-3 font-montserrat text-[10px] font-medium uppercase tracking-[0.2em] ${
+                      dark ? 'text-palette-cream/38' : 'text-black/38'
                     }`}
                   >
                     Mentoría
@@ -260,10 +259,10 @@ export default function CursoAppShell({
 
               <Link
                 href={routes.navegation.index}
-                className={`mb-1 flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 font-montserrat text-[13px] transition ${
+                className={`mb-1 flex min-h-[44px] items-center gap-3 rounded-[0.9rem] px-3 py-2.5 font-montserrat text-[12.5px] tracking-[0.02em] transition ${focusRing} ${
                   dark
-                    ? 'text-white/65 hover:bg-white/[0.06] hover:text-white'
-                    : 'text-black/65 hover:bg-black/[0.04] hover:text-black'
+                    ? 'text-palette-cream/55 hover:bg-white/[0.045] hover:text-palette-cream'
+                    : 'text-black/55 hover:bg-black/[0.035] hover:text-black'
                 }`}
               >
                 Volver al sitio
@@ -272,12 +271,12 @@ export default function CursoAppShell({
               <Link
                 href="/cuenta"
                 aria-current={onCuenta ? 'page' : undefined}
-                className={`flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2.5 transition ${
+                className={`flex min-h-[44px] items-center gap-3 rounded-[0.9rem] px-3 py-2.5 transition ${focusRing} ${
                   onCuenta
                     ? linkActive
                     : dark
-                      ? 'hover:bg-white/[0.06]'
-                      : 'hover:bg-black/[0.04]'
+                      ? 'hover:bg-white/[0.045]'
+                      : 'hover:bg-black/[0.035]'
                 }`}
               >
                 <span
@@ -285,7 +284,7 @@ export default function CursoAppShell({
                 >
                   {initial}
                 </span>
-                <span className={`truncate font-montserrat text-[13px] font-medium ${brandClass}`}>
+                <span className={`truncate font-montserrat text-[13px] font-medium tracking-[0.01em] ${brandClass}`}>
                   {formatDisplayFirstName(auth.user?.name) || 'Cuenta'}
                 </span>
               </Link>
@@ -303,21 +302,11 @@ export default function CursoAppShell({
             aria-label={`Navegación de ${title}`}
           >
             <div
-              className={`mx-auto flex max-w-md items-stretch justify-between gap-1 rounded-[1.35rem] border px-2 py-2 backdrop-blur-md ${dockShell}`}
+              className={`mx-auto flex max-w-md items-stretch justify-between gap-1 rounded-[1.35rem] px-2 py-2 shadow-none ${dockShell}`}
             >
               {/* Dock: programa primero; mentoría al final como apartado aparte. */}
               {programItems.map((item) => renderNavLink(item, true))}
-              {mentorshipItems.length ? (
-                <>
-                  <span
-                    className={`mx-0.5 my-1 w-px shrink-0 self-stretch ${
-                      dark ? 'bg-white/20' : 'bg-black/15'
-                    }`}
-                    aria-hidden
-                  />
-                  {mentorshipItems.map((item) => renderNavLink(item, true))}
-                </>
-              ) : null}
+              {mentorshipItems.map((item) => renderNavLink(item, true))}
             </div>
           </nav>
         ) : null}

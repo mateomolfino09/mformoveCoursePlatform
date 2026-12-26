@@ -26,7 +26,10 @@ import {
 } from '../../../lib/resolveMediaImageUrl';
 import { splitAboutDescriptionText } from '../../../lib/cursoAboutDescription';
 import type { CursoRecursoAdicional } from '../../../types/cursoLanding';
-import type { CourseHubComunidad } from './CourseContentHubCommunity';
+import CourseContentHubCommunity, {
+  type CourseHubComunidad,
+} from './CourseContentHubCommunity';
+import CourseDarkSectionBackground from './CourseDarkSectionBackground';
 import {
   hubBodyMuted,
   hubBodyMutedOnLight,
@@ -284,7 +287,7 @@ export default function CourseContentHubView({ data }: Props) {
         <CursoAppShell slug={slug} programName={nombre}>
         <div className="relative min-h-screen overflow-x-hidden bg-palette-ink">
         <Head>
-          <title>Contenido — {nombre}</title>
+          <title>{slug === 'cuerpo-autonomo' ? 'Formación' : 'Contenido'} — {nombre}</title>
           <meta name="description" content={hub.aboutDescription || `Contenido del curso ${nombre}`} />
           <link rel="icon" href="/favicon.ico" />
         </Head>
@@ -348,7 +351,7 @@ export default function CourseContentHubView({ data }: Props) {
                   </Link>
                   {data.evaluacion?.progresoHref ? (
                     <Link href={data.evaluacion.progresoHref} className={btnPrimaryDarkClass}>
-                      Mi progreso
+                      Mi evolución
                     </Link>
                   ) : null}
                 </div>
@@ -460,7 +463,7 @@ export default function CourseContentHubView({ data }: Props) {
               </div>
               <div className={`relative ${contentPadding}`}>
                 <div className={contentMax}>
-                  <p className={hubEyebrow}>Práctica</p>
+                  <p className={hubEyebrow}>{slug === 'cuerpo-autonomo' ? 'Formación' : 'Práctica'}</p>
                   <h2 className={`mt-2 ${hubSectionTitle}`}>Recursos adicionales</h2>
                   <p className={`mt-3 max-w-2xl ${hubBodyMuted}`}>
                     Materiales y piezas extra para acompañar tu camino, fuera de los módulos.

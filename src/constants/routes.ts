@@ -1,5 +1,4 @@
 import { cursoContenidoPath, cursoInicioPath, cursoLandingPath } from '../lib/cursoPaths';
-import { CUERPO_AUTONOMO_COURSE_SLUG } from './mentorshipCuerpoAutonomoDiscount';
 
 const membershipRoutes = {
     /** Página principal de membresía (Library) */
@@ -11,12 +10,14 @@ const membershipRoutes = {
     /** Landing comercial del curso (sitio). */
     moveCrew: '/cuerpo-autonomo',
     /** Inicio del alumno en la plataforma. */
-    alumnoInicio: cursoInicioPath(CUERPO_AUTONOMO_COURSE_SLUG),
+    alumnoInicio: '/escuela/inicio',
+    escuela: '/escuela/inicio',
+    escuelaOnline: '/escuela',
     curso: cursoLandingPath,
     cursoContenido: cursoContenidoPath,
     cursoInicio: cursoInicioPath,
     entry: (isMember: boolean) =>
-      isMember ? cursoInicioPath(CUERPO_AUTONOMO_COURSE_SLUG) : '/cuerpo-autonomo',
+      isMember ? '/escuela/inicio' : '/cuerpo-autonomo',
 };
 
 export const routes = {

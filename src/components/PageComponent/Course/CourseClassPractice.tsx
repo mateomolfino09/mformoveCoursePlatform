@@ -16,7 +16,9 @@ import MoveCrewVideoPlayer, {
   type MoveCrewVideoPlayerHandle,
 } from '../ClassPage/MoveCrewVideoPlayer';
 import CourseDarkSectionBackground from './CourseDarkSectionBackground';
-import { cursoClasePath } from '../../../lib/cursoPaths';
+import { cursoClasePath, cursoContenidoPath } from '../../../lib/cursoPaths';
+import { escuelaAprenderPath } from '../../../lib/escuelaPaths';
+import { CUERPO_AUTONOMO_COURSE_SLUG } from '../../../constants/mentorshipCuerpoAutonomoDiscount';
 import { cloudinaryAttachmentUrl } from '../../../lib/cloudinaryFiles';
 import { MENTORSHIP_LANDING_CTA, MENTORSHIP_START_CTA } from '../../../constants/mentorshipCta';
 import {
@@ -27,6 +29,7 @@ import { routes } from '../../../constants/routes';
 import {
   landingEyebrowDark,
 } from '../../../constants/landingSectionDesign';
+import { hubSecondaryCta } from './courseHubTypography';
 import {
   flattenCursoClasesOrdered,
   type CursoClaseNavItem,
@@ -137,6 +140,10 @@ export default function CourseClassPractice({ slug, classId }: Props) {
 
   const classHref = (id: string, timelineIndex: number) =>
     cursoClasePath(slug, id, timelineIndex);
+  const backHref =
+    slug === CUERPO_AUTONOMO_COURSE_SLUG ? escuelaAprenderPath() : routes.user.perfil;
+  const backLabelLong =
+    slug === CUERPO_AUTONOMO_COURSE_SLUG ? 'Volver a Formación' : 'Volver a mis cursos';
 
   useEffect(() => {
     let cancelled = false;
@@ -442,7 +449,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
 
   if (loading) {
     return (
-      <MainSideBar where="membership" className="bg-palette-ink">
+      <MainSideBar where="membership" skipAppNav className="bg-palette-ink">
         <div className="min-h-screen bg-palette-ink flex items-center justify-center">
           <div className="h-10 w-10 animate-spin rounded-full border-2 border-palette-cream/30 border-t-palette-cream" />
         </div>
@@ -452,12 +459,12 @@ export default function CourseClassPractice({ slug, classId }: Props) {
 
   if (!practice) {
     return (
-      <MainSideBar where="membership" className="bg-palette-ink">
+      <MainSideBar where="membership" skipAppNav className="bg-palette-ink">
         <div className="min-h-screen bg-palette-ink text-palette-cream flex flex-col items-center justify-center gap-4 px-6">
           <p>No se encontró la clase o no tenés acceso.</p>
-          <Link href={routes.user.perfil} className="text-palette-sage-cream hover:underline inline-flex items-center gap-2">
+          <Link href={backHref} className={hubSecondaryCta}>
             <ArrowLeftIcon className="w-4 h-4" />
-            Mis cursos
+            {backLabelLong}
           </Link>
         </div>
       </MainSideBar>
@@ -465,7 +472,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
   }
 
   return (
-    <MainSideBar where="membership" sidebarOpen={sidebarOpen} className="bg-palette-ink">
+    <MainSideBar where="membership" skipAppNav sidebarOpen={sidebarOpen} className="bg-palette-ink">
       <div
         className="flex flex-col min-h-screen bg-palette-ink text-palette-cream font-montserrat overflow-x-clip max-w-[100vw] min-w-0 w-full"
         style={{ overflowX: 'clip' }}
@@ -574,11 +581,11 @@ export default function CourseClassPractice({ slug, classId }: Props) {
                   </>
                 ) : (
                   <Link
-                    href={routes.user.perfil}
+                    href={backHref}
                     onClick={() => setVideoEnded(false)}
                     className="inline-flex items-center justify-center gap-2 w-full rounded-xl bg-palette-sage-cream text-palette-ink font-medium py-3 px-4 hover:bg-palette-sage-cream/90"
                   >
-                    Volver a mis cursos
+                    {backLabelLong}
                     <ArrowLeftIcon className="w-5 h-5" />
                   </Link>
                 )}
@@ -684,7 +691,7 @@ export default function CourseClassPractice({ slug, classId }: Props) {
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           }`}
         >
-          <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10 shrink-0">
+          <div className="flex items-center gap-3 px-5 py-3.5 border-b border-white/10 shrink-0">
             <button
               type="button"
               onClick={() => setSidebarOpen(false)}
@@ -693,12 +700,6 @@ export default function CourseClassPractice({ slug, classId }: Props) {
             >
               <ChevronLeftIcon className="w-5 h-5 shrink-0" strokeWidth={2.5} />
             </button>
-            <Link
-              href={routes.user.perfil}
-              className={`${landingEyebrowDark} !text-palette-cream/70 hover:!text-palette-cream transition-colors truncate`}
-            >
-              Mis cursos
-            </Link>
           </div>
           <div className="flex-1 overflow-y-auto px-5 py-6 flex flex-col gap-7">
             <section>
@@ -767,12 +768,9 @@ export default function CourseClassPractice({ slug, classId }: Props) {
         </div>
 
         <div className="md:hidden mx-auto w-full max-w-7xl px-3 sm:px-4 py-8 flex flex-col gap-7 font-montserrat">
-          <Link
-            href={routes.user.perfil}
-            className={`${landingEyebrowDark} !text-palette-cream/70 hover:!text-palette-cream inline-flex items-center gap-1.5 w-fit transition-colors`}
-          >
-            <ArrowLeftIcon className="w-3.5 h-3.5" />
-            Mis cursos
+          <Link href={backHref} className={`${hubSecondaryCta} w-fit`}>
+            <ArrowLeftIcon className="h-4 w-4 shrink-0" />
+            {backLabelLong}
           </Link>
           <section>
             {courseName ? (

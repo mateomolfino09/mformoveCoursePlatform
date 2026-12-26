@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
 import { sendEmail } from '../../../../../helpers/sendEmail';
 import Users from '../../../../../models/userModel';
+import { applyPendingEscuelaInvitesForUser } from '../../../../../lib/grantEscuelaAccess';
 import validateCaptcha from '../../validateCaptcha.ts';
 import {validateRecaptcha} from '../../../recaptcha/validate.ts';
 import { generatePassword } from '../../../assets/randomPasswordGenerator.ts'
@@ -102,6 +103,11 @@ export async function POST(request) {
       });
 
       await newUser.save()
+      try {
+        await applyPendingEscuelaInvitesForUser(newUser);
+      } catch (inviteError) {
+        console.error('[easyRegisterSubscribeRutina] invitación Escuela pendiente', inviteError);
+      }
 
       const token = jwt.sign({ _id: newUser._id }, process.env.NEXTAUTH_SECRET, {
         expiresIn: '30d',

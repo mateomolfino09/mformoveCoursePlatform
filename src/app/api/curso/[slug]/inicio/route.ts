@@ -6,6 +6,7 @@ import Product from '../../../../../models/productModel';
 import User from '../../../../../models/userModel';
 import { buildCursoHomePayload } from '../../../../../lib/accountPrograms';
 import { userHasCourseAccess } from '../../../../../lib/courseAccess';
+import { productIncludedForEscuelaMember } from '../../../../../lib/escuelaAccess';
 import { cursoLandingPath } from '../../../../../lib/cursoPaths';
 
 export const dynamic = 'force-dynamic';
@@ -18,6 +19,9 @@ export async function GET(
     const slug = params.slug?.trim().toLowerCase();
     if (!slug) {
       return NextResponse.json({ error: 'Slug requerido' }, { status: 400 });
+    }
+    if (slug === 'escuela' || slug === 'escuela-online') {
+      return NextResponse.json({ error: 'Escuela no encontrada' }, { status: 404 });
     }
 
     const token = cookies().get('userToken')?.value;
@@ -42,10 +46,10 @@ export async function GET(
     await connectDB();
     const [user, product] = await Promise.all([
       User.findById(userId)
-        .select('_id name email rol cursosAdquiridos mentorship assessmentPhotoConsents')
+        .select('_id name email rol cursosAdquiridos escuelasAdquiridas mentorship assessmentPhotoConsents')
         .lean(),
       Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug })
-        .select('nombre tipo cursoConfig')
+        .select('nombre tipo cursoConfig escuela')
         .lean(),
     ]);
 
@@ -57,7 +61,12 @@ export async function GET(
     }
 
     // Inicio es abierto: con o sin compra (sin compra → muestra + invitación, sin 403).
-    const hasCourseAccess = userHasCourseAccess(user, String(product._id));
+    const escuelaUnlock = await productIncludedForEscuelaMember(
+      user,
+      product.cursoConfig?.slug,
+      product.escuela
+    );
+    const hasCourseAccess = userHasCourseAccess(user, String(product._id)) || escuelaUnlock;
     const payload = await buildCursoHomePayload(user, product, slug, { hasCourseAccess });
     return NextResponse.json(
       { ...payload, landingHref: cursoLandingPath(slug) },

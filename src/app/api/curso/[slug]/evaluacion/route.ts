@@ -13,18 +13,28 @@ import { applyProgress, canWriteAssessment, dismissAssessmentNotice, highlightCh
 import { momentLabel } from '../../../../../lib/physicalAssessment/schedule.mjs';
 import { recordActivity } from '../../../../../lib/activity/recordActivity';
 import { requireUser } from '../../../../../lib/physicalAssessment/requireUser';
+import { escuelaAccessOptions } from '../../../../../lib/escuelaAccess';
+import { escuelaIdForAssessmentProduct } from '../../../../../lib/physicalAssessment/escuelaScope.mjs';
+import { notifyAdminAssessmentCompleted } from '../../../../../lib/physicalAssessment/notify';
+import { notifyStudentAssessmentCompleted } from '../../../../../lib/physicalAssessment/studentMail';
 
 export const dynamic = 'force-dynamic';
 
 async function openCourse(userId: string, slug: string) {
   await connectDB();
-  const user = await Users.findById(userId).select('_id name email rol cursosAdquiridos assessmentPhotoConsents').lean();
+  const user = await Users.findById(userId).select('_id name email rol cursosAdquiridos escuelasAdquiridas assessmentPhotoConsents').lean();
   const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug })
-    .select('nombre cursoConfig')
+    .select('nombre cursoConfig escuela')
     .lean();
   if (!product) return { error: 'Curso no encontrado', status: 404 };
   const cursoConfig = normalizeCursoLandingConfig(product.cursoConfig, product.nombre || 'Curso');
-  const access = canUserAccessCursoContenido(user, String(product._id), cursoConfig);
+  const access = canUserAccessCursoContenido(
+    user,
+    String(product._id),
+    cursoConfig,
+    new Date(),
+    await escuelaAccessOptions(user, product)
+  );
   if (!access.ok) {
     const launchDate = parseCursoPublicationDate(cursoConfig.fechaPublicacion);
     return { error: cursoContenidoBlockedMessage(access.reason, launchDate), status: access.reason === 'no_auth' ? 401 : 403 };
@@ -46,7 +56,7 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
     const state = await loadStudentState(opened.user, opened.product);
     if (!state) return NextResponse.json({ enabled: false });
-    if (state.current && state.notice) {
+    if (state.current && state.notice && state.current.moment !== 'week_0') {
       await dismissAssessmentNotice(opened.user._id, opened.product._id, state.current.moment, state.current.sequence);
       state.notice = null;
     }
@@ -137,18 +147,24 @@ export async function PUT(req: Request, { params }: { params: { slug: string } }
     if (!writable.ok) return NextResponse.json({ error: writable.error }, { status: 403 });
     const existing = state.attempts.find((item) => item.moment === current.moment && item.sequence === current.sequence);
     if (existing?.status === 'completed') {
+      try {
+        await notifyStudentAssessmentCompleted(existing.id);
+      } catch (mailErr) {
+        console.error('[evaluacion alumno mail]', mailErr);
+      }
       return NextResponse.json({ error: 'Esa evaluación ya quedó confirmada.' }, { status: 409 });
     }
-    if (state.notice) {
+    if (state.notice && current.moment !== 'week_0') {
       await dismissAssessmentNotice(opened.user._id, opened.product._id, current.moment, current.sequence);
     }
     const progress = applyProgress(state.definition, existing, { ...body, moment: current.moment, sequence: current.sequence });
     if (!progress.ok) return NextResponse.json({ error: progress.error }, { status: 400 });
     const wasNew = !existing;
+    const escuelaId = await escuelaIdForAssessmentProduct(opened.product);
     const saved = await PhysicalAssessment.findOneAndUpdate(
       { userId: opened.user._id, productId: opened.product._id, moment: current.moment, sequence: current.sequence },
       {
-        $set: progress.value,
+        $set: { ...progress.value, escuelaId },
         $setOnInsert: { userId: opened.user._id, productId: opened.product._id, startedAt: new Date() },
       },
       { upsert: true, new: true }
@@ -173,6 +189,18 @@ export async function PUT(req: Request, { params }: { params: { slug: string } }
           refId,
           metadata: { moment: current.moment, sequence: current.sequence },
         });
+        await PhysicalAssessment.updateOne(
+          { _id: saved._id, reviewStatus: { $ne: 'reviewed' } },
+          { $set: { reviewStatus: 'pending' } }
+        );
+        await notifyAdminAssessmentCompleted({
+          assessmentId: saved._id,
+          user: opened.user,
+          product: opened.product,
+          moment: current.moment,
+          completedAt: saved.completedAt,
+        });
+        await notifyStudentAssessmentCompleted(saved._id);
       }
     } catch (activityErr) {
       console.error('[evaluacion activity]', activityErr);

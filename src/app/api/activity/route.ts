@@ -4,8 +4,10 @@ import { verify } from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import connectDB from '../../../config/connectDB';
 import Users from '../../../models/userModel';
+import Product from '../../../models/productModel';
 import { ACTIVITY_EVENT_TYPES } from '../../../models/activityEventModel.js';
 import { userHasCourseAccess } from '../../../lib/courseAccess';
+import { productIncludedForEscuelaMember } from '../../../lib/escuelaAccess';
 import { recordActivity } from '../../../lib/activity/recordActivity';
 
 export const dynamic = 'force-dynamic';
@@ -21,7 +23,7 @@ async function getSessionUser() {
     const userId = decoded.userId || decoded._id;
     if (!userId) return null;
     await connectDB();
-    return Users.findById(userId).select('_id rol cursosAdquiridos').lean();
+    return Users.findById(userId).select('_id rol cursosAdquiridos escuelasAdquiridas').lean();
   } catch {
     return null;
   }
@@ -58,9 +60,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Solo admin puede marcar asistencia' }, { status: 403 });
     }
 
+    const product = await Product.findById(productId)
+      .select('cursoConfig.slug escuela')
+      .lean();
+    const escuelaUnlock = product
+      ? await productIncludedForEscuelaMember(
+          user,
+          product.cursoConfig?.slug,
+          product.escuela
+        )
+      : false;
     if (
       user.rol !== 'Admin' &&
       !userHasCourseAccess(user, productId) &&
+      !escuelaUnlock &&
       type !== 'live_attended'
     ) {
       return NextResponse.json({ error: 'Sin acceso al programa' }, { status: 403 });

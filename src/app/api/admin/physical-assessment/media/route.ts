@@ -4,8 +4,9 @@ import { verify } from 'jsonwebtoken';
 import connectDB from '../../../../../config/connectDB';
 import Users from '../../../../../models/userModel';
 import PhysicalAssessmentMedia from '../../../../../models/physicalAssessmentMediaModel';
-import { assessmentMediaKey, validateAssessmentUpload } from '../../../../../lib/physicalAssessment/keys.mjs';
-import { headAssessmentObject, signAssessmentRead, signAssessmentUpload } from '../../../../../lib/physicalAssessment/r2.mjs';
+import { assessmentEvidenceVideoKey, assessmentMediaKey, validateAssessmentUpload } from '../../../../../lib/physicalAssessment/keys.mjs';
+import { headAssessmentObject, readAssessmentStoredObject, signAssessmentRead, signAssessmentUpload } from '../../../../../lib/physicalAssessment/r2.mjs';
+import PhysicalAssessment from '../../../../../models/physicalAssessmentModel';
 
 export const dynamic = 'force-dynamic';
 
@@ -29,7 +30,31 @@ export async function GET(req: Request) {
   try {
     const admin = await requireAdmin();
     if (!admin) return NextResponse.json({ error: 'No autorizado' }, { status: 401 });
-    const kind = new URL(req.url).searchParams.get('kind') || '';
+    const search = new URL(req.url).searchParams;
+    const rawKey = search.get('key') || '';
+    if (search.get('raw') === '1') {
+      const videoKey = assessmentMediaKey(rawKey) || assessmentEvidenceVideoKey(rawKey);
+      if (!videoKey) return NextResponse.json({ error: 'Video no disponible' }, { status: 400 });
+      if (assessmentMediaKey(videoKey)) {
+        const known = await PhysicalAssessmentMedia.findOne({ key: videoKey }).select('key').lean();
+        if (!known) return NextResponse.json({ error: 'Ese video no está en la biblioteca.' }, { status: 404 });
+      } else {
+        const parsed = videoKey.split('/');
+        const assessment = await PhysicalAssessment.findById(parsed[3]).select('userId results').lean();
+        const owned = assessment && String(assessment.userId) === parsed[2]
+          && (assessment.results || []).some((item: { videoKey?: string }) => item.videoKey === videoKey);
+        if (!owned) return NextResponse.json({ error: 'Video no encontrado' }, { status: 404 });
+      }
+      const file = await readAssessmentStoredObject(videoKey);
+      if (!file.ok) return NextResponse.json({ error: file.error }, { status: 400 });
+      return new NextResponse(Buffer.from(file.bytes), {
+        headers: {
+          'Content-Type': file.contentType || 'video/mp4',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
+    const kind = search.get('kind') || '';
     const filter = kind === 'demo' || kind === 'preview'
       ? { $or: [{ kind }, { placeholder: true }] }
       : {};

@@ -11,6 +11,8 @@ import {
   cursoDesbloqueaPath,
 } from '../../../lib/cursoAppNav';
 import { cursoContenidoPath, cursoInicioPath } from '../../../lib/cursoPaths';
+import { escuelaAprenderPath } from '../../../lib/escuelaPaths';
+import { CUERPO_AUTONOMO_COURSE_SLUG } from '../../../constants/mentorshipCuerpoAutonomoDiscount';
 import CursoAppShell from './CursoAppShell';
 import CourseContentHubCommunity, {
   type CourseHubComunidad,
@@ -113,11 +115,14 @@ export default function CursoComunidad({ slug }: Props) {
             ) : null}
 
             <Reveal delay={0.1} className="mt-10 flex flex-wrap gap-3">
-              <Link href={cursoContenidoPath(slug)} className={hubPrimaryCta}>
-                Ir a la práctica
+              <Link
+                href={slug === CUERPO_AUTONOMO_COURSE_SLUG ? escuelaAprenderPath() : cursoContenidoPath(slug)}
+                className={hubPrimaryCta}
+              >
+                {slug === CUERPO_AUTONOMO_COURSE_SLUG ? 'Ir a formación' : 'Ir a la práctica'}
               </Link>
               <Link href={cursoInicioPath(slug)} className={hubSecondaryCta}>
-                Volver al inicio
+                {slug === CUERPO_AUTONOMO_COURSE_SLUG ? 'Volver a mi espacio' : 'Volver al inicio'}
               </Link>
             </Reveal>
           </main>

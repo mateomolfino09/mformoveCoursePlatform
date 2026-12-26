@@ -81,7 +81,7 @@ const CourseHighlights = ({ hideIntro = false }: CourseHighlightsProps) => {
                 {highlights.titulos[1]}
               </p>
             ) : null}
-            {highlights.puente ? (
+            {highlights.puente && highlights.ctaTitulo?.trim() ? (
               <p className={`${landingSectionBodyMuted} mt-4 max-w-2xl italic`}>{highlights.puente}</p>
             ) : null}
           </motion.div>
@@ -152,6 +152,12 @@ const CourseHighlights = ({ hideIntro = false }: CourseHighlightsProps) => {
                 </motion.li>
               ))}
           </ol>
+
+          {highlights.puente?.trim() && !highlights.ctaTitulo?.trim() ? (
+            <p className="mt-8 max-w-2xl text-[18px] font-semibold leading-relaxed text-palette-ink md:mt-10 md:text-[20px]">
+              {highlights.puente}
+            </p>
+          ) : null}
 
           {highlights.ctaTitulo?.trim() ? <motion.div
             initial={{ opacity: 0, y: 10 }}

@@ -8,6 +8,10 @@ import { EmailService } from '../../services/email/emailService';
 import { ensureDefinition, hasActiveAccess } from './store.mjs';
 import { dueEmails, listWindows, momentLabel } from './schedule.mjs';
 import { shiftAssessmentClock } from './clock.mjs';
+import { escuelaAssessmentSchedule } from '../escuelaAccessRules.mjs';
+import { adminReviewPath, evaluationTypeLabel } from './review.mjs';
+
+const ASSESSMENT_NOTIFY_EMAIL = 'mformovers@gmail.com';
 
 const COPY: Record<string, { subject: string; lines: string[] }> = {
   week_0_invite: {
@@ -64,6 +68,87 @@ function assessmentLink(slug: string, moment: string, sequence: number) {
   return url.toString();
 }
 
+function adminReviewLink(productId: unknown, userId: unknown, assessmentId: unknown) {
+  const origin = process.env.NEXT_PUBLIC_BASE_URL || process.env.NEXTAUTH_URL || 'http://localhost:3000';
+  return new URL(adminReviewPath(productId, userId, assessmentId), origin).toString();
+}
+
+export function adminAssessmentMailDryRun() {
+  return process.env.NODE_ENV !== 'production' || process.env.VERCEL_ENV !== 'production';
+}
+
+export async function notifyAdminAssessmentCompleted({
+  assessmentId,
+  user,
+  product,
+  moment,
+  completedAt,
+}: {
+  assessmentId: unknown;
+  user: { _id?: unknown; name?: string; email?: string };
+  product: { _id?: unknown };
+  moment: string;
+  completedAt?: Date | string | null;
+}) {
+  const claimed = await PhysicalAssessment.findOneAndUpdate(
+    {
+      _id: assessmentId,
+      status: 'completed',
+      $or: [{ adminNotifyAt: null }, { adminNotifyAt: { $exists: false } }],
+    },
+    { $set: { adminNotifyAt: new Date() } },
+    { new: true }
+  );
+  if (!claimed) return { sent: false, duplicate: true, recipients: [] as string[], dryRun: adminAssessmentMailDryRun() };
+
+  const recipients = [ASSESSMENT_NOTIFY_EMAIL];
+  const typeLabel = evaluationTypeLabel(moment);
+  const when = completedAt ? new Date(completedAt) : new Date();
+  const link = adminReviewLink(product._id, user._id, assessmentId);
+  const payload = {
+    name: 'Administración',
+    subject: `Evaluación ${typeLabel} lista para revisar`,
+    lines: [
+      `Alumno: ${user.name || 'Sin nombre'}`,
+      `Email: ${user.email || 'Sin email'}`,
+      `Tipo de evaluación: ${typeLabel}`,
+      `Fecha de finalización: ${when.toLocaleString('es-AR')}`,
+      'Abrí la revisión desde el Admin Dashboard. El enlace pide autenticación de administrador.',
+    ],
+    link,
+    cta: 'Revisar evaluación',
+  };
+
+  if (!recipients.length) {
+    await PhysicalAssessment.updateOne({ _id: assessmentId }, { $set: { adminNotifyAt: null, adminNotifyMode: '' } });
+    console.info('[evaluacion admin notify] no hay emails de administradores configurados');
+    return { sent: false, duplicate: false, recipients, dryRun: adminAssessmentMailDryRun(), missingRecipients: true };
+  }
+
+  if (adminAssessmentMailDryRun()) {
+    await PhysicalAssessment.updateOne({ _id: assessmentId }, { $set: { adminNotifyMode: 'dry-run' } });
+    console.info('[evaluacion admin notify dry-run]', { recipients, ...payload });
+    return { sent: false, duplicate: false, recipients, dryRun: true, payload };
+  }
+
+  try {
+    const results = await Promise.all(recipients.map((email) => EmailService.getInstance().sendPhysicalAssessment({
+      email,
+      ...payload,
+    })));
+    if (results.some((result) => result.success !== true)) {
+      await PhysicalAssessment.updateOne({ _id: assessmentId }, { $set: { adminNotifyAt: null, adminNotifyMode: '' } });
+      return { sent: false, duplicate: false, recipients, dryRun: false };
+    }
+    await PhysicalAssessment.updateOne({ _id: assessmentId }, { $set: { adminNotifyMode: 'sent' } });
+    return { sent: true, duplicate: false, recipients, dryRun: false };
+  } catch (error) {
+    await PhysicalAssessment.updateOne({ _id: assessmentId }, { $set: { adminNotifyAt: null, adminNotifyMode: '' } });
+    console.error('[evaluacion admin notify]', error);
+    return { sent: false, duplicate: false, recipients, dryRun: false };
+  }
+}
+
 async function activateNotice(userId: unknown, productId: unknown, moment: string, sequence: number, now: Date) {
   await PhysicalAssessmentNotice.updateOne(
     { userId, productId, moment, sequence },
@@ -105,11 +190,14 @@ async function recordMail(user: { _id: unknown; email?: string }, productId: unk
   }
 }
 
-export async function deliverDueMails(user: { _id: unknown; email?: string; name?: string; rol?: string; cursosAdquiridos?: unknown[] }, product: { _id: unknown; cursoConfig?: { slug?: string } }, now = new Date()) {
-  const attempts = await PhysicalAssessment.find({ userId: user._id, productId: product._id }).lean();
+export async function deliverDueMails(user: { _id: unknown; email?: string; name?: string; rol?: string; cursosAdquiridos?: unknown[]; escuelasAdquiridas?: unknown[] }, product: { _id: unknown; cursoConfig?: { slug?: string } }, now = new Date()) {
+  const { assessmentOwnerFilter, escuelaIdForAssessmentProduct } = await import('./escuelaScope.mjs');
+  const escuelaId = await escuelaIdForAssessmentProduct(product);
+  const owner = assessmentOwnerFilter(user._id, product._id, escuelaId) as Record<string, unknown>;
+  const attempts = (await PhysicalAssessment.find(owner).lean()) as any[];
   const mails = await PhysicalAssessmentMail.find({ userId: user._id, productId: product._id }).lean();
-  const manuals = await PhysicalAssessmentWindow.find({ userId: user._id, productId: product._id }).lean();
-  const notices = await PhysicalAssessmentNotice.find({ userId: user._id, productId: product._id }).lean();
+  const manuals = (await PhysicalAssessmentWindow.find(owner).lean()) as any[];
+  const notices = (await PhysicalAssessmentNotice.find(owner).lean()) as any[];
   const definition = await ensureDefinition(product);
   if (!definition?.enabled) return 0;
   const access = hasActiveAccess(user, product._id, now);
@@ -124,6 +212,7 @@ export async function deliverDueMails(user: { _id: unknown; email?: string; name
     now,
     hasAccess: access,
     week0Activated,
+    ...escuelaAssessmentSchedule(user),
   });
   const due = dueEmails({ windows, mails, now, hasAccess: access });
   let sent = 0;
@@ -137,7 +226,13 @@ export async function deliverDueMails(user: { _id: unknown; email?: string; name
   return sent;
 }
 
-export async function inviteInitialAssessment(user: { _id: unknown; email?: string; name?: string }, product: { _id: unknown; cursoConfig?: { slug?: string } }, now = new Date()) {
+export async function inviteInitialAssessment(
+  user: { _id: unknown; email?: string; name?: string },
+  product: { _id: unknown; cursoConfig?: { slug?: string } },
+  now = new Date(),
+  options: { sendEmail?: boolean } = {}
+) {
+  const sendEmail = options.sendEmail !== false;
   const definition = await ensureDefinition(product);
   if (!definition?.enabled) return { emailed: false, skipped: true };
   const completed = await PhysicalAssessment.findOne({
@@ -148,6 +243,7 @@ export async function inviteInitialAssessment(user: { _id: unknown; email?: stri
   }).select('_id').lean();
   if (completed) return { emailed: false, skipped: true };
   await activateNotice(user._id, product._id, 'week_0', 0, now);
+  if (!sendEmail) return { emailed: false, notice: true, skipped: true };
   const existing = await PhysicalAssessmentMail.findOne({
     userId: user._id,
     productId: product._id,
@@ -160,15 +256,32 @@ export async function inviteInitialAssessment(user: { _id: unknown; email?: stri
   return { emailed: true, notice: true };
 }
 
+export async function listAssessmentStudents(product: { _id: unknown }) {
+  const { escuelaIdForAssessmentProduct } = await import('./escuelaScope.mjs');
+  const escuelaId = await escuelaIdForAssessmentProduct(product);
+  const query = escuelaId
+    ? {
+        $or: [
+          { 'cursosAdquiridos.productoId': product._id },
+          { 'escuelasAdquiridas.escuelaId': escuelaId },
+        ],
+      }
+    : { 'cursosAdquiridos.productoId': product._id };
+  return Users.find(query).select('name email rol cursosAdquiridos escuelasAdquiridas');
+}
+
 export async function pendingInitialRecipients(product: { _id: unknown }) {
-  const students = await Users.find({ 'cursosAdquiridos.productoId': product._id }).select('name email rol cursosAdquiridos');
+  const students = await listAssessmentStudents(product);
   const invites = await PhysicalAssessmentMail.find({ productId: product._id, kind: 'week_0_invite' }).select('userId').lean();
   const invited = new Set(invites.map((mail) => String(mail.userId)));
+  const notices = await PhysicalAssessmentNotice.find({ productId: product._id, moment: 'week_0' }).select('userId').lean();
+  const noticed = new Set(notices.map((notice) => String(notice.userId)));
   const completed = await PhysicalAssessment.find({ productId: product._id, moment: 'week_0', status: 'completed' }).select('userId').lean();
   const done = new Set(completed.map((attempt) => String(attempt.userId)));
   return students.filter((student) => (
     hasActiveAccess(student, product._id)
     && !invited.has(String(student._id))
+    && !noticed.has(String(student._id))
     && !done.has(String(student._id))
   ));
 }
@@ -183,12 +296,15 @@ export async function sendInitialToCurrentStudents(product: { _id: unknown; curs
   return { recipients: recipients.length, emailed };
 }
 
-export async function openNextAssessment(user: { _id: unknown; email?: string; name?: string; rol?: string; cursosAdquiridos?: unknown[] }, product: { _id: unknown; cursoConfig?: { slug?: string } }) {
+export async function openNextAssessment(user: { _id: unknown; email?: string; name?: string; rol?: string; cursosAdquiridos?: unknown[]; escuelasAdquiridas?: unknown[] }, product: { _id: unknown; cursoConfig?: { slug?: string } }) {
   const definition = await ensureDefinition(product);
   if (!definition?.enabled) return { ok: false, error: 'La evaluación no está activa.' };
-  const attempts = await PhysicalAssessment.find({ userId: user._id, productId: product._id }).lean();
-  const manuals = await PhysicalAssessmentWindow.find({ userId: user._id, productId: product._id }).lean();
-  const notices = await PhysicalAssessmentNotice.find({ userId: user._id, productId: product._id }).lean();
+  const { assessmentOwnerFilter, escuelaIdForAssessmentProduct } = await import('./escuelaScope.mjs');
+  const escuelaId = await escuelaIdForAssessmentProduct(product);
+  const owner = assessmentOwnerFilter(user._id, product._id, escuelaId) as Record<string, unknown>;
+  const attempts = (await PhysicalAssessment.find(owner).lean()) as any[];
+  const manuals = (await PhysicalAssessmentWindow.find(owner).lean()) as any[];
+  const notices = (await PhysicalAssessmentNotice.find(owner).lean()) as any[];
   const access = hasActiveAccess(user, product._id);
   const week0Activated = user.rol === 'Admin'
     || notices.some((notice) => notice.moment === 'week_0')
@@ -200,6 +316,7 @@ export async function openNextAssessment(user: { _id: unknown; email?: string; n
     manuals,
     hasAccess: access,
     week0Activated,
+    ...escuelaAssessmentSchedule(user),
   });
   const open = windows.find((window) => window.open && !window.completed);
   if (open) {
@@ -232,9 +349,9 @@ export async function runAssessmentMails({ productId, userId, now = new Date() }
   for (const product of products) {
     const definition = await ensureDefinition(product);
     if (!definition?.enabled) continue;
-    const query: { _id?: string; 'cursosAdquiridos.productoId': unknown } = { 'cursosAdquiridos.productoId': product._id };
-    if (userId) query._id = userId;
-    const users = await Users.find(query).select('name email rol cursosAdquiridos');
+    const users = userId
+      ? await Users.find({ _id: userId }).select('name email rol cursosAdquiridos escuelasAdquiridas')
+      : await listAssessmentStudents(product);
     for (const user of users) {
       if (!hasActiveAccess(user, product._id, now)) continue;
       checked += 1;

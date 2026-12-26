@@ -15,14 +15,19 @@ import CourseBetweenHeroSection from './CourseBetweenHeroSection';
 import CourseFullWidthBanner from './CourseFullWidthBanner';
 import CourseOutcomesHighlights from './CourseOutcomesHighlights';
 import CourseHighlightsIntro from './CourseHighlightsIntro';
+import CourseEscuelaEntrenamiento from './CourseEscuelaEntrenamiento';
+import CourseEscuelaProgreso from './CourseEscuelaProgreso';
+import CourseEscuelaComunidad from './CourseEscuelaComunidad';
 import CourseCTA from './CourseCTA';
 import CourseScheduleCall from './CourseScheduleCall';
 import CourseMobileBottomBar from './CourseMobileBottomBar';
 import PromocionFooter from '../Membership/PromocionFooter';
 import { useCursoLanding } from './CursoLandingContext';
 import { userHasCourseAccessBySlug } from '../../../lib/clientCourseAccess';
+import { userBelongsToEscuelaClient } from '../../../lib/clientEscuelaAccess';
 import { CURSO_SALES_CALL_BOOKING_URL } from '../../../constants/cursoSalesCall';
 import { cursoInicioPath } from '../../../lib/cursoPaths';
+import { escuelaHomePath } from '../../../lib/escuelaPaths';
 
 // Below-the-fold: se cargan aparte del bundle inicial para no bloquear el primer render del hero.
 const CourseHighlights = dynamic(() => import('./CourseHighlights'), { ssr: false });
@@ -53,9 +58,12 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
   const auth = useAuth();
   const { scrollToPlans, slug, cursoConfig } = useCursoLanding();
   const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
+  const esEscuelaOnline = slug === 'escuela-online';
   const [promocionActiva, setPromocionActiva] = useState<Promocion | null>(null);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const hasAccess = userHasCourseAccessBySlug(auth.user, slug);
+  const hasAccess = esEscuelaOnline
+    ? userBelongsToEscuelaClient(auth.user)
+    : userHasCourseAccessBySlug(auth.user, slug);
 
   useEffect(() => {
     dispatch(toggleScroll(false));
@@ -64,8 +72,8 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
   // Alumno con acceso: el home del producto es /inicio, no la landing comercial.
   useEffect(() => {
     if (!auth.user || !hasAccess) return;
-    router.replace(cursoInicioPath(slug));
-  }, [auth.user, hasAccess, router, slug]);
+    router.replace(esEscuelaOnline ? escuelaHomePath() : cursoInicioPath(slug));
+  }, [auth.user, esEscuelaOnline, hasAccess, router, slug]);
 
   // Propaga el scroll del contenedor a un evento global para que el header reaccione
   useEffect(() => {
@@ -163,12 +171,28 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
       <CourseHero />
       <CourseBetweenHeroSection />
       <CourseHighlightsIntro />
-      <CourseFullWidthBanner />
-      <CourseOutcomesHighlights />
-      <CourseHighlights hideIntro />
-      <CourseFounder />
-      <CourseTestimonials variant="written" showCta={false} />
-      <CourseWhatWeTeach showModulos={false} />
+      {esEscuelaOnline ? (
+        <>
+          <CourseOutcomesHighlights />
+          <CourseFullWidthBanner />
+          <CourseEscuelaEntrenamiento />
+          <CourseEscuelaProgreso />
+          <CourseHighlights hideIntro />
+          <CourseEscuelaComunidad />
+          <CourseFounder />
+          <CourseTestimonials variant="written" showCta={false} />
+          <CourseWhatWeTeach showModulos={false} />
+        </>
+      ) : (
+        <>
+          <CourseFullWidthBanner />
+          <CourseOutcomesHighlights />
+          <CourseHighlights hideIntro />
+          <CourseFounder />
+          <CourseTestimonials variant="written" showCta={false} />
+          <CourseWhatWeTeach showModulos={false} />
+        </>
+      )}
       <CoursePlans plans={plans} promociones={promociones} checkoutPlans={checkoutPlans} />
       {ventaPorLlamada || slug === 'cuerpo-autonomo' ? (
         <CourseScheduleCall
@@ -178,6 +202,16 @@ const Course = ({ plans = [], promociones = [], checkoutPlans = [] }: CourseProp
           title="Si tenés dudas, podemos conversarlo."
           body="Si querés saber si Cuerpo Autónomo encaja con lo que estás buscando, podés agendar una llamada corta y sin compromiso."
           ctaLabel="Tengo una duda, quiero conversar"
+        />
+      ) : null}
+      {esEscuelaOnline ? (
+        <CourseScheduleCall
+          tone="quiet"
+          hideHost
+          showEyebrow={false}
+          title="¿Podés consultar antes de inscribirte?"
+          body="Sí. Podés escribirme y conversamos sobre tus objetivos, tu experiencia y si la propuesta es adecuada para vos."
+          ctaLabel="Quiero conversar"
         />
       ) : null}
       <CourseFAQ />

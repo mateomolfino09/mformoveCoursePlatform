@@ -12,6 +12,7 @@ import {
   cursoContenidoBlockedMessage,
 } from '../../../../lib/courseAccess';
 import { parseCursoPublicationDate } from '../../../../lib/cursoLandingPublication';
+import { escuelaAccessOptions } from '../../../../lib/escuelaAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,7 @@ async function getSessionUser() {
     const userId = decoded?.userId || decoded?._id || decoded?.id;
     if (!userId) return null;
     await connectDB();
-    return Users.findById(userId).select('rol cursosAdquiridos').lean();
+    return Users.findById(userId).select('rol cursosAdquiridos escuelasAdquiridas').lean();
   } catch {
     return null;
   }
@@ -70,7 +71,7 @@ export async function GET(
 
     const user = await getSessionUser();
     const product = await Product.findById(doc.productId)
-      .select('tipo cursoConfig.publicado cursoConfig.fechaPublicacion')
+      .select('tipo cursoConfig.slug cursoConfig.publicado cursoConfig.fechaPublicacion escuela')
       .lean();
 
     if (!product || product.tipo !== 'curso') {
@@ -80,7 +81,9 @@ export async function GET(
     const access = canUserAccessCursoContenido(
       user,
       String(doc.productId),
-      product.cursoConfig as { publicado?: boolean; fechaPublicacion?: string | null }
+      product.cursoConfig as { publicado?: boolean; fechaPublicacion?: string | null },
+      new Date(),
+      await escuelaAccessOptions(user, product)
     );
 
     if (!access.ok) {

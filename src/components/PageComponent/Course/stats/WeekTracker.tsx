@@ -9,6 +9,7 @@ type Props = {
   activeDayKeys: string[];
   activeDays: number;
   weeklyGoal: number;
+  tone?: 'dark' | 'light';
 };
 
 export default function WeekTracker({
@@ -16,6 +17,7 @@ export default function WeekTracker({
   activeDayKeys,
   activeDays,
   weeklyGoal,
+  tone = 'dark',
 }: Props) {
   const active = new Set(activeDayKeys || []);
   const keys =
@@ -33,7 +35,13 @@ export default function WeekTracker({
 
   return (
     <div>
-      <p className="font-montserrat text-[15px] font-medium text-white">
+      <p
+        className={
+          tone === 'light'
+            ? 'font-montserrat text-[15px] font-medium text-palette-ink'
+            : 'font-montserrat text-[15px] font-medium text-white'
+        }
+      >
         Esta semana: {activeDays} de {weeklyGoal} días
       </p>
       <Tracker data={data} className="mt-4 h-2.5" />
@@ -41,7 +49,11 @@ export default function WeekTracker({
         {WEEKDAY.map((label, i) => (
           <span
             key={`${label}-${i}`}
-            className="font-montserrat text-[12px] text-palette-cream/45"
+            className={
+              tone === 'light'
+                ? 'font-montserrat text-[12px] text-palette-stone'
+                : 'font-montserrat text-[12px] text-palette-cream/45'
+            }
           >
             {label}
           </span>

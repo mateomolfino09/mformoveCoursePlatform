@@ -10,12 +10,14 @@ import { useAuth } from '../../../hooks/useAuth';
 import { saveRedirectUrl } from '../../../utils/redirectQueue';
 import { CURSO_APP_CONTENT_CLASS, cursoAppDisplayName } from '../../../lib/cursoAppNav';
 import { formatDisplayFirstName } from '../../../lib/formatDisplayTitle';
-import { cursoContenidoPath, cursoProgresoPath } from '../../../lib/cursoPaths';
+import { cursoContenidoPath, cursoProgresoPath, isReservedCursoSegment } from '../../../lib/cursoPaths';
+import { escuelaAprenderPath, escuelaEntrenarPath, escuelaHomePath } from '../../../lib/escuelaPaths';
+import { CUERPO_AUTONOMO_COURSE_SLUG } from '../../../constants/mentorshipCuerpoAutonomoDiscount';
 import CursoAppShell from './CursoAppShell';
+import AssessmentNotice from './AssessmentNotice';
 import {
   AchievementGlow,
   CursoAmbientGlow,
-  Reveal,
 } from './cursoAppViz';
 import WeekTracker from './stats/WeekTracker';
 import { capturePostHog } from '../../../lib/analytics/posthogClient';
@@ -70,6 +72,14 @@ type QuestsPayload = {
   justCompleted?: QuestNext | null;
 };
 
+type AssessmentNoticePayload = {
+  href: string;
+  title: string;
+  detail: string;
+  moment: string;
+  sequence: number;
+};
+
 function greetingForName(firstName: string | null, now = new Date()) {
   const hour = Number(
     new Intl.DateTimeFormat('es-UY', {
@@ -83,7 +93,13 @@ function greetingForName(firstName: string | null, now = new Date()) {
   return firstName ? `${hello}, ${firstName}` : hello;
 }
 
-export default function CursoHome({ slug }: { slug: string }) {
+export default function CursoHome({
+  slug,
+  homeEndpoint,
+}: {
+  slug: string;
+  homeEndpoint?: string;
+}) {
   const router = useRouter();
   const auth = useAuth();
   const reduce = useReducedMotion();
@@ -99,6 +115,10 @@ export default function CursoHome({ slug }: { slug: string }) {
   const [quests, setQuests] = useState<QuestsPayload | null>(null);
   const [savingGoal, setSavingGoal] = useState(false);
   const [dismissedCompletion, setDismissedCompletion] = useState(false);
+  const [trainingSlug, setTrainingSlug] = useState(slug);
+  const [assessmentNotice, setAssessmentNotice] = useState<AssessmentNoticePayload | null>(null);
+  const [showNotice, setShowNotice] = useState(false);
+  const statsSlug = trainingSlug || slug;
 
   const firstName = formatDisplayFirstName(auth.user?.name) || null;
 
@@ -107,12 +127,27 @@ export default function CursoHome({ slug }: { slug: string }) {
   }, [auth.user]);
 
   useEffect(() => {
+    if (loading || !assessmentNotice) {
+      setShowNotice(false);
+      return undefined;
+    }
+    const timer = window.setTimeout(() => setShowNotice(true), 320);
+    return () => window.clearTimeout(timer);
+  }, [loading, assessmentNotice]);
+
+  useEffect(() => {
+    if (!homeEndpoint && isReservedCursoSegment(slug)) {
+      router.replace(escuelaHomePath());
+    }
+  }, [homeEndpoint, router, slug]);
+
+  useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      setLoading(true);
+      if (!homeEndpoint && isReservedCursoSegment(slug)) return;
       setError('');
       try {
-        const res = await fetch(`/api/curso/${encodeURIComponent(slug)}/inicio`, {
+        const res = await fetch(homeEndpoint || `/api/curso/${encodeURIComponent(slug)}/inicio`, {
           credentials: 'include',
           cache: 'no-store',
         });
@@ -141,7 +176,12 @@ export default function CursoHome({ slug }: { slug: string }) {
         );
         setActivityStats(data.activityStats || null);
         setQuests(data.quests || null);
-        if (data.programName) setProgramName(data.programName);
+        setAssessmentNotice(data.evaluacion?.notice || null);
+        if (typeof data.trainingSlug === 'string' && data.trainingSlug.trim()) {
+          setTrainingSlug(data.trainingSlug.trim());
+        }
+        if (data.escuela?.nombre) setProgramName(data.escuela.nombre);
+        else if (data.programName) setProgramName(data.programName);
       } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Error');
@@ -154,7 +194,7 @@ export default function CursoHome({ slug }: { slug: string }) {
     return () => {
       cancelled = true;
     };
-  }, [slug, router]);
+  }, [homeEndpoint, slug, router]);
 
   const metaParts = [
     continueClass?.durationMin ? `${continueClass.durationMin} min` : null,
@@ -165,7 +205,7 @@ export default function CursoHome({ slug }: { slug: string }) {
     if (savingGoal || !activityStats) return;
     setSavingGoal(true);
     try {
-      const res = await fetch(`/api/curso/${encodeURIComponent(slug)}/stats`, {
+      const res = await fetch(`/api/curso/${encodeURIComponent(statsSlug)}/stats`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -174,7 +214,7 @@ export default function CursoHome({ slug }: { slug: string }) {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.stats) {
         setActivityStats(data.stats);
-        capturePostHog(PH.weeklyGoalChanged, { weeklyGoalDays: days, slug });
+        capturePostHog(PH.weeklyGoalChanged, { weeklyGoalDays: days, slug: statsSlug });
       }
     } finally {
       setSavingGoal(false);
@@ -187,30 +227,43 @@ export default function CursoHome({ slug }: { slug: string }) {
 
   return (
     <MainSideBar where="membership" flowLayout>
-      <CursoAppShell slug={slug} theme="dark" programName={programName}>
+      <CursoAppShell
+        slug={slug}
+        theme="dark"
+        programName={programName}
+        hasCourseAccess={hasCourseAccess}
+      >
         <div className="relative min-h-screen overflow-hidden bg-palette-ink font-montserrat text-palette-cream">
           <CursoAmbientGlow />
 
           <main className={`relative ${CURSO_APP_CONTENT_CLASS} pb-36 pt-24 md:pb-28 md:pt-28`}>
-            <Reveal>
+            <div>
               <p className="font-montserrat text-[12px] font-medium uppercase tracking-[0.18em] text-palette-sage-cream/80">
                 {programName}
               </p>
               <h1 className="mt-2 font-montserrat text-[clamp(2.6rem,7vw,4rem)] font-semibold leading-[1.02] tracking-tight text-white">
                 {greetingForName(firstName)}
               </h1>
-            </Reveal>
+            </div>
 
             {error ? (
               <p className="mt-6 text-[16px] text-red-300">{error}</p>
             ) : null}
 
             {loading ? (
-              <div className="mt-10 h-56 animate-pulse rounded-3xl bg-white/5" />
-            ) : null}
-
-            {!loading && continueClass ? (
-              <Reveal delay={0.04} className="mt-8 md:mt-10">
+              <div className="mt-8 animate-pulse space-y-4 motion-reduce:animate-none" aria-hidden>
+                <div className="h-4 w-36 rounded-full bg-white/10" />
+                <div className="aspect-[16/10] rounded-[1.75rem] bg-white/[0.06]" />
+                <div className="h-36 rounded-[1.75rem] bg-white/[0.04]" />
+              </div>
+            ) : (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+              >
+            {continueClass ? (
+              <div className="mt-8 md:mt-10">
                 <p className="mb-4 font-montserrat text-[clamp(1.15rem,2.5vw,1.45rem)] font-semibold tracking-tight text-white">
                   Tu siguiente clase
                 </p>
@@ -262,11 +315,11 @@ export default function CursoHome({ slug }: { slug: string }) {
                     </motion.span>
                   </div>
                 </Link>
-              </Reveal>
+              </div>
             ) : null}
 
-            {!loading && hasCourseAccess && activityStats ? (
-              <Reveal delay={0.08} className="mt-8 md:mt-10">
+            {hasCourseAccess && activityStats ? (
+              <div className="mt-8 md:mt-10">
                 <section className="overflow-hidden rounded-[1.75rem] border border-white/[0.08] bg-white/[0.04] px-5 py-6 md:px-7 md:py-7">
                   <WeekTracker
                     weekDayKeys={activityStats.weekDayKeys || []}
@@ -313,14 +366,13 @@ export default function CursoHome({ slug }: { slug: string }) {
                     ) : null}
                   </div>
                 </section>
-              </Reveal>
+              </div>
             ) : null}
 
-            {!loading &&
-            quests?.justCompleted &&
+            {quests?.justCompleted &&
             !quests.justCompleted.completionSeen &&
             !dismissedCompletion ? (
-              <Reveal delay={0.08} className="mt-6">
+              <div className="mt-6">
                 <AchievementGlow>
                   <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-palette-sage-cream">
                     Logrado
@@ -343,7 +395,7 @@ export default function CursoHome({ slug }: { slug: string }) {
                           questId: quests.justCompleted.id,
                           slug,
                         });
-                        await fetch(`/api/curso/${encodeURIComponent(slug)}/quests`, {
+                        await fetch(`/api/curso/${encodeURIComponent(statsSlug)}/quests`, {
                           method: 'PATCH',
                           credentials: 'include',
                           headers: { 'Content-Type': 'application/json' },
@@ -358,11 +410,11 @@ export default function CursoHome({ slug }: { slug: string }) {
                     Entendido
                   </button>
                 </AchievementGlow>
-              </Reveal>
+              </div>
             ) : null}
 
-            {!loading && pending.length > 0 ? (
-              <Reveal delay={0.14} className="mt-8">
+            {pending.length > 0 ? (
+              <div className="mt-8">
                 <ul className="space-y-3">
                   {pending.map((item) => (
                     <li
@@ -380,30 +432,42 @@ export default function CursoHome({ slug }: { slug: string }) {
                     </li>
                   ))}
                 </ul>
-              </Reveal>
+              </div>
             ) : null}
 
-            {!loading && nextGroupLabel ? (
+            {nextGroupLabel ? (
               <p className="mt-6 text-[15px] text-white/65">{nextGroupLabel}</p>
             ) : null}
 
-            {!loading && hasCourseAccess ? (
-              <Reveal delay={0.16} className="mt-8 flex flex-wrap gap-3">
+            {hasCourseAccess ? (
+              <div className="mt-8 flex flex-wrap gap-3">
                 <Link
-                  href={cursoContenidoPath(slug)}
+                  href={slug === CUERPO_AUTONOMO_COURSE_SLUG ? escuelaAprenderPath() : cursoContenidoPath(slug)}
                   className="inline-flex min-h-[44px] items-center rounded-full border border-white/20 px-5 text-[13px] font-semibold text-white transition hover:border-white/40 hover:bg-white/[0.04]"
                 >
-                  Ir a la práctica
+                  {slug === CUERPO_AUTONOMO_COURSE_SLUG ? 'Ir a formación' : 'Ir a la práctica'}
                 </Link>
+                {slug === CUERPO_AUTONOMO_COURSE_SLUG ? (
+                  <Link
+                    href={escuelaEntrenarPath()}
+                    className="inline-flex min-h-[44px] items-center rounded-full border border-white/20 px-5 text-[13px] font-semibold text-white transition hover:border-white/40 hover:bg-white/[0.04]"
+                  >
+                    Ir a entrenar
+                  </Link>
+                ) : null}
                 <Link
                   href={cursoProgresoPath(slug)}
                   className="inline-flex min-h-[44px] items-center rounded-full border border-palette-sage-cream/40 bg-palette-sage-cream/10 px-5 text-[13px] font-semibold text-palette-sage-cream transition hover:bg-palette-sage-cream/20"
                 >
-                  Ver mi progreso
+                  {slug === CUERPO_AUTONOMO_COURSE_SLUG ? 'Ver mi evolución' : 'Ver mi progreso'}
                 </Link>
-              </Reveal>
+              </div>
             ) : null}
+              </motion.div>
+            )}
           </main>
+
+          <AssessmentNotice slug={slug} notice={showNotice ? assessmentNotice : null} />
 
           {invite ? (
             <div className="fixed inset-x-0 bottom-[5.5rem] z-30 px-3 pt-2 md:bottom-4 md:left-[13.5rem] md:pb-0">

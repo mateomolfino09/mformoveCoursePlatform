@@ -6,7 +6,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDownIcon } from '@heroicons/react/24/outline';
 import { useAuth } from '../hooks/useAuth';
 import { routes } from '../constants/routes';
+import { CUERPO_AUTONOMO_COURSE_SLUG } from '../constants/mentorshipCuerpoAutonomoDiscount';
 import { cursoBibliotecaPath, cursoContenidoPath, parseCursoPublicPath } from '../lib/cursoPaths';
+import { escuelaHomePath, isEscuelaPath } from '../lib/escuelaPaths';
+import { userBelongsToEscuelaClient } from '../lib/clientEscuelaAccess';
 
 type UserCourseNavItem = {
   productoId: string;
@@ -16,8 +19,9 @@ type UserCourseNavItem = {
 };
 
 function resolveCourseContenidoHref(course: UserCourseNavItem): string | null {
-  if (course.rutaContenido?.trim()) return course.rutaContenido.trim();
   const slug = course.slug?.trim();
+  if (slug === CUERPO_AUTONOMO_COURSE_SLUG) return cursoContenidoPath(slug);
+  if (course.rutaContenido?.trim()) return course.rutaContenido.trim();
   if (!slug) return null;
   return routes.navegation.membership.cursoContenido(slug);
 }
@@ -57,7 +61,8 @@ export default function HeaderCoursesMenu({
   const isOnCourseArea =
     cursoPath?.subpath === 'contenido' ||
     cursoPath?.subpath === 'clase' ||
-    cursoPath?.subpath === 'biblioteca';
+    cursoPath?.subpath === 'biblioteca' ||
+    isEscuelaPath(pathname);
 
   useEffect(() => {
     const update = () => setIsMobile(window.innerWidth < 768);
@@ -172,6 +177,15 @@ export default function HeaderCoursesMenu({
                     <p className="px-3 pb-1 font-montserrat text-[11px] font-medium uppercase tracking-[0.16em] text-palette-cream/45">
                       {course.nombre}
                     </p>
+                    {slug === CUERPO_AUTONOMO_COURSE_SLUG && userBelongsToEscuelaClient(auth.user) ? (
+                      <Link
+                        href={escuelaHomePath()}
+                        className={itemClass(false)}
+                        onClick={() => setOpen(false)}
+                      >
+                        Entrenar
+                      </Link>
+                    ) : null}
                     <Link
                       href={cursoBibliotecaPath(slug)}
                       className={itemClass(bibliotecaActive)}

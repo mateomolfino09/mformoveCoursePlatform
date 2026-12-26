@@ -8,9 +8,12 @@ import MainSideBar from '../../MainSidebar/MainSideBar';
 import { cursoContenidoPath, cursoEvaluacionPath, cursoProgresoPath } from '../../../lib/cursoPaths';
 import { saveRedirectUrl } from '../../../utils/redirectQueue';
 import AssessmentClip from './AssessmentClip';
-import AssessmentPhotoCapture from './AssessmentPhotoCapture';
+import AssessmentPoseExample from './AssessmentPoseExample';
+import { assessmentExamplePair, assessmentUsesPhotoExamples, assessmentVideoClips } from '../../../lib/physicalAssessment/catalog.mjs';
+import AssessmentPhotoCapture, { type AssessmentPhotoCaptureHandle } from './AssessmentPhotoCapture';
+import AssessmentVideoCapture from './AssessmentVideoCapture';
+import { AssessmentSavedVideo } from './AssessmentEvidencePlayer';
 import AssessmentPhotoConsent from './AssessmentPhotoConsent';
-import { ASSESSMENT_NEEDS } from './AssessmentNeedIcons';
 import {
   hubBody,
   hubBodyMuted,
@@ -27,14 +30,30 @@ type Option = { value: string; label: string };
 type AngleDef = { id: string; name: string; points: string[]; unit: string };
 type Test = {
   id: string;
+  block?: string;
   name: string;
   instruction: string;
-  resultType: 'level' | 'reps' | 'variant_reps' | 'seconds_bilateral';
+  resultType: 'level' | 'reps' | 'variant_reps' | 'seconds_bilateral' | 'seconds' | 'degrees' | 'photo_measure' | 'descriptive' | 'rubric';
   max: number;
   options: Option[];
   demoVideoKey: string;
   previewVideoKey: string;
+  demoVideoKeyAlt?: string;
+  previewVideoKeyAlt?: string;
   photoEnabled?: boolean;
+  photoRequired?: boolean;
+  photoSlots?: string[];
+  videoEnabled?: boolean;
+  videoRequired?: boolean;
+  cameraGuide?: string;
+  exampleImage?: string;
+  exampleBeforeImage?: string;
+  exampleAfterImage?: string;
+  exampleBeforeImageAlt?: string;
+  exampleAfterImageAlt?: string;
+  exampleBeforeLandmarks?: Record<string, { points?: { id: string; x: number; y: number }[] } | undefined>;
+  exampleAfterLandmarks?: Record<string, { points?: { id: string; x: number; y: number }[] } | undefined>;
+  rubric?: { id: string; name: string; max: number }[];
   angles?: AngleDef[];
 };
 type Question = {
@@ -62,10 +81,16 @@ type Result = {
   variant: string;
   secondsRight: number | null;
   secondsLeft: number | null;
+  seconds?: number | null;
+  degrees?: number | null;
+  description?: string;
+  rubric?: Record<string, number> | null;
   couldNotDo: boolean;
   note: string;
   photoKey?: string;
   photoMeta?: PhotoMeta;
+  photos?: { slot: string; key: string; meta?: PhotoMeta }[];
+  videoKey?: string;
   angles?: Record<string, number> | null;
   landmarks?: unknown;
   angleSource?: '' | 'auto' | 'manual';
@@ -103,6 +128,30 @@ type Payload = {
 const inputClass =
   'w-full rounded-2xl border border-palette-stone/30 bg-white px-4 py-3.5 text-base text-gray-900 placeholder:text-gray-500 shadow-[0_10px_28px_-22px_rgba(20,20,17,0.35)] transition focus:border-palette-ink/40 focus:outline-none';
 
+const BLOCKS = [
+  { id: 'movilidad', label: 'Movilidad' },
+  { id: 'fuerza', label: 'Fuerza' },
+  { id: 'capacidad', label: 'Capacidad de movimiento' },
+];
+
+const SLOT_LABELS: Record<string, string> = {
+  perfil: 'Perfil',
+  izquierda: 'Lado izquierdo',
+  derecha: 'Lado derecho',
+  interna_izquierda: 'Rotación interna izquierda',
+  externa_izquierda: 'Rotación externa izquierda',
+  interna_derecha: 'Rotación interna derecha',
+  externa_derecha: 'Rotación externa derecha',
+};
+
+function blockLabel(block?: string) {
+  return BLOCKS.find((item) => item.id === block)?.label || '';
+}
+
+function slotLabel(slot: string) {
+  return SLOT_LABELS[slot] || slot.replaceAll('_', ' ');
+}
+
 const stepEase = [0.16, 1, 0.3, 1] as const;
 
 function answerText(test: Test, saved?: Result) {
@@ -115,6 +164,14 @@ function answerText(test: Test, saved?: Result) {
     const reps = saved.reps == null ? '' : `${saved.reps} repeticiones`;
     return [variant, reps].filter(Boolean).join(' · ') || 'Sin respuesta';
   }
+  if (test.resultType === 'seconds') return saved.seconds == null ? 'Sin respuesta' : `${saved.seconds} s`;
+  if (test.resultType === 'photo_measure' || test.resultType === 'degrees') {
+    const photos = (saved.photos || []).filter((photo) => photo.key).length || (saved.photoKey ? 1 : 0);
+    return photos ? `${photos} foto${photos === 1 ? '' : 's'}` : 'Sin respuesta';
+  }
+  if (test.resultType === 'descriptive' || test.resultType === 'rubric') {
+    return saved.description || (saved.videoKey ? 'Video registrado' : 'Sin respuesta');
+  }
   if (saved.secondsRight == null || saved.secondsLeft == null) return 'Sin respuesta';
   return `${saved.secondsRight} s derecha · ${saved.secondsLeft} s izquierda`;
 }
@@ -126,10 +183,16 @@ const emptyResult = (testId: string): Result => ({
   variant: '',
   secondsRight: null,
   secondsLeft: null,
+  seconds: null,
+  degrees: null,
+  description: '',
+  rubric: null,
   couldNotDo: false,
   note: '',
   photoKey: '',
   photoMeta: {},
+  photos: [],
+  videoKey: '',
   angles: null,
   landmarks: null,
   angleSource: '',
@@ -138,18 +201,30 @@ const emptyResult = (testId: string): Result => ({
 
 function testAnswered(test: Test, saved?: Result) {
   if (!saved) return false;
-  if (saved.couldNotDo) return true;
+  if (saved.couldNotDo) return Boolean(saved.note?.trim());
+  const slots = test.photoSlots?.length ? test.photoSlots : test.photoRequired ? ['perfil'] : [];
+  const photosOk = !test.photoRequired || slots.every((slot) => (saved.photos || []).some((photo) => photo.slot === slot && photo.key) || (slots.length === 1 && saved.photoKey));
+  const videoOk = !test.videoRequired || Boolean(saved.videoKey);
+  if (!photosOk || !videoOk) return false;
   if (test.resultType === 'level') return Boolean(saved.level);
   if (test.resultType === 'reps') return saved.reps != null;
   if (test.resultType === 'variant_reps') return Boolean(saved.variant) && saved.reps != null;
+  if (test.resultType === 'seconds') return saved.seconds != null;
+  if (test.resultType === 'photo_measure' || test.resultType === 'degrees') return photosOk;
+  if (test.resultType === 'descriptive' || test.resultType === 'rubric') return Boolean(saved.description?.trim()) && videoOk;
   return saved.secondsRight != null && saved.secondsLeft != null;
 }
 
 function testAnswerError(test: Test, saved?: Result) {
+  if (saved?.couldNotDo && !saved.note?.trim()) return `Contá por qué no pudiste hacer ${test.name}.`;
   if (testAnswered(test, saved)) return '';
+  if (test.photoRequired) return `Sacá las fotos de ${test.name}, o marcá que no la pudiste hacer.`;
+  if (test.videoRequired) return `Subí el video de ${test.name}, o marcá que no la pudiste hacer.`;
   if (test.resultType === 'level') return `Elegí un nivel en ${test.name}, o marcá que no la pudiste hacer.`;
   if (test.resultType === 'reps') return `Anotá las repeticiones de ${test.name}, o marcá que no la pudiste hacer.`;
   if (test.resultType === 'variant_reps') return `Completá la variante y las repeticiones de ${test.name}, o marcá que no la pudiste hacer.`;
+  if (test.resultType === 'seconds') return `Anotá los segundos de ${test.name}, o marcá que no la pudiste hacer.`;
+  if (test.resultType === 'descriptive' || test.resultType === 'rubric') return `Describí cómo te fue en ${test.name}, o marcá que no la pudiste hacer.`;
   return `Anotá los segundos de ${test.name} en cada pierna, o marcá que no la pudiste hacer.`;
 }
 
@@ -216,6 +291,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [fullVideo, setFullVideo] = useState(false);
+  const [videoClipIndex, setVideoClipIndex] = useState(0);
   const [cursor, setCursor] = useState(0);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Result[]>([]);
@@ -223,7 +299,13 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   const [photoConsent, setPhotoConsent] = useState<Payload['photoConsent']>(undefined);
   const [consentSaving, setConsentSaving] = useState(false);
   const [photoResume, setPhotoResume] = useState(false);
+  const [resetAllowed, setResetAllowed] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const completedRef = useRef(false);
+  const skipStepScroll = useRef(true);
+  const resultsRef = useRef<Result[]>([]);
+  const photoCapturesRef = useRef<Record<string, AssessmentPhotoCaptureHandle | null>>({});
+  const pendingPhotoFilesRef = useRef<Record<string, File | null>>({});
   const stepMetaRef = useRef<{ step: string; testId: string | null; slug: string }>({
     step: 'intro',
     testId: null,
@@ -285,6 +367,31 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
     };
   }, [steps, cursor, tests, slug]);
 
+  function scrollAssessmentTop() {
+    window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  }
+
+  useEffect(() => {
+    if (skipStepScroll.current) {
+      skipStepScroll.current = false;
+      return undefined;
+    }
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [cursor]);
+
+  useEffect(() => {
+    if (!error) return undefined;
+    const frame = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [error]);
+
   useEffect(() => {
     return () => {
       if (completedRef.current) return;
@@ -298,10 +405,26 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    fetch('/api/dev/reset-assessment', { credentials: 'include', cache: 'no-store' })
+      .then(async (res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (!cancelled) setResetAllowed(Boolean(json?.allowed));
+      })
+      .catch(() => {
+        if (!cancelled) setResetAllowed(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     const attempt = data?.attempt;
     if (!attempt || attempt.status === 'completed') return;
     setAnswers(hydrateAnswers(attempt));
     const hydrated = tests.map((test) => attempt.results.find((result) => result.testId === test.id) || emptyResult(test.id));
+    resultsRef.current = hydrated;
     setResults(hydrated);
     const saved = steps.indexOf(attempt.step === 'test' ? `test:${attempt.testIndex || 0}` : attempt.step);
     const savedStep = saved >= 0 ? steps[saved] : 'intro';
@@ -339,7 +462,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
           step: step.startsWith('test:') ? 'test' : step,
           testIndex,
           answers,
-          results,
+          results: resultsRef.current,
         }),
       });
       const json = await res.json();
@@ -370,11 +493,75 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   function goTo(next: number) {
     setDirection(next > cursor ? 1 : -1);
     setFullVideo(false);
+    setVideoClipIndex(0);
     setCursor(next);
   }
 
   function updateResult(testId: string, patch: Partial<Result>) {
-    setResults((current) => current.map((result) => (result.testId === testId ? { ...result, ...patch } : result)));
+    const current = resultsRef.current.length ? resultsRef.current : results;
+    const next = current.map((result) => (result.testId === testId ? { ...result, ...patch } : result));
+    resultsRef.current = next;
+    setResults(next);
+  }
+
+  function photosForTest(testId: string) {
+    return resultsRef.current.find((item) => item.testId === testId)?.photos || [];
+  }
+
+  function savePhotoForSlot(testId: string, slot: string, photoKey: string, photoMeta: PhotoMeta) {
+    const photos = [...photosForTest(testId).filter((photo) => photo.slot !== slot), { slot, key: photoKey, meta: photoMeta }];
+    updateResult(testId, { photoKey, photoMeta, photos });
+  }
+
+  function clearPhotoForSlot(testId: string, slot: string) {
+    const photos = photosForTest(testId).filter((photo) => photo.slot !== slot);
+    updateResult(testId, { photoKey: photos[0]?.key || '', photoMeta: photos[0]?.meta || {}, photos });
+  }
+
+  function pendingPhotoKey(testId: string, slot: string) {
+    return `${testId}:${slot}`;
+  }
+
+  function slotHasPendingPhoto(testId: string, slot: string) {
+    const key = pendingPhotoKey(testId, slot);
+    return Boolean(pendingPhotoFilesRef.current[key] || photoCapturesRef.current[key]?.hasPending());
+  }
+
+  async function confirmPendingPhotos(currentTest: Test) {
+    const current = resultsRef.current.find((item) => item.testId === currentTest.id);
+    if (current?.couldNotDo) return true;
+    const slots = currentTest.photoSlots?.length ? currentTest.photoSlots : currentTest.photoEnabled ? ['perfil'] : [];
+    const pendingSlots = slots.filter((slot) => slotHasPendingPhoto(currentTest.id, slot));
+    const uploadPending = async (slotsToUpload: string[]) => {
+      for (const slot of slotsToUpload) {
+        const key = pendingPhotoKey(currentTest.id, slot);
+        const capture = photoCapturesRef.current[key];
+        const file = pendingPhotoFilesRef.current[key] || null;
+        if (!capture && !file) continue;
+        if (!capture?.hasPending() && !file) continue;
+        setSaving(true);
+        const ok = capture ? await capture.confirmPending(file) : false;
+        if (!ok) return false;
+      }
+      return true;
+    };
+    if (!(await uploadPending(pendingSlots))) {
+      setSaving(false);
+      return false;
+    }
+    const stillPending = slots.filter((slot) => slotHasPendingPhoto(currentTest.id, slot));
+    if (stillPending.length) {
+      if (!(await uploadPending(stillPending))) {
+        setSaving(false);
+        return false;
+      }
+    }
+    if (slots.some((slot) => slotHasPendingPhoto(currentTest.id, slot))) {
+      setSaving(false);
+      setError('No se pudieron subir todas las fotos. Probá de nuevo.');
+      return false;
+    }
+    return true;
   }
 
   const step = steps[cursor] || 'intro';
@@ -388,6 +575,11 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
   const groupQuestions = (group: Question['group']) => questions.filter((question) => question.group === group);
   const progress = steps.length ? ((cursor + 1) / steps.length) * 100 : 0;
   const active = Boolean(data?.enabled && data.current && requestedMatches);
+  const answeredCount = tests.filter((item) => testAnswered(item, results.find((entry) => entry.testId === item.id))).length;
+  const currentBlock = test?.block || '';
+  const blockTests = currentBlock ? tests.filter((item) => item.block === currentBlock) : [];
+  const blockIndex = currentBlock ? BLOCKS.findIndex((item) => item.id === currentBlock) : -1;
+  const testInBlock = test && blockTests.length ? blockTests.findIndex((item) => item.id === test.id) + 1 : 0;
 
   useEffect(() => {
     if (!data?.enabled || !requested || requestedMatches) return;
@@ -402,13 +594,13 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
         <div className="mx-auto w-full max-w-3xl px-3 sm:px-4 md:px-5">
           <div className="flex items-center gap-4 text-[13px]">
             <Link href={cursoContenidoPath(slug)} className="text-palette-cream/60 transition hover:text-palette-cream">
-              Programa
+              {slug === 'cuerpo-autonomo' ? 'Formación' : 'Programa'}
             </Link>
             <span className="text-palette-cream/30" aria-hidden>
               /
             </span>
             <Link href={cursoProgresoPath(slug)} className="text-palette-cream/60 transition hover:text-palette-cream">
-              Mi progreso
+              {slug === 'cuerpo-autonomo' ? 'Mi evolución' : 'Mi progreso'}
             </Link>
           </div>
 
@@ -417,10 +609,10 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
           ) : null}
 
           {!data ? (
-            <div className="mt-10 space-y-4">
-              <div className="h-3 w-28 animate-pulse rounded-full bg-white/10" />
-              <div className="h-8 w-3/4 animate-pulse rounded-full bg-white/10" />
-              <div className="aspect-video animate-pulse rounded-[1.35rem] bg-white/5" />
+            <div className="mt-10 animate-pulse space-y-4 motion-reduce:animate-none" aria-hidden>
+              <div className="h-3 w-28 rounded-full bg-white/10" />
+              <div className="h-8 w-2/3 rounded-full bg-white/10" />
+              <div className="aspect-video rounded-[1.35rem] bg-white/5" />
             </div>
           ) : null}
 
@@ -440,11 +632,13 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   ))}
                 </ul>
               ) : (
-                <p className={hubBodyMuted}>La hiciste y quedó guardada en Mi progreso.</p>
+                <p className={hubBodyMuted}>
+                  La hiciste y quedó guardada en {slug === 'cuerpo-autonomo' ? 'Mi evolución' : 'Mi progreso'}.
+                </p>
               )}
               <div className="flex flex-wrap gap-3">
                 <Link href={cursoProgresoPath(slug)} className={hubSecondaryCta}>
-                  Ver en Mi progreso
+                  Ver en {slug === 'cuerpo-autonomo' ? 'Mi evolución' : 'Mi progreso'}
                 </Link>
                 {data.current ? (
                   <Link href={cursoEvaluacionPath(slug)} className={hubPrimaryCta}>
@@ -458,7 +652,9 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
           {data?.enabled && requested && !requestedHistory && requestedWindow && !requestedWindow.open && !data.current ? (
             <div className="mt-8 space-y-3">
               <h1 className={hubSectionTitle}>Se habilita el {formatLongDate(requestedWindow.opensAt)}</h1>
-              <p className={hubBodyMuted}>Cuando se habilite, la vas a ver en Mi progreso.</p>
+              <p className={hubBodyMuted}>
+                Cuando se habilite, la vas a ver en {slug === 'cuerpo-autonomo' ? 'Mi evolución' : 'Mi progreso'}.
+              </p>
             </div>
           ) : null}
 
@@ -468,7 +664,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
               <p className={hubBodyMuted}>
                 {data.schedule.week12OpensAt && !data.schedule.week12Open
                   ? `La siguiente se habilita el ${formatLongDate(data.schedule.week12OpensAt)}.`
-                  : 'Cuando se habilite, la vas a ver en Mi progreso.'}
+                  : `Cuando se habilite, la vas a ver en ${slug === 'cuerpo-autonomo' ? 'Mi evolución' : 'Mi progreso'}.`}
               </p>
             </div>
           ) : null}
@@ -476,7 +672,9 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
           {data?.enabled && requested && !requestedMatches && !requestedHistory && !data.current && !(requestedWindow && !requestedWindow.open) ? (
             <div className="mt-8 space-y-3">
               <h1 className={hubSectionTitle}>Todavía no hay una evaluación abierta</h1>
-              <p className={hubBodyMuted}>Cuando se habilite, la vas a ver en Mi progreso.</p>
+              <p className={hubBodyMuted}>
+                Cuando se habilite, la vas a ver en {slug === 'cuerpo-autonomo' ? 'Mi evolución' : 'Mi progreso'}.
+              </p>
             </div>
           ) : null}
 
@@ -486,14 +684,14 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                 <div className="flex items-end justify-between gap-3">
                   <p className={hubEyebrow}>{data?.current?.label}</p>
                   <p className="font-montserrat text-[12px] tabular-nums text-palette-cream/55">
-                    {cursor + 1} / {steps.length}
+                    {answeredCount} de {tests.length}
                   </p>
                 </div>
                 <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
                   <motion.div
                     className="h-full rounded-full bg-palette-sage-cream"
                     initial={false}
-                    animate={{ width: `${progress}%` }}
+                    animate={{ width: `${tests.length ? (answeredCount / tests.length) * 100 : progress}%` }}
                     transition={{ duration: 0.35, ease: stepEase }}
                   />
                 </div>
@@ -515,32 +713,61 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                         <p className={hubEyebrow}>{stepTitle(step)}</p>
                         <h1 className={`mt-2 ${hubSectionTitle}`}>{data?.current?.label}</h1>
                         <p className={`mt-4 ${hubBody}`}>
-                          No es un examen ni un diagnóstico. Son seis pruebas simples, en casa, en unos 15 minutos. Si alguna genera dolor, la frenás y marcás que no la pudiste hacer.
+                          No es un examen ni un diagnóstico. Son diez pruebas en casa. Si alguna genera dolor, la frenás, marcás que no la pudiste hacer y contás por qué.
                         </p>
                       </div>
                       {data?.definition.introVideoKey ? (
                         <AssessmentClip slug={slug} videoKey={data.definition.introVideoKey} mode="full" />
                       ) : null}
-                      <ul className="grid grid-cols-3 gap-2.5">
-                        {ASSESSMENT_NEEDS.map(({ label, note, Icon }, index) => (
-                          <motion.li
-                            key={label}
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: 0.08 + index * 0.05, duration: 0.35, ease: stepEase }}
-                            className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] px-2.5 pb-3.5 pt-4 text-center"
-                          >
-                            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-palette-sage-cream text-palette-ink">
-                              <Icon className="h-8 w-8" />
-                            </span>
-                            <span className="mt-2.5 block text-[13px] font-semibold tracking-tight text-palette-cream">{label}</span>
-                            <span className="mt-0.5 block text-[11px] leading-snug text-palette-cream/60">{note}</span>
-                          </motion.li>
-                        ))}
-                      </ul>
                       <p className={hubBody}>
-                        Vas a sacar 3 fotos de perfil: tené el celular a mano para apoyarlo, o a alguien que te ayude.
+                        Vas a sacar fotos y grabar dos videos. Tené el celular a mano para apoyarlo, o a alguien que te ayude.
                       </p>
+                      <div className="space-y-3">
+                        {BLOCKS.map((block) => {
+                          const items = tests.filter((item) => item.block === block.id);
+                          if (!items.length) return null;
+                          return (
+                            <div key={block.id} className="rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4">
+                              <p className="text-[15px] font-semibold tracking-tight text-palette-cream">{block.label}</p>
+                              <p className="mt-1 text-[13px] text-palette-cream/70">{items.length} pruebas</p>
+                              <ul className="mt-2 space-y-1 text-[14px] text-palette-cream/85">
+                                {items.map((item) => (
+                                  <li key={item.id}>{item.name}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      {resetAllowed ? (
+                        <button
+                          type="button"
+                          disabled={resetting}
+                          className="text-[13px] text-palette-cream/80 underline underline-offset-4 disabled:opacity-50"
+                          onClick={async () => {
+                            if (!window.confirm('Esto borra solo la evaluación de la cuenta de prueba. ¿Reiniciar?')) return;
+                            setResetting(true);
+                            setError('');
+                            try {
+                              const res = await fetch('/api/dev/reset-assessment', {
+                                method: 'POST',
+                                credentials: 'include',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({}),
+                              });
+                              const json = await res.json().catch(() => ({}));
+                              if (!res.ok) throw new Error(json.error || 'No se pudo reiniciar');
+                              window.location.reload();
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : 'No se pudo reiniciar');
+                            } finally {
+                              setResetting(false);
+                            }
+                          }}
+                        >
+                          {resetting ? 'Reiniciando…' : 'Reiniciar evaluación de prueba'}
+                        </button>
+                      ) : null}
                     </div>
                   ) : null}
 
@@ -588,22 +815,87 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                     <div className="space-y-5">
                       <div>
                         <p className={hubEyebrow}>
-                          Prueba {tests.indexOf(test) + 1} de {tests.length}
+                          {blockLabel(test.block) || 'Prueba'}
+                          {blockIndex >= 0 ? ` · bloque ${blockIndex + 1} de 3` : ''}
+                        </p>
+                        <p className="mt-1 text-[13px] text-palette-cream/70">
+                          Prueba {testInBlock || tests.indexOf(test) + 1} de {blockTests.length || tests.length} en este bloque
+                          {' · '}
+                          {tests.indexOf(test) + 1} de {tests.length} en total
                         </p>
                         <h1 className={`mt-2 ${hubSectionTitle}`}>{test.name}</h1>
                       </div>
-                      {test.previewVideoKey ? <AssessmentClip slug={slug} videoKey={test.previewVideoKey} mode="preview" /> : null}
-                      {test.demoVideoKey ? (
-                        <button
-                          type="button"
-                          className="text-[13px] font-medium text-palette-cream underline decoration-palette-cream/40 underline-offset-4 transition hover:decoration-palette-cream"
-                          onClick={() => setFullVideo((current) => !current)}
-                        >
-                          {fullVideo ? 'Ocultar explicación' : 'Ver explicación completa'}
-                        </button>
-                      ) : null}
-                      {fullVideo && test.demoVideoKey ? <AssessmentClip slug={slug} videoKey={test.demoVideoKey} mode="full" /> : null}
-                      <p className={hubBody}>{test.instruction}</p>
+                      {(() => {
+                        const clips = assessmentVideoClips(test);
+                        const clip = clips[Math.min(videoClipIndex, Math.max(0, clips.length - 1))] || null;
+                        const examplePair = assessmentExamplePair(test, clip?.id);
+                        const hasExample = assessmentUsesPhotoExamples(test) && Boolean(examplePair.beforeSrc || examplePair.afterSrc);
+                        const previewKey = clip?.previewVideoKey || '';
+                        const demoKey = clip?.demoVideoKey || '';
+                        return (
+                          <>
+                            {clips.length > 1 ? (
+                              <div className="grid grid-cols-2 gap-2">
+                                {clips.map((item, index) => (
+                                  <button
+                                    key={item.id}
+                                    type="button"
+                                    aria-pressed={index === Math.min(videoClipIndex, clips.length - 1)}
+                                    onClick={() => setVideoClipIndex(index)}
+                                    className={`min-h-[44px] rounded-2xl border px-3 py-2.5 text-[14px] font-medium transition ${
+                                      index === Math.min(videoClipIndex, clips.length - 1)
+                                        ? 'border-palette-sage bg-palette-sage/15 text-palette-cream'
+                                        : 'border-white/15 bg-white/[0.03] text-palette-cream'
+                                    }`}
+                                  >
+                                    {item.label}
+                                  </button>
+                                ))}
+                              </div>
+                            ) : null}
+                            {hasExample ? <AssessmentPoseExample test={test} testId={test.id} slug={slug} src={test.exampleImage} clipId={clip?.id} /> : null}
+                            {fullVideo && demoKey ? (
+                              <AssessmentClip slug={slug} videoKey={demoKey} mode="full" />
+                            ) : previewKey ? (
+                              <AssessmentClip slug={slug} videoKey={previewKey} mode="preview" />
+                            ) : demoKey ? (
+                              <AssessmentClip slug={slug} videoKey={demoKey} mode="full" />
+                            ) : null}
+                            {demoKey ? (
+                              <button
+                                type="button"
+                                className="text-[13px] font-medium text-palette-cream underline decoration-palette-cream/40 underline-offset-4 transition hover:decoration-palette-cream"
+                                onClick={() => setFullVideo((current) => !current)}
+                              >
+                                {fullVideo ? 'Ocultar explicación' : 'Ver explicación completa'}
+                              </button>
+                            ) : null}
+                            {!hasExample && !clips.length ? (
+                              <div className="rounded-2xl border border-white/10 bg-white/[0.04] px-4 py-3">
+                                <p className="text-[13px] font-medium text-palette-cream">Guía temporal</p>
+                                <p className="mt-1 text-[13px] leading-relaxed text-palette-cream/80">
+                                  Esta prueba todavía no tiene video definitivo. Se puede completar igual, con la instrucción y la guía de encuadre.
+                                </p>
+                              </div>
+                            ) : null}
+                            {hasExample ? null : <p className={hubBody}>{test.instruction}</p>}
+                            {test.block === 'fuerza' && test.resultType === 'variant_reps' ? (
+                              <p className={hubBodyMuted}>
+                                Criterio: elegí la variante con la que llegás a al menos 5 repeticiones y registrá el máximo seguido. Anotá la variante y las repeticiones.
+                              </p>
+                            ) : null}
+                            {test.id === 'barra' ? (
+                              <p className={hubBodyMuted}>Criterio: brazos estirados, agarre firme, y el tiempo hasta soltar. Anotá los segundos.</p>
+                            ) : null}
+                            {test.id === 'silla' ? (
+                              <p className={hubBodyMuted}>Criterio: de pie del todo y sentado del todo, durante 30 segundos. Anotá las repeticiones.</p>
+                            ) : null}
+                            {test.id === 'saltos' ? (
+                              <p className={hubBodyMuted}>Criterio: sentadillas con salto durante 40 segundos. Contá solo las repeticiones completas.</p>
+                            ) : null}
+                          </>
+                        );
+                      })()}
 
                       {test.resultType === 'level' ? (
                         <div className="space-y-2.5">
@@ -669,10 +961,34 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                         <input
                           className={inputClass}
                           inputMode="numeric"
-                          placeholder="Repeticiones en 30 s"
+                          placeholder={test.id === 'saltos' ? 'Repeticiones en 40 s' : 'Repeticiones en 30 s'}
                           value={result.reps ?? ''}
                           disabled={result.couldNotDo}
                           onChange={(event) => updateResult(test.id, { reps: event.target.value === '' ? null : Number(event.target.value) })}
+                        />
+                      ) : null}
+
+                      {!(assessmentExamplePair(test).beforeSrc || assessmentExamplePair(test).afterSrc) && test.cameraGuide ? <p className={hubBodyMuted}>{test.cameraGuide}</p> : null}
+
+                      {test.resultType === 'seconds' ? (
+                        <input
+                          className={inputClass}
+                          inputMode="numeric"
+                          placeholder="Segundos"
+                          value={result.seconds ?? ''}
+                          disabled={result.couldNotDo}
+                          onChange={(event) => updateResult(test.id, { seconds: event.target.value === '' ? null : Number(event.target.value) })}
+                        />
+                      ) : null}
+
+                      {test.resultType === 'descriptive' || test.resultType === 'rubric' ? (
+                        <textarea
+                          className={inputClass}
+                          rows={4}
+                          placeholder="Contá cómo te fue en la secuencia"
+                          value={result.description || ''}
+                          disabled={result.couldNotDo}
+                          onChange={(event) => updateResult(test.id, { description: event.target.value })}
                         />
                       ) : null}
 
@@ -710,7 +1026,7 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                         <textarea
                           className={inputClass}
                           rows={3}
-                          placeholder="Si querés, contá por qué"
+                          placeholder="Contá por qué no la pudiste hacer"
                           value={result.note}
                           onChange={(event) => updateResult(test.id, { note: event.target.value })}
                         />
@@ -768,36 +1084,71 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                             }}
                           />
                         ) : photoConsent?.privacyAcceptedAt ? (
-                          <AssessmentPhotoCapture
-                            slug={slug}
-                            moment={data?.current?.moment || 'week_0'}
-                            sequence={data?.current?.sequence || 0}
-                            testId={test.id}
-                            demoVideoKey={test.demoVideoKey}
-                            photoKey={result.photoKey || ''}
-                            photoMeta={result.photoMeta || null}
-                            previousBodySide={data?.previousPhotoSides?.[test.id] || ''}
-                            researchAccepted={Boolean(photoConsent?.researchAcceptedAt)}
-                            onSaved={({ photoKey, photoMeta }) => {
-                              updateResult(test.id, { photoKey, photoMeta });
-                              capturePostHog(PH.assessmentPhotoTaken, {
-                                slug,
-                                testId: test.id,
-                                moment: data?.current?.moment || '',
-                                sequence: data?.current?.sequence || 0,
-                              });
-                            }}
-                            onCleared={() => updateResult(test.id, { photoKey: '', photoMeta: {} })}
-                            onSkip={() => {
-                              capturePostHog(PH.assessmentPhotoSkipped, {
-                                slug,
-                                testId: test.id,
-                                moment: data?.current?.moment || '',
-                                sequence: data?.current?.sequence || 0,
-                              });
-                            }}
-                          />
+                          <div className="space-y-4">
+                            {(test.photoSlots?.length ? test.photoSlots : ['perfil']).map((slot) => {
+                              const savedPhoto = (result.photos || []).find((photo) => photo.slot === slot);
+                              return (
+                                <div key={`${test.id}-${slot}`} className="space-y-2">
+                                  {(test.photoSlots || []).length > 1 ? (
+                                    <p className="text-[13px] text-palette-cream/80">{slotLabel(slot)}</p>
+                                  ) : null}
+                                  <AssessmentPhotoCapture
+                                    ref={(node) => {
+                                      photoCapturesRef.current[`${test.id}:${slot}`] = node;
+                                    }}
+                                    slug={slug}
+                                    moment={data?.current?.moment || 'week_0'}
+                                    sequence={data?.current?.sequence || 0}
+                                    testId={test.id}
+                                    slot={slot}
+                                    required={Boolean(test.photoRequired)}
+                                    demoVideoKey={test.demoVideoKey}
+                                    photoKey={savedPhoto?.key || (slot === 'perfil' ? result.photoKey || '' : '')}
+                                    photoMeta={(savedPhoto?.meta || result.photoMeta || undefined) as PhotoMeta | undefined}
+                                    previousBodySide={data?.previousPhotoSides?.[test.id] || ''}
+                                    researchAccepted={Boolean(photoConsent?.researchAcceptedAt)}
+                                    onPendingChange={(file) => {
+                                      pendingPhotoFilesRef.current[`${test.id}:${slot}`] = file;
+                                    }}
+                                    onSaved={({ photoKey, photoMeta, slot: savedSlot }) => {
+                                      pendingPhotoFilesRef.current[`${test.id}:${savedSlot || slot}`] = null;
+                                      savePhotoForSlot(test.id, savedSlot || slot, photoKey, photoMeta);
+                                      capturePostHog(PH.assessmentPhotoTaken, {
+                                        slug,
+                                        testId: test.id,
+                                        moment: data?.current?.moment || '',
+                                        sequence: data?.current?.sequence || 0,
+                                      });
+                                    }}
+                                    onCleared={() => {
+                                      pendingPhotoFilesRef.current[`${test.id}:${slot}`] = null;
+                                      clearPhotoForSlot(test.id, slot);
+                                    }}
+                                    onSkip={() => {
+                                      capturePostHog(PH.assessmentPhotoSkipped, {
+                                        slug,
+                                        testId: test.id,
+                                        moment: data?.current?.moment || '',
+                                        sequence: data?.current?.sequence || 0,
+                                      });
+                                    }}
+                                  />
+                                </div>
+                              );
+                            })}
+                          </div>
                         ) : null
+                      ) : null}
+                      {test.videoEnabled && !result.couldNotDo ? (
+                        <AssessmentVideoCapture
+                          slug={slug}
+                          moment={data?.current?.moment || 'week_0'}
+                          sequence={data?.current?.sequence || 0}
+                          testId={test.id}
+                          videoKey={result.videoKey || ''}
+                          guide={test.cameraGuide}
+                          onSaved={(videoKey) => updateResult(test.id, { videoKey })}
+                        />
                       ) : null}
                     </div>
                   ) : null}
@@ -832,7 +1183,9 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                       {(() => {
                         const missing = tests.filter((item) => {
                           const saved = results.find((entry) => entry.testId === item.id);
-                          return item.photoEnabled && !saved?.couldNotDo && !saved?.photoKey;
+                          const slots = item.photoSlots?.length ? item.photoSlots : ['perfil'];
+                          const hasPhotos = slots.every((slot) => (saved?.photos || []).some((photo) => photo.slot === slot && photo.key) || (slots.length === 1 && saved?.photoKey));
+                          return item.photoRequired && !saved?.couldNotDo && !hasPhotos;
                         });
                         if (!missing.length) return null;
                         const names = missing.map((item) =>
@@ -873,7 +1226,42 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                           </p>
                         );
                       })()}
-                      {tests.map((item, index) => {
+                      {BLOCKS.map((block) => {
+                        const items = tests
+                          .map((item, index) => ({ item, index }))
+                          .filter(({ item }) => item.block === block.id);
+                        if (!items.length) return null;
+                        return (
+                          <div key={block.id} className="space-y-2">
+                            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-palette-cream/70">{block.label}</p>
+                            {items.map(({ item, index }) => {
+                              const saved = results.find((entry) => entry.testId === item.id);
+                              return (
+                                <div
+                                  key={item.id}
+                                  className="block w-full rounded-[1.35rem] border border-white/10 bg-white/[0.04] p-4 text-left"
+                                >
+                                  <button
+                                    type="button"
+                                    className="block w-full text-left transition hover:opacity-90"
+                                    onClick={() => goTo(steps.indexOf(`test:${index}`))}
+                                  >
+                                    <span className="block text-[15px] font-semibold tracking-tight text-palette-cream">{item.name}</span>
+                                    <span className="mt-1 block text-[14px] text-palette-cream/80">{answerText(item, saved)}</span>
+                                  </button>
+                                  {saved?.videoKey ? (
+                                    <div className="mt-3">
+                                      <AssessmentSavedVideo slug={slug} videoKey={saved.videoKey} />
+                                    </div>
+                                  ) : null}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })}
+                      {tests.filter((item) => !item.block).map((item) => {
+                        const index = tests.indexOf(item);
                         const saved = results.find((entry) => entry.testId === item.id);
                         return (
                           <button
@@ -916,10 +1304,13 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                     if (missing >= 0) {
                       const target = steps.indexOf(`test:${missing}`);
                       setError(testAnswerError(tests[missing], results.find((item) => item.testId === tests[missing].id)));
+                      scrollAssessmentTop();
                       if (target >= 0) goTo(target);
                       return;
                     }
-                    persist('complete');
+                    persist('complete').then((ok) => {
+                      if (!ok) scrollAssessmentTop();
+                    });
                   }}
                 >
                   {saving ? 'Guardando…' : 'Confirmar'}
@@ -931,15 +1322,24 @@ export default function PhysicalAssessmentFlow({ slug }: { slug: string }) {
                   disabled={saving}
                   onClick={async () => {
                     if (test) {
-                      const message = testAnswerError(test, result || undefined);
+                      const uploaded = await confirmPendingPhotos(test);
+                      if (!uploaded) {
+                        scrollAssessmentTop();
+                        return;
+                      }
+                      const latest = resultsRef.current.find((item) => item.testId === test.id);
+                      const message = testAnswerError(test, latest);
                       if (message) {
                         setError(message);
+                        setSaving(false);
+                        scrollAssessmentTop();
                         return;
                       }
                     }
                     const next = Math.min(steps.length - 1, cursor + 1);
                     const ok = await persist('save', next);
                     if (ok) goTo(next);
+                    else scrollAssessmentTop();
                   }}
                 >
                   {saving ? 'Guardando…' : step === 'intro' ? 'Empezar' : 'Siguiente'}

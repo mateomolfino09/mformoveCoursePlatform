@@ -31,19 +31,25 @@ export function listWindows({
   now = new Date(),
   hasAccess = false,
   week0Activated = false,
+  formationStartsAt = null,
+  assessmentOpensAt = null,
 }) {
   const week0 = attemptOf(attempts, 'week_0', 0);
   const week0Done = week0?.status === 'completed' && week0.completedAt ? new Date(week0.completedAt) : null;
+  const assessmentReady = !assessmentOpensAt || new Date(assessmentOpensAt).getTime() <= now.getTime();
   const windows = [{
     moment: 'week_0',
     sequence: 0,
-    opensAt: null,
-    open: Boolean(week0Activated || week0),
+    opensAt: assessmentOpensAt ? new Date(assessmentOpensAt) : null,
+    open: Boolean((week0Activated || week0) && assessmentReady),
     completed: week0?.status === 'completed',
   }];
 
   const week12 = attemptOf(attempts, 'week_12', 0);
-  const natural12 = week0Done ? addDays(week0Done, week12AfterDays) : null;
+  const formationStart = formationStartsAt ? new Date(formationStartsAt) : null;
+  const natural12 = formationStart && !Number.isNaN(formationStart.getTime())
+    ? addDays(formationStart, week12AfterDays)
+    : (week0Done ? addDays(week0Done, week12AfterDays) : null);
   const manual12 = manualOpen(manuals, 'week_12', 0);
   const opens12 = earlier(natural12, manual12);
   const open12 = Boolean(week0Done && opens12 && opens12.getTime() <= now.getTime());

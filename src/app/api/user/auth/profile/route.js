@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import connectDB from '../../../../../config/connectDB';
 import User from '../../../../../models/userModel';
 import Product from '../../../../../models/productModel';
+import School from '../../../../../models/schoolModel';
 import { verify } from 'jsonwebtoken'
 import { NextResponse } from 'next/server';
 
@@ -33,6 +34,11 @@ export async function GET(req) {
         path: 'cursosAdquiridos.productoId',
         model: Product,
         select: 'nombre descripcion tipo cursoConfig.slug imagenes portada',
+      })
+      .populate({
+        path: 'escuelasAdquiridas.escuelaId',
+        model: School,
+        select: 'slug nombre publicado trainingProductSlug productos',
       });
 
     if (user) {

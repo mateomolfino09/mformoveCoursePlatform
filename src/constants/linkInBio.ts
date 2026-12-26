@@ -18,10 +18,8 @@ export const LINK_IN_BIO_SOCIAL = {
   whatsapp: getSiteWhatsappUrl(),
 } as const;
 
-export function getLinkInBioMetodoHref(latestCursoSlug?: string | null): string {
-  return latestCursoSlug
-    ? routes.navegation.membership.curso(latestCursoSlug)
-    : routes.navegation.moveCrew;
+export function getLinkInBioMetodoHref(_latestCursoSlug?: string | null): string {
+  return routes.navegation.membership.escuelaOnline;
 }
 
 export type LinkInBioLink = {

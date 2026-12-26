@@ -47,6 +47,10 @@ function arrowNumbers(before, after) {
 export function describeResult(test, result) {
   if (!result) return '';
   if (result.couldNotDo) return 'No la pude hacer';
+  if (result.level && test.resultType !== 'level') {
+    const historical = optionLabel(result.optionsSnapshot || test.options, result.level);
+    if (historical) return historical;
+  }
   if (test.resultType === 'level') return optionLabel(result.optionsSnapshot || test.options, result.level) || '';
   if (test.resultType === 'reps') return result.reps == null ? '' : `${result.reps} repeticiones`;
   if (test.resultType === 'variant_reps') {
@@ -59,7 +63,37 @@ export function describeResult(test, result) {
     const left = result.secondsLeft == null ? '' : `${result.secondsLeft} s izquierda`;
     return [right, left].filter(Boolean).join(' · ');
   }
-  return '';
+  if (test.resultType === 'seconds') return result.seconds == null ? '' : `${result.seconds} s`;
+  if (test.resultType === 'degrees') return result.degrees == null ? angleSummary(result) : `${result.degrees}°`;
+  if (test.resultType === 'photo_measure') return angleSummary(result) || (hasEvidence(result) ? 'Fotos registradas' : '');
+  if (test.resultType === 'descriptive' || test.resultType === 'rubric') {
+    const rubric = rubricSummary(result);
+    return [result.description, rubric].filter(Boolean).join(' · ');
+  }
+  if (result.level) return optionLabel(result.optionsSnapshot || test.options, result.level) || '';
+  return angleSummary(result);
+}
+
+function hasEvidence(result) {
+  return Boolean(result?.photoKey || (result?.photos || []).some((photo) => photo?.key) || result?.videoKey);
+}
+
+function angleSummary(result) {
+  const angles = result?.angles && typeof result.angles === 'object' ? result.angles : null;
+  if (!angles) return '';
+  return Object.entries(angles)
+    .filter(([, value]) => value != null && value !== '')
+    .map(([key, value]) => `${key}: ${value}${typeof value === 'number' ? '°' : ''}`)
+    .join(' · ');
+}
+
+function rubricSummary(result) {
+  const rubric = result?.rubric && typeof result.rubric === 'object' ? result.rubric : null;
+  if (!rubric) return '';
+  return Object.entries(rubric)
+    .filter(([, value]) => value != null && value !== '')
+    .map(([key, value]) => `${key} ${value}`)
+    .join(' · ');
 }
 
 export function describeChange(test, before, after) {
@@ -77,7 +111,10 @@ export function describeChange(test, before, after) {
   if (test.resultType === 'variant_reps') {
     const from = optionShort(test, before.variant, before.optionsSnapshot);
     const to = optionShort(test, after.variant, after.optionsSnapshot);
-    const variant = !from || !to ? to || from : `${from} → ${to}`;
+    if (before.variant && after.variant && before.variant !== after.variant) {
+      return `${describeResult(test, before)} → ${describeResult(test, after)}`;
+    }
+    const variant = to || from;
     return [variant, arrowNumbers(before.reps, after.reps)].filter(Boolean).join(' · ');
   }
   if (test.resultType === 'seconds_bilateral') {
@@ -85,6 +122,11 @@ export function describeChange(test, before, after) {
       `derecha ${arrowNumbers(before.secondsRight, after.secondsRight)}`,
       `izquierda ${arrowNumbers(before.secondsLeft, after.secondsLeft)}`,
     ].join(' · ');
+  }
+  if (test.resultType === 'seconds') return arrowNumbers(before.seconds, after.seconds);
+  if (test.resultType === 'degrees') return arrowNumbers(before.degrees, after.degrees);
+  if (test.resultType === 'photo_measure' || test.resultType === 'descriptive' || test.resultType === 'rubric') {
+    return `${describeResult(test, before)} → ${describeResult(test, after)}`;
   }
   return '';
 }
@@ -184,15 +226,53 @@ function normalizePhotoMeta(meta) {
 function attachPartBFields(base, input) {
   const photoKey = String(input?.photoKey || '').trim().slice(0, 220);
   const angleSource = input?.angleSource === 'auto' || input?.angleSource === 'manual' ? input.angleSource : '';
+  const photos = Array.isArray(input?.photos)
+    ? input.photos
+        .map((photo) => ({
+          slot: String(photo?.slot || '').trim().slice(0, 40),
+          key: String(photo?.key || '').trim().slice(0, 220),
+          meta: normalizePhotoMeta(photo?.meta),
+        }))
+        .filter((photo) => photo.key)
+        .slice(0, 6)
+    : [];
   return {
     ...base,
-    photoKey,
-    photoMeta: normalizePhotoMeta(input?.photoMeta),
+    photoKey: photoKey || photos[0]?.key || '',
+    photoMeta: normalizePhotoMeta(input?.photoMeta || photos[0]?.meta),
+    photos,
+    videoKey: String(input?.videoKey || '').trim().slice(0, 220),
     angles: input?.angles && typeof input.angles === 'object' ? input.angles : null,
     landmarks: input?.landmarks && typeof input.landmarks === 'object' ? input.landmarks : null,
     angleSource,
     modelVersion: String(input?.modelVersion || '').trim().slice(0, 80),
+    comparisonBeforeKey: String(input?.comparisonBeforeKey || '').trim().slice(0, 240),
+    comparisonAfterKey: String(input?.comparisonAfterKey || '').trim().slice(0, 240),
+    comparisonBeforeSource: input?.comparisonBeforeSource === 'frame' ? 'frame' : input?.comparisonBeforeSource === 'upload' ? 'upload' : '',
+    comparisonAfterSource: input?.comparisonAfterSource === 'frame' ? 'frame' : input?.comparisonAfterSource === 'upload' ? 'upload' : '',
+    comparisonBeforeLandmarks: input?.comparisonBeforeLandmarks && typeof input.comparisonBeforeLandmarks === 'object' ? input.comparisonBeforeLandmarks : {},
+    comparisonAfterLandmarks: input?.comparisonAfterLandmarks && typeof input.comparisonAfterLandmarks === 'object' ? input.comparisonAfterLandmarks : {},
+    comparisonBeforeAngles: input?.comparisonBeforeAngles && typeof input.comparisonBeforeAngles === 'object' ? input.comparisonBeforeAngles : {},
+    comparisonAfterAngles: input?.comparisonAfterAngles && typeof input.comparisonAfterAngles === 'object' ? input.comparisonAfterAngles : {},
+    comparisonBeforeMeta: normalizePhotoMeta(input?.comparisonBeforeMeta),
+    comparisonAfterMeta: normalizePhotoMeta(input?.comparisonAfterMeta),
   };
+}
+
+function evidenceError(test, input) {
+  if (input?.couldNotDo) return '';
+  if (test.photoRequired) {
+    const slots = Array.isArray(test.photoSlots) && test.photoSlots.length ? test.photoSlots : ['perfil'];
+    const photos = Array.isArray(input?.photos) ? input.photos : [];
+    const keys = new Set(photos.map((photo) => photo.slot || 'perfil'));
+    const hasLegacy = Boolean(input?.photoKey) && slots.length === 1;
+    const missing = slots.filter((slot) => !keys.has(slot) && !(hasLegacy && slot === slots[0]));
+    if (missing.length) return `Falta la foto de ${test.name}.`;
+  }
+  if (test.videoRequired && !String(input?.videoKey || '').trim()) {
+    return `Falta el video de ${test.name}.`;
+  }
+  return '';
 }
 
 export function normalizeAnswer(test, input) {
@@ -210,11 +290,20 @@ export function normalizeAnswer(test, input) {
     variant: '',
     secondsRight: null,
     secondsLeft: null,
+    seconds: null,
+    degrees: null,
+    description: '',
+    rubric: null,
     couldNotDo,
     note,
     optionsSnapshot,
   }, input);
-  if (couldNotDo) return { ok: true, value: base };
+  if (couldNotDo) {
+    if (!note) return { ok: false, error: `Contá por qué no pudiste hacer ${test.name}.` };
+    return { ok: true, value: base };
+  }
+  const evidence = evidenceError(test, input);
+  if (evidence) return { ok: false, error: evidence };
   const max = test.max || 100;
   const integer = (value) => {
     if (value === '' || value == null) return { ok: false };
@@ -241,6 +330,21 @@ export function normalizeAnswer(test, input) {
       return { ok: false, error: `Completá la variante y las repeticiones de ${test.name}.` };
     }
     return { ok: true, value: attachPartBFields({ ...base, variant, reps: reps.number }, input) };
+  }
+  if (test.resultType === 'seconds') {
+    const seconds = integer(input?.seconds);
+    if (!seconds.ok) return { ok: false, error: `Los segundos de ${test.name} van de 0 a ${max}.` };
+    return { ok: true, value: attachPartBFields({ ...base, seconds: seconds.number }, input) };
+  }
+  if (test.resultType === 'photo_measure' || test.resultType === 'degrees') {
+    const degrees = input?.degrees == null || input?.degrees === '' ? null : Number(input.degrees);
+    return { ok: true, value: attachPartBFields({ ...base, degrees: Number.isFinite(degrees) ? degrees : null }, input) };
+  }
+  if (test.resultType === 'descriptive' || test.resultType === 'rubric') {
+    const description = String(input?.description ?? input?.note ?? '').trim().slice(0, 800);
+    if (!description) return { ok: false, error: `Describí cómo te fue en ${test.name}.` };
+    const rubric = input?.rubric && typeof input.rubric === 'object' ? input.rubric : null;
+    return { ok: true, value: attachPartBFields({ ...base, description, rubric }, input) };
   }
   const right = integer(input?.secondsRight);
   const left = integer(input?.secondsLeft);

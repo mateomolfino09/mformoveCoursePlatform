@@ -509,7 +509,7 @@ const CURSO_FAQ_PRESETS: Omit<CursoFaqItem, 'orden'>[] = [
   {
     pregunta: '¿Puedo hacerlo si ya voy al gimnasio o practico otro deporte?',
     respuesta:
-      'Sí. El gimnasio y otros deportes pueden convivir con la escuela. Cuerpo Autónomo no los reemplaza: suma una práctica para entender y entrenar el cuerpo.',
+      'Sí. El gimnasio y otros deportes pueden convivir con esta formación. Cuerpo Autónomo no los reemplaza: suma una práctica para entender y entrenar el cuerpo.',
   },
   {
     pregunta: '¿Qué pasa si una semana no puedo entrenar?',
@@ -519,7 +519,7 @@ const CURSO_FAQ_PRESETS: Omit<CursoFaqItem, 'orden'>[] = [
   {
     pregunta: '¿Cómo funcionan los encuentros semanales?',
     respuesta:
-      'Son encuentros grupales con Mateo para practicar movimiento, profundizar en lo que estamos aprendiendo y resolver dudas. El día y el horario se confirman dentro de la escuela.',
+      'Son encuentros grupales con Mateo para practicar movimiento, profundizar en lo que estamos aprendiendo y resolver dudas. El día y el horario se confirman dentro de Cuerpo Autónomo.',
   },
   {
     pregunta: '¿Puedo participar si no llego a los encuentros en vivo?',
@@ -539,7 +539,7 @@ const CURSO_FAQ_PRESETS: Omit<CursoFaqItem, 'orden'>[] = [
   {
     pregunta: '¿En qué se diferencia de una mentoría individual?',
     respuesta:
-      'La mentoría es un proceso individual. Cuerpo Autónomo es una escuela grupal: practicás a tu ritmo, te encontrás con el grupo cada semana y compartís el proceso con otras personas. No incluye una sesión individual.',
+      'La mentoría es un proceso individual. Cuerpo Autónomo es una formación grupal: practicás a tu ritmo, te encontrás con el grupo cada semana y compartís el proceso con otras personas. No incluye una sesión individual.',
   },
   {
     pregunta: '¿Cómo me inscribo?',
@@ -692,7 +692,7 @@ export const createDefaultCursoLandingConfig = (nombreProducto = 'Cuerpo autóno
   vimeoGaleriaId: '',
   hero: {
     videoPresentacionVimeoId: '1160337707',
-    eyebrow: 'CUERPO AUTÓNOMO · ESCUELA ONLINE DE MOVIMIENTO',
+    eyebrow: 'CUERPO AUTÓNOMO · FORMACIÓN DE MOVIMIENTO',
     tagline: 'Construí un cuerpo fuerte, móvil y capaz.',
     ctaTexto: 'Quiero sumarme',
     ctaSubcopy:
@@ -734,7 +734,7 @@ export const createDefaultCursoLandingConfig = (nombreProducto = 'Cuerpo autóno
     bloques: CURSO_INTRO_BLOQUES.map((item) => ({ ...item })),
     imagenMobilePublicId: 'my_uploads/plaza/DSC03366_ctiejt',
     imagenDesktopPublicId: 'my_uploads/plaza/DSC03366_ctiejt',
-    imagenAlt: `${nombreProducto} — la escuela en práctica`,
+    imagenAlt: `${nombreProducto} — la formación en práctica`,
   },
   outcomes: {
     imagenPublicId: 'my_uploads/fondos/DSC01642_rioxq5',
@@ -745,7 +745,7 @@ export const createDefaultCursoLandingConfig = (nombreProducto = 'Cuerpo autóno
   highlights: {
     titulos: [
       'Un camino para aprender a entender y entrenar tu cuerpo.',
-      'Empezamos por tres módulos que construyen las bases de tu práctica. Son herramientas para seguir desarrollando capacidades dentro de la escuela.',
+      'Empezamos por tres módulos que construyen las bases de tu práctica. Son herramientas para seguir desarrollando capacidades con más criterio.',
     ],
     puente: '',
     items: CURSO_HIGHLIGHTS_PRESETS.map((item, index) => ({
@@ -795,7 +795,7 @@ export const createDefaultCursoLandingConfig = (nombreProducto = 'Cuerpo autóno
     anclaId: 'membership-plans',
     titulo: 'Sumate a Cuerpo Autónomo.',
     parrafosValor: [
-      'Cuatro meses para construir una práctica con dirección, aprender a entrenar tu cuerpo y formar parte de una escuela donde seguimos moviéndonos juntos.',
+      'Una formación para construir una práctica con dirección, aprender a entrenar tu cuerpo y moverte con más criterio.',
     ],
     etiquetaFormasPago: 'Formas de pago',
     copyUruguayLatam:

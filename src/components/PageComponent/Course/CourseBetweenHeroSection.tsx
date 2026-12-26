@@ -24,9 +24,11 @@ export default function CourseBetweenHeroSection() {
           viewport={{ once: true, margin: '-80px' }}
           className="mx-auto max-w-xl"
         >
-          <p className={`${landingEyebrowDark} mb-3 md:text-xs`}>
-            {betweenHero.eyebrow}
-          </p>
+          {betweenHero.eyebrow?.trim() ? (
+            <p className={`${landingEyebrowDark} mb-3 md:text-xs`}>
+              {betweenHero.eyebrow}
+            </p>
+          ) : null}
           <h2 className={`${landingSectionTitleDark} text-balance !text-[1.75rem] !leading-[1.14] sm:!text-[2.15rem] md:!text-[2.45rem] lg:!text-[2.7rem]`}>
             {betweenHero.titulo}
           </h2>

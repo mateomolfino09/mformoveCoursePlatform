@@ -13,6 +13,8 @@ import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import { MiniLoadingSpinner } from '../Products/MiniSpinner';
 import { savePlanIntent } from '../../../utils/redirectQueue';
 import { fetchOwnedCursoRedirectPath } from '../../../lib/resolveOwnedCursoRedirect';
+import { userBelongsToEscuelaClient } from '../../../lib/clientEscuelaAccess';
+import { escuelaHomePath } from '../../../lib/escuelaPaths';
 import imageLoader from '../../../../imageLoader';
 import { CldImage } from 'next-cloudinary';
 import { useCursoLanding } from './CursoLandingContext';
@@ -47,6 +49,7 @@ import {
   resolveCursoPlanIntervaloMeses,
 } from '../../../lib/cursoSuscripcion';
 import { CUERPO_AUTONOMO_PRECIO_LANDING_USD } from '../../../constants/cursoSuscripcionIncludes';
+import { formatEscuelaOferta } from '../../../constants/escuelaLandingCopy';
 import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 import CourseIncludesBlock from './CourseIncludesBlock';
 import {
@@ -260,7 +263,7 @@ function OfertaSelectorButton({
 const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: CoursePlansProps) => {
   const router = useRouter();
   const auth = useAuth();
-  const { cursoConfig, plansSectionId, checkoutStartPath, slug, esSuscripcion, productName } = useCursoLanding();
+  const { cursoConfig, plansSectionId, checkoutStartPath, slug, esSuscripcion, productName, escuelaOferta } = useCursoLanding();
   const { planes } = cursoConfig;
   /** Venta por llamada: oculta montos y el CTA final agenda una llamada en vez de ir a checkout. */
   const ventaPorLlamada = Boolean(planes.ventaPorLlamada);
@@ -325,6 +328,10 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
     if (isNavigatingToCheckout) return;
     setIsNavigatingToCheckout(true);
     try {
+      if (slug === 'escuela-online' && userBelongsToEscuelaClient(auth.user)) {
+        router.push(escuelaHomePath());
+        return;
+      }
       const ownedPath = await fetchOwnedCursoRedirectPath({ slug });
       if (ownedPath) {
         router.push(ownedPath);
@@ -340,7 +347,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
       setIsNavigatingToCheckout(false);
       toast.error('No pudimos abrir el checkout. Intentá de nuevo.');
     }
-  }, [checkoutStartPath, isNavigatingToCheckout, mostrarSuscripcion, router, selectedIntervalo, slug]);
+  }, [auth.user, checkoutStartPath, isNavigatingToCheckout, mostrarSuscripcion, router, selectedIntervalo, slug]);
   const activePlans = plans.filter((plan) => plan.active);
   const monthlyPlan = activePlans.find(
     (p) =>
@@ -991,7 +998,108 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
   );
 
   const renderPlans = () => {
-    if (mostrarSuscripcion && stripeCheckoutPlans.length > 0) {
+    if (slug === 'escuela-online' || (mostrarSuscripcion && stripeCheckoutPlans.length > 0)) {
+      if (slug === 'escuela-online') {
+        const oferta = escuelaOferta || formatEscuelaOferta();
+
+        return (
+          <div className="mx-auto w-full max-w-5xl">
+            <div className="grid items-stretch gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,34rem)] md:gap-8 lg:gap-10">
+            <figure className="relative order-2 h-44 overflow-hidden rounded-2xl border border-palette-stone/25 shadow-[0_16px_48px_-20px_rgba(20,20,17,0.14)] sm:h-52 md:order-1 md:h-full md:min-h-[24rem] md:rounded-3xl">
+              <CldImage
+                src="my_uploads/plaza/DSC03350_vgjrrh"
+                alt="Encuentro grupal de la Escuela"
+                fill
+                className="object-cover object-[center_42%]"
+                sizes="(max-width: 768px) 100vw, 480px"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/55 to-transparent"
+              />
+            </figure>
+            <article className={`${landingPlanCard} relative order-1 overflow-hidden px-6 py-7 text-left sm:px-8 sm:py-8 md:order-2`}>
+              <span
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-palette-sage/40 to-transparent"
+              />
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -right-16 -top-16 h-40 w-40 rounded-full bg-palette-sage/10 blur-3xl"
+              />
+              <p className="relative font-montserrat text-[11px] font-semibold uppercase tracking-[0.18em] text-palette-stone">
+                {oferta.etiqueta}
+              </p>
+              {oferta.ultimosLugares ? (
+                <p className="relative mt-2 font-montserrat text-[12px] font-semibold uppercase tracking-[0.16em] text-palette-ink">
+                  {oferta.etiquetaUltimosLugares}
+                </p>
+              ) : null}
+              {oferta.ultimosLugares && oferta.precioAnteriorUsd > 0 ? (
+                <p className="relative mt-3 text-[14px] leading-relaxed text-palette-stone line-through">
+                  Antes USD {oferta.precioAnteriorUsd}
+                </p>
+              ) : null}
+              <p className="relative mt-3 font-montserrat text-[2.35rem] font-bold leading-none tracking-tight text-palette-ink sm:text-[2.75rem]">
+                {oferta.pagoUnico}
+              </p>
+              {oferta.ultimosLugares && oferta.aumentoUsd > 0 ? (
+                <p className="mt-2 text-[13px] leading-relaxed text-palette-stone">
+                  Precio de últimos lugares. Aumento de USD {oferta.aumentoUsd} respecto del valor
+                  anterior, aproximadamente {oferta.aumentoPorcentaje}%.
+                </p>
+              ) : null}
+              <p className="mt-4 text-[15px] font-semibold leading-relaxed text-palette-ink">
+                {oferta.inicio}
+              </p>
+              <p className="mt-2 text-[15px] leading-relaxed text-palette-ink">
+                {oferta.cupo}
+              </p>
+              <p className="mt-4 text-[15px] leading-relaxed text-palette-ink">
+                {oferta.cuotas}
+              </p>
+              <p className="mt-2 text-[14px] leading-relaxed text-palette-ink/80">
+                {oferta.cuotasNota}
+              </p>
+              <p className="mt-2 text-[14px] leading-relaxed text-palette-ink/80">
+                {oferta.confirmacion}
+              </p>
+              <button
+                type="button"
+                onClick={() => {
+                  if (userBelongsToEscuelaClient(auth.user)) {
+                    router.push(escuelaHomePath());
+                    return;
+                  }
+                  trackCursoLandingEvent('curso_inscripcion_click', { slug });
+                  handleGoToCheckout();
+                }}
+                disabled={isNavigatingToCheckout}
+                className={`${landingCtaUniformPrimary} mt-7 w-full disabled:cursor-not-allowed disabled:opacity-50`}
+              >
+                {isNavigatingToCheckout ? (
+                  <>
+                    <MiniLoadingSpinner />
+                    <span>Redirigiendo...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      {userBelongsToEscuelaClient(auth.user) ? 'Entrar a la escuela' : oferta.cta}
+                    </span>
+                    <span className="opacity-80">→</span>
+                  </>
+                )}
+              </button>
+              <p className="mt-4 text-center text-[13px] leading-relaxed text-palette-stone">
+                {oferta.uruguay}
+              </p>
+            </article>
+            </div>
+          </div>
+        );
+      }
+
       if (slug === 'cuerpo-autonomo') {
         const incluye = [
           {
@@ -1068,7 +1176,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
                 type="button"
                 onClick={() => {
                   trackCursoLandingEvent('curso_inscripcion_click', { slug });
-                  void handleGoToCheckout(CURSO_SUSCRIPCION_INTERVALO_3_MESES);
+                  handleGoToCheckout(CURSO_SUSCRIPCION_INTERVALO_3_MESES);
                 }}
                 disabled={isNavigatingToCheckout}
                 className={`${landingCtaUniformPrimary} mt-7 w-full disabled:cursor-not-allowed disabled:opacity-50`}
@@ -1454,7 +1562,7 @@ const CoursePlans = ({ plans = [], promociones = [], checkoutPlans = [] }: Cours
           className={`${landingHeaderBlock} relative z-10 mx-auto max-w-3xl text-center`}
         >
           <p className={landingEyebrow}>
-            {slug === 'cuerpo-autonomo' ? 'Inscripción' : ventaPorLlamada ? 'Cómo empezar' : 'Inversión'}
+            {slug === 'cuerpo-autonomo' || slug === 'escuela-online' ? 'Inscripción' : ventaPorLlamada ? 'Cómo empezar' : 'Inversión'}
           </p>
           <h2 className={landingSectionTitle}>{planesTitulo}</h2>
           {preventaPricing.enPreventa ? (

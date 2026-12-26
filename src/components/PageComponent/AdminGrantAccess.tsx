@@ -15,6 +15,7 @@ import {
   adminFormFieldHeightClass,
   adminFormLabelClass,
 } from '../admin';
+import AdminGrantEscuelaAccess from './AdminGrantEscuelaAccess';
 
 type GrantableProduct = {
   id: string;
@@ -430,6 +431,8 @@ const AdminGrantAccess = () => {
             Otorgar acceso
           </AdminButton>
         </form>
+
+        <AdminGrantEscuelaAccess />
       </AdminPage>
     </AdmimDashboardLayout>
   );

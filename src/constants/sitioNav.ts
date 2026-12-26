@@ -10,7 +10,7 @@ export type SitioNavItem = {
 
 /**
  * Navegación pública del sitio.
- * Orden y labels de marca; las URLs no cambian.
+ * Orden y labels de marca. Método abre la landing pública de la Escuela.
  */
 export const SITIO_NAV_ITEMS: SitioNavItem[] = [
   {
@@ -21,7 +21,7 @@ export const SITIO_NAV_ITEMS: SitioNavItem[] = [
   {
     id: 'curso',
     label: 'Método',
-    href: '/cuerpo-autonomo',
+    href: routes.navegation.membership.escuelaOnline,
   },
   {
     id: 'eventos',
@@ -37,6 +37,15 @@ export const SITIO_NAV_ITEMS: SitioNavItem[] = [
 
 export function isSitioNavActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/';
+  if (href === routes.navegation.membership.escuelaOnline) {
+    return (
+      pathname === '/escuela' ||
+      pathname === '/escuela/empezar' ||
+      pathname.startsWith('/escuela/empezar/') ||
+      pathname === '/escuela-online' ||
+      pathname.startsWith('/escuela-online/')
+    );
+  }
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
@@ -51,6 +60,16 @@ export function isSitioNavActive(pathname: string, href: string) {
 export function isSitioDarkSurface(pathname: string) {
   const curso = parseCursoPublicPath(pathname);
   if (curso && (curso.subpath === 'landing' || curso.subpath === 'empezar')) {
+    return false;
+  }
+
+  if (
+    pathname === '/escuela' ||
+    pathname === '/escuela/empezar' ||
+    pathname.startsWith('/escuela/empezar/') ||
+    pathname === '/escuela-online' ||
+    pathname.startsWith('/escuela-online/')
+  ) {
     return false;
   }
 

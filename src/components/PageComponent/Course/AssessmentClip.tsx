@@ -1,7 +1,18 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+
+const signedUrlCache = new Map<string, { url: string; exp: number }>();
+
+function rememberUrl(videoKey: string, url: string) {
+  signedUrlCache.set(videoKey, { url, exp: Date.now() + 45 * 60 * 1000 });
+}
+
+function rememberedUrl(videoKey: string) {
+  const hit = signedUrlCache.get(videoKey);
+  if (!hit || hit.exp <= Date.now()) return '';
+  return hit.url;
+}
 
 export default function AssessmentClip({
   slug,
@@ -14,7 +25,7 @@ export default function AssessmentClip({
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(mode === 'full');
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState(() => rememberedUrl(videoKey));
   const [error, setError] = useState('');
   const [ready, setReady] = useState(false);
 
@@ -22,26 +33,31 @@ export default function AssessmentClip({
     if (mode === 'full' || !box.current) return undefined;
     const observer = new IntersectionObserver(([entry]) => {
       if (entry?.isIntersecting) setVisible(true);
-    }, { rootMargin: '160px' });
+    }, { rootMargin: '240px' });
     observer.observe(box.current);
     return () => observer.disconnect();
   }, [mode]);
 
   useEffect(() => {
     if (!visible || !videoKey) return undefined;
+    const cached = rememberedUrl(videoKey);
+    if (cached) {
+      setUrl(cached);
+      setError('');
+      return undefined;
+    }
     let cancelled = false;
-    setReady(false);
     setError('');
-    setUrl('');
     fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion/video?key=${encodeURIComponent(videoKey)}`, {
       credentials: 'include',
-      cache: 'no-store',
     })
       .then(async (res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled) return;
-        if (data?.url) setUrl(data.url);
-        else setError('No se pudo abrir el video');
+        if (data?.url) {
+          rememberUrl(videoKey, data.url);
+          setUrl(data.url);
+        } else setError('No se pudo abrir el video');
       })
       .catch(() => {
         if (!cancelled) setError('No se pudo abrir el video');
@@ -54,32 +70,25 @@ export default function AssessmentClip({
   return (
     <div
       ref={box}
-      className="relative aspect-video w-full overflow-hidden rounded-[1.35rem] border border-palette-stone/15 bg-palette-ink shadow-[0_18px_40px_-28px_rgba(20,20,17,0.55)]"
+      className="relative aspect-video w-full overflow-hidden rounded-[1.35rem] border border-palette-stone/15 bg-black shadow-[0_18px_40px_-28px_rgba(20,20,17,0.55)]"
     >
       {url ? (
-        <motion.div
+        <video
           key={url}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: ready ? 1 : 0 }}
-          transition={{ duration: 0.35 }}
-          className="absolute inset-0"
-        >
-          <video
-            src={url}
-            muted={mode === 'preview'}
-            loop={mode === 'preview'}
-            autoPlay={mode === 'preview'}
-            controls={mode === 'full'}
-            playsInline
-            preload="metadata"
-            onLoadedData={() => setReady(true)}
-            className={`h-full w-full ${mode === 'preview' ? 'object-contain' : 'bg-black object-contain'}`}
-          />
-        </motion.div>
+          src={url}
+          muted={mode === 'preview'}
+          loop={mode === 'preview'}
+          autoPlay={mode === 'preview'}
+          controls={mode === 'full'}
+          playsInline
+          preload="auto"
+          onLoadedData={() => setReady(true)}
+          className="h-full w-full bg-black object-contain"
+        />
       ) : null}
-      {(!url || !ready) && !error ? (
+      {!url && !error ? (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-          <span className="h-8 w-8 animate-pulse rounded-full border-2 border-palette-cream/25 border-t-palette-sage-cream" aria-hidden />
+          <span className="h-8 w-8 animate-spin rounded-full border-2 border-palette-cream/25 border-t-palette-sage-cream" aria-hidden />
           <p className="text-[11px] uppercase tracking-[0.16em] text-palette-cream/55">Cargando video</p>
         </div>
       ) : null}
@@ -89,7 +98,7 @@ export default function AssessmentClip({
         </p>
       ) : null}
       {mode === 'preview' && url && ready ? (
-        <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-palette-ink/70 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-palette-cream/90 backdrop-blur-sm">
+        <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-palette-ink/70 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.14em] text-palette-cream/90">
           Vista previa
         </span>
       ) : null}

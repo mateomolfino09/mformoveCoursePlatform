@@ -62,9 +62,9 @@ const METHOD_STEPS = [
 
 const PRACTICE_LINKS = [
   {
-    title: 'Cuerpo Autónomo · online',
+    title: 'Escuela online',
     body: 'Proceso de 12 semanas de fuerza y movilidad, con encuentro en vivo cada semana.',
-    href: '/cuerpo-autonomo',
+    href: '/escuela',
     external: false,
   },
   {
@@ -268,10 +268,10 @@ export default function Manifiesto() {
 
           <div className="mt-10">
             <Link
-              href="/cuerpo-autonomo"
+              href="/escuela"
               className={`inline-flex items-center gap-2 font-montserrat text-[15px] font-medium ${ACCENT} transition hover:text-palette-cream`}
             >
-              Conocer Cuerpo Autónomo →
+              Conocer Escuela online →
             </Link>
           </div>
         </SectionFade>
@@ -388,8 +388,8 @@ export default function Manifiesto() {
           <p className="max-w-[640px] text-[2.35rem] font-bold leading-[1.1] tracking-tight text-white md:text-[3.5rem]">
             Empezá por entender.
           </p>
-          <Link href="/cuerpo-autonomo" className={`${homePrimaryCta} mt-8`}>
-            Conocer Cuerpo Autónomo
+          <Link href="/escuela" className={`${homePrimaryCta} mt-8`}>
+            Conocer Escuela online
           </Link>
           <a
             href="https://www.instagram.com/mateo.move/"

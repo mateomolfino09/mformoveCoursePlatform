@@ -10,7 +10,7 @@ type Props = {
 export function AdminThemeToggle({ theme, onChange }: Props) {
   return (
     <div
-      className="flex items-center rounded-[var(--admin-radius)] border border-[var(--admin-border)] p-0.5"
+      className="inline-flex w-fit items-center rounded-[var(--admin-radius)] border border-[var(--admin-border)] p-0.5"
       role="group"
       aria-label="Tema"
     >

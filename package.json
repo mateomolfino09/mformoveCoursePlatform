@@ -36,6 +36,7 @@
     "@jridgewell/sourcemap-codec": "^1.4.14",
     "@mailchimp/mailchimp_marketing": "^3.0.80",
     "@mailchimp/mailchimp_transactional": "^1.0.59",
+    "@mediapipe/tasks-vision": "^1.5.0",
     "@mercadopago/sdk-react": "^1.0.7",
     "@mui/material": "^5.11.6",
     "@mui/x-data-grid": "^5.17.25",

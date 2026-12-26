@@ -147,7 +147,10 @@ export enum EmailType {
   WELCOME_MENTORSHIP = 'welcome_mentorship',
   WELCOME_MEMBERSHIP = 'welcome_membership',
   WELCOME_COURSE = 'welcome_course',
+  WELCOME_ESCUELA = 'welcome_escuela',
   PHYSICAL_ASSESSMENT = 'physical_assessment',
+  ASSESSMENT_COMPLETED = 'assessment_completed',
+  ASSESSMENT_MEASUREMENTS_READY = 'assessment_measurements_ready',
   COURSE_COMPLETION = 'course_completion',
   REMINDER_EMAIL = 'reminder_email',
   TRANSFORMATIONAL_PROGRAM_WEEK = 'transformational_program_week',
@@ -284,7 +287,7 @@ const emailTemplates = {
       <p style="color:${p.ink};font-size:18px;font-weight:600;margin:0 0 16px;font-family:${EMAIL_BRAND.font};">Hola ${safe(data.name || '')}</p>
       <h2 style="color:${p.ink};font-size:22px;font-weight:600;margin:0 0 16px;font-family:${EMAIL_BRAND.font};">${safe(data.subject || 'Tu evaluación')}</h2>
       ${lines.map((line) => `<p style="color:${p.ink};font-size:16px;line-height:1.5;margin:0 0 12px;font-family:${EMAIL_BRAND.font};">${safe(line)}</p>`).join('')}
-      <div style="margin-top:24px;">${EMAIL_BRAND.btnStyleFilled(String(data.link || 'https://mateomove.com'), 'Hacerla ahora')}</div>
+      <div style="margin-top:24px;">${EMAIL_BRAND.btnStyleFilled(String(data.link || 'https://mateomove.com'), safe(data.cta || 'Hacerla ahora'))}</div>
     `;
     return getBaseTemplateUser(content);
   },
@@ -1932,8 +1935,103 @@ el bienestar fisico y emocional.
       </div>
     `;
     return getBaseTemplateUser(content);
-  }
+  },
+
+  [EmailType.WELCOME_ESCUELA]: (data: EmailData) => {
+    const safe = (value: unknown) => String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+    const name = safe(data.name || '');
+    const greeting = name ? `Hola ${name}` : 'Hola';
+    const kind = data.kind === 'invite' || data.kind === 'renewal' ? data.kind : 'welcome';
+    const title = kind === 'invite'
+      ? 'Tu lugar en la Escuela de Movimiento'
+      : kind === 'renewal'
+        ? 'Tu acceso a la Escuela se renovó'
+        : 'Bienvenido a la Escuela de Movimiento';
+    const intro = kind === 'invite'
+      ? 'Te reservé un lugar en la Escuela Online de Movimiento. Para entrar, creá tu cuenta con este mismo email.'
+      : kind === 'renewal'
+        ? 'Tu acceso a la Escuela Online de Movimiento quedó renovado. Podés seguir desde el mismo lugar de siempre.'
+        : 'Qué bueno tenerte en la Escuela Online de Movimiento. Este es el espacio para practicar, mirar tu evolución y encontrarnos.';
+    const accountLine = kind === 'invite'
+      ? `Registrate con <strong>${safe(data.email)}</strong>. Si ya tenés cuenta, iniciá sesión con ese mismo email.`
+      : `Entrá con <strong>${safe(data.email)}</strong>, el mismo email de tu acceso.`;
+    const dateLines = Array.isArray(data.dateLines) ? data.dateLines : [];
+    const communityUrl = String(data.communityUrl || '').trim();
+    const content = `
+      <div style="padding:28px 24px 8px;">
+        <p style="margin:0 0 8px;color:${p.stone};font-size:12px;letter-spacing:0.14em;text-transform:uppercase;font-family:${EMAIL_BRAND.font};">Escuela Online de Movimiento</p>
+        <h1 style="margin:0 0 16px;color:${p.ink};font-size:26px;font-weight:500;line-height:1.25;font-family:${EMAIL_BRAND.font};">${title}</h1>
+        <p style="margin:0 0 14px;color:${p.ink};font-size:16px;line-height:1.55;font-family:${EMAIL_BRAND.font};">${greeting}.</p>
+        <p style="margin:0 0 18px;color:${p.ink};font-size:16px;line-height:1.55;font-family:${EMAIL_BRAND.font};">${intro}</p>
+        <div style="margin:0 0 22px;">${EMAIL_BRAND.btnStyleFilled(String(data.escuelaUrl || 'https://mateomove.com/escuela'), kind === 'invite' ? 'Ir a la Escuela' : 'Entrar a la Escuela')}</div>
+        <p style="margin:0 0 18px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};">${accountLine}</p>
+        <p style="margin:0 0 8px;"><a href="${safe(data.loginUrl || 'https://mateomove.com/iniciar-sesion')}" style="color:${p.ink};">Iniciar sesión</a>${kind === 'invite' ? ` · <a href="${safe(data.registerUrl || 'https://mateomove.com/registro')}" style="color:${p.ink};">Crear cuenta</a>` : ''}</p>
+        <div style="border-top:1px solid rgba(0,0,0,0.08);margin:24px 0;"></div>
+        <p style="margin:0 0 8px;color:${p.ink};font-size:17px;font-weight:600;font-family:${EMAIL_BRAND.font};">Evaluación inicial</p>
+        <p style="margin:0 0 14px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};">No es un examen. Es una foto de cómo está tu cuerpo hoy, para mirarla de nuevo más adelante. Lleva unos 15 minutos.</p>
+        <div style="margin:0 0 22px;">${EMAIL_BRAND.btnStyle(String(data.evaluacionUrl || 'https://mateomove.com/escuela/evaluacion'), 'Ir a la evaluación')}</div>
+        <p style="margin:0 0 8px;color:${p.ink};font-size:17px;font-weight:600;font-family:${EMAIL_BRAND.font};">Cómo está armada</p>
+        <p style="margin:0 0 8px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};"><strong>Entrenar:</strong> la práctica del día, a tu ritmo.</p>
+        <p style="margin:0 0 8px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};"><strong>Mi evolución:</strong> lo que vas registrando y cómo cambia con el tiempo.</p>
+        <p style="margin:0 0 8px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};"><strong>Formación:</strong> las clases para entender y profundizar.</p>
+        <p style="margin:0 0 18px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};"><strong>Encuentros:</strong> los espacios en vivo para practicar juntos.</p>
+        ${dateLines.length ? `
+          <p style="margin:0 0 8px;color:${p.ink};font-size:17px;font-weight:600;font-family:${EMAIL_BRAND.font};">Tu acceso</p>
+          ${dateLines.map((line: unknown) => `<p style="margin:0 0 8px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};">${safe(line)}</p>`).join('')}
+        ` : ''}
+        ${communityUrl ? `
+          <p style="margin:18px 0 8px;color:${p.ink};font-size:17px;font-weight:600;font-family:${EMAIL_BRAND.font};">Comunidad</p>
+          <p style="margin:0 0 14px;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};">Si querés sumarte al grupo de la Escuela, este es el enlace oficial.</p>
+          <div style="margin:0 0 18px;">${EMAIL_BRAND.btnStyle(communityUrl, 'Entrar a la comunidad')}</div>
+        ` : ''}
+        <p style="margin:24px 0 0;color:${p.ink};font-size:15px;line-height:1.55;font-family:${EMAIL_BRAND.font};">Nos vemos adentro.<br/>Mateo</p>
+      </div>
+    `;
+    return getBaseTemplateUser(content);
+  },
+
+  [EmailType.ASSESSMENT_COMPLETED]: (data: EmailData) => personalLetterHtml(data),
+  [EmailType.ASSESSMENT_MEASUREMENTS_READY]: (data: EmailData) => personalLetterHtml(data),
 };
+
+function escapeLetter(value: unknown) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function personalLetterHtml(data: EmailData) {
+  const font = "Helvetica, Arial, sans-serif";
+  const paragraphs = Array.isArray(data.paragraphs) ? data.paragraphs : [];
+  const body = paragraphs.map((paragraph) => {
+    const text = String(paragraph ?? '').trim();
+    if (!text) return '';
+    if (/^https?:\/\/\S+$/.test(text)) {
+      const href = escapeLetter(text);
+      return `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1c1c1c;font-family:${font};text-align:left;"><a href="${href}" style="color:#1c1c1c;text-decoration:underline;">${href}</a></p>`;
+    }
+    return `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:#1c1c1c;font-family:${font};text-align:left;">${escapeLetter(text).replace(/\n/g, '<br>')}</p>`;
+  }).join('');
+  return `<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background:#ffffff;">
+  <div style="max-width:560px;margin:0;padding:16px 20px 28px;background:#ffffff;text-align:left;">
+    ${body}
+    <p style="margin:8px 0 0;font-size:16px;line-height:1.6;color:#1c1c1c;font-family:${font};text-align:left;">Mateo</p>
+  </div>
+</body>
+</html>`;
+}
 
 // Servicio principal de emails
 export class EmailService {
@@ -1987,7 +2085,10 @@ export class EmailService {
         EmailType.ONBOARDING_WELCOME,
         EmailType.WELCOME_MEMBERSHIP,
         EmailType.WELCOME_COURSE,
+        EmailType.WELCOME_ESCUELA,
         EmailType.PHYSICAL_ASSESSMENT,
+        EmailType.ASSESSMENT_COMPLETED,
+        EmailType.ASSESSMENT_MEASUREMENTS_READY,
         EmailType.WELCOME_MENTORSHIP,
         EmailType.COURSE_COMPLETION,
         EmailType.TRANSFORMATIONAL_PROGRAM_WEEK,
@@ -2026,8 +2127,17 @@ export class EmailService {
         }
       }
       const response = await mailchimpClient.messages.send(payload);
-      const scheduledId = config.sendAt && Array.isArray(response) && response[0] && (response[0] as any)._id
-        ? (response[0] as any)._id
+      const first = Array.isArray(response) ? response[0] as { status?: string; reject_reason?: string; _id?: string } : null;
+      const mandrillStatus = String(first?.status || '');
+      if (mandrillStatus && !['sent', 'queued', 'scheduled'].includes(mandrillStatus)) {
+        return {
+          success: false,
+          message: 'Error al enviar email',
+          error: first?.reject_reason || mandrillStatus,
+        };
+      }
+      const scheduledId = config.sendAt && first?._id
+        ? first._id
         : undefined;
 
       return {
@@ -2184,6 +2294,39 @@ export class EmailService {
       to: data.email,
       subject: `Te doy la bienvenida a ${courseName}`,
       data
+    });
+  }
+
+  public async sendWelcomeEscuela(data: EmailData) {
+    const kind = data.kind === 'invite' || data.kind === 'renewal' ? data.kind : 'welcome';
+    const subject = kind === 'invite'
+      ? 'Tu lugar en la Escuela de Movimiento'
+      : kind === 'renewal'
+        ? 'Tu acceso a la Escuela se renovó'
+        : 'Bienvenido a la Escuela de Movimiento';
+    return this.sendEmail({
+      type: EmailType.WELCOME_ESCUELA,
+      to: data.email,
+      subject,
+      data,
+    });
+  }
+
+  public async sendAssessmentCompleted(data: EmailData) {
+    return this.sendEmail({
+      type: EmailType.ASSESSMENT_COMPLETED,
+      to: data.email,
+      subject: data.subject || 'Tu evaluación',
+      data,
+    });
+  }
+
+  public async sendAssessmentMeasurementsReady(data: EmailData) {
+    return this.sendEmail({
+      type: EmailType.ASSESSMENT_MEASUREMENTS_READY,
+      to: data.email,
+      subject: data.subject || 'Tus mediciones ya están disponibles',
+      data,
     });
   }
 

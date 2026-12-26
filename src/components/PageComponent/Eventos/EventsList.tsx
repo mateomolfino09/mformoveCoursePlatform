@@ -297,7 +297,7 @@ const EventsList: React.FC<Props> = ({ eventos }) => {
                     ))}
                   </ul>
                   <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                    <a href="/cuerpo-autonomo" className={btnInk}>
+                    <a href="/escuela" className={btnInk}>
                       Formación online
                       <ArrowRightIcon className="h-4 w-4" />
                     </a>
@@ -460,7 +460,7 @@ const EventsList: React.FC<Props> = ({ eventos }) => {
                     ))}
                   </ul>
                   <div className="mt-auto flex flex-col gap-3 pt-3 sm:flex-row sm:flex-wrap">
-                    <a href="/cuerpo-autonomo" className={`${landingCtaInverted} w-full sm:w-auto`}>
+                    <a href="/escuela" className={`${landingCtaInverted} w-full sm:w-auto`}>
                       Formación online
                       <ArrowRightIcon className="h-4 w-4" />
                     </a>

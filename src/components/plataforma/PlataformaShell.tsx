@@ -11,7 +11,7 @@ import { saveRedirectUrl } from '../../utils/redirectQueue';
 
 function loginRedirectUrl(pathname: string) {
   const search = typeof window !== 'undefined' ? window.location.search : '';
-  const path = pathname && pathname !== '/' ? `${pathname}${search}` : '/cuerpo-autonomo/inicio';
+  const path = pathname && pathname !== '/' ? `${pathname}${search}` : '/escuela/inicio';
   return `${routes.user.login}?callbackUrl=${encodeURIComponent(path)}`;
 }
 

@@ -8,6 +8,9 @@ import { useAuth } from '../../../hooks/useAuth';
 import { useCursoLanding } from './CursoLandingContext';
 import { vimeoThumbnailUrl } from '../../../lib/resolveMediaImageUrl';
 import { userHasPurchasedCourseBySlug } from '../../../lib/clientCourseAccess';
+import { userBelongsToEscuelaClient } from '../../../lib/clientEscuelaAccess';
+import { cursoContenidoPath } from '../../../lib/cursoPaths';
+import { escuelaHomePath } from '../../../lib/escuelaPaths';
 import { landingCtaUniformGhost, landingCtaUniformPrimary } from '../../../constants/landingSectionDesign';
 import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 const CourseHero = () => {
@@ -57,11 +60,20 @@ const CourseHero = () => {
     fetchPrivateToken();
   }, [videoId]);
 
-  const yaEsAlumno = userHasPurchasedCourseBySlug(auth.user, slug);
+  const yaEsAlumno =
+    slug === 'escuela-online'
+      ? userBelongsToEscuelaClient(auth.user)
+      : userHasPurchasedCourseBySlug(auth.user, slug);
 
   const handleButtonClick = () => {
     if (yaEsAlumno) {
-      router.push(cursoConfig.hero.rutaUsuarioSuscriptor || '/biblioteca');
+      router.push(
+        slug === 'escuela-online'
+          ? escuelaHomePath()
+          : slug === 'cuerpo-autonomo'
+            ? cursoContenidoPath(slug)
+            : cursoConfig.hero.rutaUsuarioSuscriptor || '/biblioteca'
+      );
       return;
     }
     trackCursoLandingEvent('curso_inscripcion_click', { slug });
@@ -197,7 +209,9 @@ const CourseHero = () => {
   const tagline = cursoConfig.hero.tagline;
   const eyebrow = cursoConfig.hero.eyebrow?.trim();
   const ctaLabel = yaEsAlumno
-    ? 'Entrar a la escuela'
+    ? slug === 'escuela-online'
+      ? 'Entrar a la escuela'
+      : 'Entrar al curso'
     : cursoConfig.hero.ctaTexto?.trim() || 'Quiero sumarme';
   const bannerButton = 'w-full sm:w-auto sm:min-w-[18rem]';
 
@@ -214,9 +228,20 @@ const CourseHero = () => {
             {tagline}
           </h1>
           {cursoConfig.hero.ctaSubcopy ? (
-            <p className="mt-4 max-w-2xl text-[17px] font-normal leading-relaxed text-palette-ink md:mt-5 md:text-[1.15rem] lg:text-[1.25rem]">
-              {cursoConfig.hero.ctaSubcopy}
-            </p>
+            <div className="mt-4 max-w-2xl space-y-3 md:mt-5">
+              {cursoConfig.hero.ctaSubcopy.split('\n\n').filter(Boolean).map((paragraph, index, list) => (
+                <p
+                  key={`hero-subcopy-${index}`}
+                  className={
+                    index === list.length - 1 && list.length > 1
+                      ? 'text-[17px] font-semibold leading-relaxed text-palette-ink md:text-[1.15rem] lg:text-[1.25rem]'
+                      : 'text-[17px] font-normal leading-relaxed text-palette-ink md:text-[1.15rem] lg:text-[1.25rem]'
+                  }
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
           ) : null}
           <div className="mt-6 flex flex-col items-stretch gap-3 sm:mt-7 sm:flex-row sm:items-center">
             <button type="button" onClick={handleButtonClick} className={`${landingCtaUniformPrimary} ${bannerButton}`}>

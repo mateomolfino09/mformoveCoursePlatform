@@ -6,6 +6,8 @@ import { motion } from 'framer-motion';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import { CURSO_APP_CONTENT_CLASS, cursoAppDisplayName } from '../../../lib/cursoAppNav';
 import { cursoLandingPath } from '../../../lib/cursoPaths';
+import { escuelaOnlinePath } from '../../../lib/escuelaPaths';
+import { CUERPO_AUTONOMO_COURSE_SLUG } from '../../../constants/mentorshipCuerpoAutonomoDiscount';
 import { capturePostHog } from '../../../lib/analytics/posthogClient';
 import { PH } from '../../../lib/analytics/events';
 import CursoAppShell from './CursoAppShell';
@@ -26,7 +28,7 @@ const COPY: Record<
     blurLabel: 'Vista previa de las clases',
   },
   progreso: {
-    title: 'Progreso',
+    title: 'Mi evolución',
     lines: [
       'Acá ves tu constancia, los minutos practicados y el avance por módulo.',
       'También la evaluación física y cómo vas cambiando a lo largo de las 12 semanas.',
@@ -53,7 +55,8 @@ type Props = {
 export default function CursoSectionLocked({ slug, seccion }: Props) {
   const copy = COPY[seccion];
   const programName = cursoAppDisplayName(slug);
-  const landingHref = cursoLandingPath(slug);
+  const landingHref =
+    slug === CUERPO_AUTONOMO_COURSE_SLUG ? escuelaOnlinePath() : cursoLandingPath(slug);
 
   useEffect(() => {
     capturePostHog(PH.lockedSectionViewed, { section: seccion, slug });
@@ -124,7 +127,7 @@ export default function CursoSectionLocked({ slug, seccion }: Props) {
                 }
                 className="inline-flex min-h-[44px] items-center justify-center rounded-full bg-palette-sage-cream px-6 text-[14px] font-semibold text-palette-ink transition hover:bg-palette-cream"
               >
-                Sumarme a Cuerpo Autónomo
+                Sumarme a Escuela online
               </Link>
             </motion.div>
           </main>

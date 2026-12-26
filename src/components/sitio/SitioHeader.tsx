@@ -46,7 +46,10 @@ export default function SitioHeader() {
   const sessionBtn = lightFg
     ? 'border-white/35 text-white hover:bg-white/10'
     : 'border-black/20 text-palette-ink hover:bg-black/[0.04]';
-  const sessionClass = `justify-self-end inline-flex h-8 items-center rounded-full border px-3 font-montserrat text-[12px] font-medium tracking-wide transition sm:px-3.5 ${sessionBtn}`;
+  const sessionClass = `inline-flex h-8 items-center rounded-full border px-3 font-montserrat text-[12px] font-medium tracking-wide transition sm:px-3.5 ${sessionBtn}`;
+  const profileInitial =
+    (auth.user?.name || auth.user?.email || 'M').trim().charAt(0).toUpperCase() || 'M';
+  const profileClass = `inline-flex h-8 w-8 items-center justify-center rounded-full border font-montserrat text-[12px] font-semibold transition ${sessionBtn}`;
 
   const openLoginModal = () => {
     state.authModalMode = 'login';
@@ -92,13 +95,23 @@ export default function SitioHeader() {
           ))}
         </nav>
 
-        {/* Sesión derecha — login en modal; logueado va a la práctica */}
+        {/* Sesión derecha — login en modal; logueado va a la práctica y al perfil */}
         {auth.user ? (
-          <Link href={practicaHref} className={sessionClass}>
-            Ir a mi práctica
-          </Link>
+          <div className="flex items-center justify-self-end gap-2">
+            <Link href={practicaHref} className={sessionClass}>
+              Ir a mi práctica
+            </Link>
+            <Link
+              href={routes.user.perfil}
+              aria-label="Mi perfil"
+              title="Mi perfil"
+              className={profileClass}
+            >
+              {profileInitial}
+            </Link>
+          </div>
         ) : (
-          <button type="button" onClick={openLoginModal} className={sessionClass}>
+          <button type="button" onClick={openLoginModal} className={`justify-self-end ${sessionClass}`}>
             Iniciar sesión
           </button>
         )}

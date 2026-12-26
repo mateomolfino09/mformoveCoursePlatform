@@ -1,123 +1,123 @@
-# Graph Report - mformove-evaluacion-fisica  (2026-12-05)
+# Graph Report - mformoveCoursePlatform  (2026-12-26)
 
 ## Corpus Check
-- 1292 files · ~3,423,096 words
+- 1538 files · ~3,822,974 words
 - Verdict: corpus is large enough that graph structure adds value.
 
 ## Summary
-- 5719 nodes · 13249 edges · 427 communities (281 shown, 146 thin omitted)
-- Extraction: 100% EXTRACTED · 0% INFERRED · 0% AMBIGUOUS · INFERRED: 21 edges (avg confidence: 0.54)
+- 7513 nodes · 18366 edges · 517 communities (342 shown, 175 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 118 edges (avg confidence: 0.71)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `730624ef`
+- Built from commit: `79b46c4e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- AdmimDashboardLayout
-- connectDB
-- connectDB.ts
-- useCursoLanding
-- vimeoMeta.ts
-- getCurrentURL
-- course/dlocal-checkout/route.ts
-- products/[name]/page.tsx
-- stripeConfig.ts
+- CopywritingAssistant.tsx
+- TrainingProgramEditor.tsx
+- CourseLibrary.tsx
+- CuentaDatos.tsx
+- vision_wasm_internal.js
+- coursePaymentWarn
+- studentMail.ts
+- grantEscuelaAccess.ts
+- generateMd5
 - colors.ts
-- email-generator/page.tsx
-- admin/physical-assessment/route.ts
-- typings.d.ts
-- incorporacion/bitacora-base/page.tsx
-- Course.tsx
-- ruta-semanal/page.tsx
-- .getInstance
-- CourseClassPractice.tsx
-- useToast.ts
-- compare.mjs
-- createCourseOneTimePayments.ts
-- cursoLandingPublication.ts
-- IndexMovementSection.tsx
-- cursoLanding.ts
-- CoursePlans.tsx
+- catalog.mjs
 - CourseContentHubView.tsx
-- include
+- typings.d.ts
+- PhysicalAssessmentProgress.tsx
+- reset-assessment/route.ts
+- PhysicalAssessmentFlow.tsx
+- compare.mjs
+- entrenar/route.ts
 - CourseCheckoutStart.tsx
-- RegisterForm.tsx
-- course/mercadopago-checkout/route.ts
-- instagram/webhook/route.ts
+- admin/billing/page.tsx
+- createCourseOneTimePayments.ts
+- hubBodyMuted
+- escuelaInicio.ts
+- CursoLandingConfigForm.tsx
+- AdmimDashboardLayout.tsx
+- course/dlocal-checkout/route.ts
+- include
+- userModel.js
+- store.mjs
+- ModuleFactory
+- CourseTrainingExperience.tsx
 - useAppSelector
-- resolveMediaImageUrl.ts
-- CourseIncludesBlock.tsx
-- landingSectionDesign.ts
-- mentorshipCta.ts
-- sendCourseWelcomeEmail.ts
-- classes-schedule/page.tsx
-- linkInBioProducts.ts
-- course/mercadopago-process/route.ts
-- free-sequential/[slug]/contenido/route.ts
-- checkout/route.ts
-- grant-access/route.ts
-- inPersonClassModel.js
+- AllProducts.tsx
+- accountPrograms.ts
+- index.js
+- AdmimDashboardLayout
+- coherenceTrackingModel.js
+- ClassSections.tsx
+- connectDB.ts
+- ruta-semanal/page.tsx
+- store.ts
+- trainingRules.test.mjs
+- recordActivity.ts
+- productModel.js
 - Cuerpo Autónomo: de curso comprado a suscripción — análisis de arquitectura
 - mentorship/consulta/page.tsx
 - Análisis del Flujo de Pago y Permisos de Cuerpo autónomo
-- uploadAssessmentOfficialVideos.mjs
-- EventsList.tsx
-- coherenceTrackingModel.js
-- AdminDashboardTopBar.tsx
+- r2.mjs
+- landingSectionDesign.ts
+- EscuelaEntrenar.tsx
+- MiniSpinner.tsx
 - What You Must Do When Invoked
-- CourseLibrary.tsx
-- siteMetadata.ts
-- mentoria/consulta/page.tsx
-- redirectQueue.ts
-- requests.ts
-- react
+- inPersonClassModel.js
+- [id]/status/route.ts
+- mentorshipCuerpoAutonomoDiscount.ts
+- cursoPaths.ts
+- linkInBioProducts.ts
+- individualClassModel.js
 - Mentorship.tsx
 - mentorshipLiveOffer.ts
-- mentorshipUser.ts
-- EmailService
-- axios
+- accountDashboard.ts
+- cursoCommunitySnippet.ts
+- FreeSequentialClassPractice.tsx
 - 🚀 Queries para Producción - MForMove
 - loadModules
-- status/route.ts
-- AIService
-- app/biblioteca/page.tsx
-- updateProduct/route.js
+- cursoLanding.ts
+- training-program/route.ts
+- bio/page.tsx
 - emailService.ts
+- cursoAppNav.ts
 - rules
-- LoginForm.tsx
-- coursePaymentWarn
+- MercadoPagoPaymentBrick.tsx
+- incorporacion/bitacora-base/page.tsx
 - Endpoint Generator
 - Handoff para Cursor — Cuerpo Autónomo por suscripción
 - getCursoPageTitle
 - backfillSuscripcionCuerpoAutonomo.js
-- cursoPaths.ts
-- Products/PlayerControls.tsx
+- free-sequential/[slug]/contenido/route.ts
+- RegisterForm.tsx
 - @emotion/react
 - app/layout.tsx
 - LinkInBioPage.tsx
 - InstagramService
 - Architecture Validator
 - Frontend Validator
-- virtualClassModel.js
-- app/bitacora/page.tsx
-- MentorshipCheckoutStart.tsx
+- LoadingSpinner.tsx
+- CursoHome.tsx
+- mentoria/consulta/page.tsx
+- routes.ts
 - EventDetailPage.tsx
-- getFAQ/route.js
-- aiService.ts
-- CourseScheduleCall.tsx
+- CourseClassPractice.tsx
+- escuelaWelcomeMail.ts
 - Conceptos — Context & Harness Engineering (MMove Course Platform)
 - vercel.json
 - getSubscriptionEmail.ts
-- stripe/route.ts
-- thumb/[id]/route.ts
-- individualClassModel.js
+- PremiumMentorshipCards.tsx
+- clases-individuales/[id]/page.tsx
+- vimeoMeta.ts
 - Checks
-- routes.ts
+- MainSideBar.tsx
 - devDependencies
 - Workflow
-- courseWelcomeEmailCommunity.ts
+- ToastContext.tsx
 - DB Migration
 - Cuerpo Autónomo vs. MadaMove /formacion — comparativa de landing
 - Video Stream (MMove Course Platform)
@@ -125,32 +125,32 @@
 - MAINTENANCE.md
 - cleanupTempFiles.js
 - optimizeImages.js
-- CreateInPersonClass.tsx
-- curso/[slug]/contenido/route.ts
+- trainingAccess.mjs
+- Course.tsx
 - updateCuerpoAutonomoContenido.js
 - comment.ts
 - updateCuerpoAutonomoContenidoReal.js
 - Agent: feature-implementation
 - Workflow
 - scripts
-- EditProduct.tsx
+- course/mercadoPagoWebhook/route.ts
 - removeUserSubscriptionField.js
 - duplicateCuerpoAutonomoToProduction.js
-- ClassPage/ClassQuestions.tsx
-- catalog.mjs
+- MoveCrewVideoPlayer.tsx
+- createEscuelaProviderCheckout.ts
 - GetMembershipModal.tsx
 - Spec — Producto de clases gratuitas secuenciales
-- mentorias/solicitudes/page.tsx
-- ToastContext.tsx
+- Products/PlayerControls.tsx
+- cursoPricing.ts
 - create-pr — Creación de Pull Request
 - middleware.ts
 - Guía de uso de Claude Code — MMove Course Platform
 - package.json
 - analyzeImages.js
-- EditProductStep1.tsx
+- vision_wasm_module_internal.js
 - updateQueIncluyeModulos.js
-- weeklyLogbookModel.js
-- latestPublishedCurso.ts
+- virtualClassModel.js
+- normalizeCursoLandingConfig
 - Deployment & Runtime Model — MMove Course Platform
 - backend-architecture.md
 - Backend Architecture — MMove Course Platform
@@ -158,15 +158,15 @@
 - Test Case Generator
 - compilerOptions
 - simulate-curso-create-payload.mjs
-- Footer.tsx
-- store.mjs
+- CourseScheduleCall.tsx
+- training-media/route.ts
 - InfoModal
 - Artefactos de `.claude/`
 - graphify reference: extra exports and benchmark
-- event-reminder/route.ts
-- FreeSequentialProductList.tsx
+- useToast.ts
+- CuentaShell.tsx
 - updateCuerpoAutonomoLandingComercial.js
-- MiniSpinner.tsx
+- react
 - Backend Context — MMove Course Platform
 - Frontend Context — MMove Course Platform
 - Domain Concepts — MMove Course Platform
@@ -174,35 +174,35 @@
 - cleanConsoleLogs.js
 - createMentorshipPlans.js
 - updateCuerpoAutonomoFaq.js
-- membership-events/[id]/calendar/route.js
-- config/route.js
-- moveCrewEventModel.js
-- request-transfer-details/route.ts
+- ClassMaterialIcon.tsx
+- abort
+- redirectQueue.ts
+- (plataforma)/bitacora/page.tsx
 - motion.js
 - Cross-Stack Rules (aplican a backend Y frontend)
 - Entidades por nombre de modelo — agrupadas por área (inferido, a verificar)
 - Mantenimiento del contexto `.claude/` — MMove Course Platform
 - Roadmap Plataforma de Cursos
-- PhysicalAssessmentAdmin.tsx
-- getPlans/route.js
-- test-payments/route.ts
-- membership-events/[id]/route.js
+- AssessmentPhotoCapture.tsx
+- pageMetadata.ts
+- stripeConfig.ts
+- authOptions.js
 - module-classes/complete/route.js
-- move-crew-events/[id]/route.js
-- UserCoursesSection.tsx
+- EditUser.tsx
+- escuelaAccessRules.mjs
 - src/middleware.ts
 - EVALUATION — frontend-validator
 - graphify reference: query, path, explain
 - Testing — MMove Course Platform
 - Procedimientos específicos del proyecto (no documentados en otro lado)
-- @types/crypto-js
-- CursoRecursosAdicionalesEditor.tsx
-- BitacoraNavigator.tsx
+- @aws-sdk/s3-request-presigner
+- goniometer.mjs
+- ExceptionInfo
 - setCuerpoAutonomoSubscriptionMode.js
-- InstagramAnalyzer.tsx
-- AssessmentPhotoCapture.tsx
-- FreeSequentialClassPractice.tsx
+- convertReturnValue
+- uploadAssessmentOfficialVideos.mjs
 - simulate-curso-create-full.mjs
+- getMemoryBuffer
 - updateHighlightsAndClearTestPayments.js
 - cancelSubscription/page.tsx
 - @types/js-cookie
@@ -212,7 +212,7 @@
 - EVALUATION — endpoint-generator
 - EVALUATION — pre-pr-checklist
 - EVALUATION — session-retro
-- @types/jsonwebtoken
+- Privacy.tsx
 - EVALUATION — create-issue
 - graphify reference: add a URL and watch a folder
 - graphify reference: commit hook and native CLAUDE.md integration
@@ -220,11 +220,11 @@
 - EVALUATION — pr-review-resolution
 - subscribe/route.ts
 - getExchangeRate/route.ts
-- CreateClass
+- entrenamiento/route.ts
 - EventsPageComponent.tsx
 - VirtualClassesInfo.tsx
 - openai.ts
-- physicalAssessmentModel.js
+- PhysicalAssessmentAdmin.tsx
 - types/index.ts
 - graphify reference: GitHub clone and cross-repo merge
 - graphify reference: transcribe video and audio
@@ -232,11 +232,11 @@
 - membership/createPlan.js
 - sendMail.js
 - getPrivateToken/route.ts
-- mentoria/empezar/layout.tsx
-- month/route.js
-- scheduleMoveCrewReminders.js
-- account/layout.tsx
-- cuenta/layout.tsx
+- mentorshipCta.ts
+- updateEscuelaLandingCopy.js
+- resolveAuthUserIdFromCookies
+- createEscuelaPaymentLinksTest.js
+- formatCursoOfferBlocksForEmail.ts
 - forget/layout.tsx
 - olvide-contrasena/layout.tsx
 - register/layout.tsx
@@ -257,11 +257,11 @@
 - brandVoiceModel.js
 - urlHelpers.ts
 - duplicateLaboratorioDelCuerpoToProduction.js
-- elegir-plan/page.tsx
-- schedule.mjs
-- WeeklyPathNavigator.tsx
-- Billing.tsx
-- @ckeditor/ckeditor5-build-classic
+- fulfillEscuelaPurchase.ts
+- CursoRecursosAdicionalesEditor.tsx
+- siteMetadata.ts
+- LoginForm.tsx
+- finishPlatformLogin.ts
 - @ckeditor/ckeditor5-react
 - classnames
 - .claude/CLAUDE.md
@@ -271,94 +271,97 @@
 - extraction-spec.md
 - cleanup-manual.sh
 - cleanup-nextjs.sh
-- AdminUsers.tsx
-- crypto-js
-- dropzone
-- formatTitleCaseWords
+- eventos/[name]/success/page.tsx
+- seedEscuelaOnlineTest.js
+- cursoBienvenidaPendiente.ts
+- [cursoNombre]/empezar/page.tsx
 - @emotion/styled
-- encoding
-- MentorshipIsForYou.tsx
+- AdminEscuelaEntrenamientos.tsx
+- CUERPO_AUTONOMO_COURSE_SLUG
 - Handoff — Cuerpo Autónomo: funnel de venta por llamada
-- bio/page.tsx
-- AdmimDashboardLayout.tsx
-- mongodb.js
+- AssessmentComparisonEditor.tsx
+- connectDB
+- quests.ts
 - @google/generative-ai
 - @headlessui/react
 - @heroicons/react
 - grantCuerpoAutonomoAccessProduction.js
-- productModel.js
-- MainSideBar.tsx
-- js-cookie
+- verifyEscuelaWelcomeMailTest.ts
+- encoding
+- usePoseLandmarker.ts
 - jsonwebtoken
 - lodash
 - maath
-- MercadoPagoPaymentBrick.tsx
+- Library.tsx
 - mailchimp-api-v3
-- foto/route.ts
+- useAuth
 - mailgen
-- mailchimp
-- ProductCarousel.tsx
-- move-crew-events/[id]/calendar/route.js
-- @mui/x-data-grid
-- next
+- makeEntry
+- pageMetadata
+- restoreCuerpoAutonomoLandingTest.js
+- CreatePlan.tsx
+- [slug]/stats/route.ts
 - bcryptjs
 - injectIndividualClassesAsCursoRecursosTest.js
-- bienvenida-pendiente/route.ts
-- @next-auth/mongodb-adapter
+- cuenta/layout.tsx
+- BitacoraNavigator.tsx
 - next-cloudinary
 - next.config.js
-- next-redux-wrapper
-- nextjs-progressbar
-- nodemailer
+- PostHog — setup para Mateo (Cuerpo Autónomo)
+- configureR2Cors.mjs
+- CreateProduct.tsx
 - nookies
-- CursoProductDetails.tsx
+- verifyEscuelaAccesosTest.mjs
 - openai
 - optimize-images-manual.sh
 - phosphor-react
-- react-canvas-confetti
-- react-confetti
-- eventos/page.tsx
+- @mailchimp/mailchimp_transactional
+- verifyEscuelaAjustesTest.mjs
+- latestPublishedCurso.ts
 - react-dropzone
-- main
-- mentorias/planes/page.tsx
+- next
+- makeBlendState
 - react-hook-form
-- react-icons
+- eslint-plugin-prettier
 - react-player
-- canvas-confetti
+- @next-auth/mongodb-adapter
 - setCuerpoAutonomoFundadorYRoadmap.js
-- mentorship/plans/page.tsx
-- membership-events/[id]/calendar/ics/route.js
-- move-crew-events/[id]/calendar/ics/route.js
-- move-crew-events/route.js
-- completar-pago/page.tsx
+- backfillEscuelaIdHistorial.js
+- seedQuestDefinitions.js
+- updateCuerpoAutonomoIdentidadTest.js
+- month/route.js
+- makeVertexAttributes
 - setCuerpoAutonomoCtaLlamada.js
 - react-google-recaptcha
-- physicalAssessmentDefinitionModel.js
-- BitacoraSidebar.tsx
+- auth.test.mjs
+- account/layout.tsx
 - styled-jsx
 - tailwind-scrollbar-hide
 - Handoff para Claude — regenerar Payment Links de Cuerpo Autónomo
-- @types/mailchimp__mailchimp_transactional
-- @types/react
-- WeeklyPathSidebar.tsx
-- eslint-config-prettier
+- free-sequential/subscribe/route.ts
+- config/route.js
+- @sendgrid/mail
+- @types/node
 - @types/react-redux
-- CoherenceContext.tsx
+- bcrypt-ts
 - @u-wave/react-vimeo
-- validator
+- CarouselClassesThumbnail.tsx
 - valtio
 - vercel
-- @vercel/analytics
+- resolveMediaImageUrl.ts
 - @vercel/speed-insights
 - vimeo
 - postcss
 - stripe
-- standard
-- pageMetadata
+- CoursePlans.tsx
+- @types/react
 - next13-progressbar
 - next-auth
 - dependencies
-- @mui/material
+- scheduleMoveCrewReminders.js
+- mentoria/empezar/layout.tsx
+- nosotros/layout.tsx
+- posthogServer.ts
 - currency.ts
 - individualClassUserModel.js
 - { useGetClassQuery, useAddFilesMutation, useDeleteFileMutation, useDeleteLinkMutation, useAddLinksMutation }
@@ -366,68 +369,148 @@
 - next-absolute-url
 - @types/bcrypt
 - react-google-recaptcha-v3
-- react-redux
+- run
 - redux-devtools-extension
 - crear-producto/clases-gratis/page.tsx
-- FAQComponent.tsx
-- imageLoader.ts
-- main
-- email-templates/route.ts
-- @aws-sdk/s3-request-presigner
-- bcrypt-ts
+- ___syscall_ioctl
+- mongodb.js
+- makeColorAttachments
+- moveCrewEventModel.js
+- AdminGrantAccess.tsx
+- AssessmentGoniometer.tsx
 - cloudinary-react
-- cookie
-- bcrypt
+- imageLoader.ts
 - setCuerpoAutonomoVentaPorLlamada.js
-- eslint-plugin-jsx-a11y
-- LinkInBioProductCarousel.tsx
-- html-react-parser
+- framer-motion
+- close
 - react-social-login-buttons
-- jose
+- crypto-js
 - @mercadopago/sdk-react
-- @aws-sdk/client-s3
+- write
 - redux-thunk
-- useAuth
-- npm
-- mongoose
+- AllPromociones.tsx
+- seedEscuelaEntrenamientosTest.js
+- MentorshipPlanIncludesList.tsx
 - react-select
 - countries-list
-- redux
-- jodit-react
+- questionModel.js
+- eventos/page.tsx
 - tailwindcss
-- @types/cookies
+- mongodb
 - @mailchimp/mailchimp_marketing
 - @ianvs/prettier-plugin-sort-imports
 - mercadopago
-- eslint
+- grant-escuela-access/route.ts
 - react-hot-toast
-- react-pro-sidebar
-- @types/node
-- @types/nodemailer
+- schoolModel.js
+- MentorshipCheckoutStart.tsx
+- axios
 - @types/react-google-recaptcha
+- posthog-js
+- posthog-node
+- react-dom
+- @reduxjs/toolkit
+- @rollup/plugin-inject
+- escuela/checkout/route.ts
+- @tremor/react
+- @tailwindcss/forms
+- tailwindcss-textshadow
+- @types/lodash
+- @ckeditor/ckeditor5-build-classic
+- courseWelcomeEmailCommunity.ts
+- transferEscuelaTestToProduction.js
+- @mui/material
+- backfillEscuelaEvaluacionesTest.js
+- UserCoursesSection.tsx
+- elegir-plan/page.tsx
+- react-icons
+- standard
+- SitioHeader.tsx
+- bcrypt
+- npm
+- @mediapipe/tasks-vision
+- FreeSequentialProductList.tsx
+- api/activity/route.ts
+- product/filters/create/route.js
+- getSubscriptionPeriod/[id]/route.ts
+- components/ClassQuestions.tsx
+- resolveNextMoveCrewEvent.ts
+- EditPromocion.tsx
+- BindingError
+- LinkInBioProductCarousel.tsx
+- ExitStatus
+- readPointer
+- CreatePromocion.tsx
+- makeDepthStencilState
+- statfs
+- clases-individuales/layout.tsx
+- admin/activity/route.ts
+- (plataforma)/biblioteca/layout.tsx
+- membership-events/[id]/calendar/route.js
+- move-crew-events/[id]/calendar/route.js
+- exito/layout.tsx
+- CursoLandingContext.tsx
+- privacidad/layout.tsx
+- eslint-config-prettier
+- iniciar-sesion/layout.tsx
+- @anthropic-ai/sdk
+- cookie
+- ForgetForm
+- ForgetForm
+- mailchimp
+- jose
+- @jridgewell/sourcemap-codec
+- @mui/x-data-grid
+- AssessmentPoseExample.tsx
+- react-redux
+- eslint-config-next
+- @types/react-dom
 - typescript
+- canvas-confetti
+- membership-events/[id]/route.js
+- @vercel/analytics
+- move-crew-events/[id]/route.js
+- move-crew-events/[id]/calendar/ics/route.js
+- move-crew-events/route.js
+- WeeklyPathSidebar.tsx
+- CoherenceContext.tsx
+- (sitio)/page.tsx
+- dropzone
+- schoolTrainingModel.js
+- main
+- getProducts/route.js
+- [cursoNombre]/biblioteca/layout.tsx
+- [cursoNombre]/empezar/layout.tsx
+- consulta/layout.tsx
+- preguntas-frecuentes/layout.tsx
+- @types/crypto-js
+- next-redux-wrapper
+- react-pro-sidebar
+- screenfull
+- validator
+- FreeProduct
 
 ## God Nodes (most connected - your core abstractions)
-1. `connectDB()` - 431 edges
-2. `useAuth()` - 363 edges
-3. `AdmimDashboardLayout()` - 109 edges
-4. `toast` - 89 edges
-5. `MainSideBar()` - 80 edges
-6. `imageLoader()` - 78 edges
-7. `useAppSelector` - 69 edges
-8. `useAppDispatch` - 66 edges
-9. `routes` - 64 edges
-10. `coursePaymentWarn()` - 59 edges
+1. `connectDB()` - 518 edges
+2. `useAuth()` - 391 edges
+3. `AdmimDashboardLayout()` - 113 edges
+4. `toast` - 97 edges
+5. `MainSideBar()` - 87 edges
+6. `ModuleFactory()` - 76 edges
+7. `imageLoader()` - 74 edges
+8. `useAppSelector` - 69 edges
+9. `routes` - 68 edges
+10. `useAppDispatch` - 66 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `fetchCurrentUser()` --references--> `cookie`  [EXTRACTED]
-  src/components/PageComponent/MembershipActions/Success.tsx → package.json
+- `ClassQuestions()` --references--> `Answer`  [EXTRACTED]
+  src/components/PageComponent/ClassPage/ClassQuestions.tsx → typings.d.ts
 - `useProvideAuth()` --references--> `cookie`  [EXTRACTED]
   src/hooks/useAuth.tsx → package.json
 - `generateMd5()` --references--> `crypto-js`  [EXTRACTED]
   src/app/api/helper/generateMd5.js → package.json
 - `WeeklyPathPageContent()` --references--> `react`  [EXTRACTED]
-  src/app/ruta-semanal/page.tsx → package.json
+  src/app/(plataforma)/weekly-path/page.tsx → package.json
 - `CarouselClassesThumbnail()` --references--> `react`  [EXTRACTED]
   src/components/CarouselClassesThumbnail.tsx → package.json
 
@@ -437,183 +520,183 @@
 ## Hyperedges (group relationships)
 - **InfoModal composite component pattern (modal + section + field)** — src_components_infomodal_readme_infomodal, src_components_infomodal_readme_infomodalsection, src_components_infomodal_readme_infomodalfield [EXTRACTED 1.00]
 
-## Communities (427 total, 146 thin omitted)
+## Communities (517 total, 175 thin omitted)
 
-### Community 0 - "AdmimDashboardLayout"
-Cohesion: 0.05
-Nodes (56): templates, Index(), Props, AdmimDashboardLayout(), AdminBadge(), styles, Variant, AdminButton() (+48 more)
+### Community 0 - "CopywritingAssistant.tsx"
+Cohesion: 0.18
+Nodes (11): CopywritingAssistantProps, InstagramAnalyzer(), InstagramAnalyzerProps, WhatsAppGenerator(), WhatsAppGeneratorProps, initialState, InstagramVideo, instagramVideosSlice (+3 more)
 
-### Community 1 - "connectDB"
-Cohesion: 0.03
-Nodes (60): createTransformationalProgram(), programaTransformacional, Page(), Page(), Page(), Page(), Page(), Page() (+52 more)
-
-### Community 2 - "connectDB.ts"
-Cohesion: 0.03
-Nodes (30): main(), addFiles(), addLinks(), handler(), handler(), getClassById(), handler(), prepareEmail() (+22 more)
-
-### Community 3 - "useCursoLanding"
-Cohesion: 0.12
-Nodes (21): CourseFounder(), CourseHighlights(), CourseHighlightsProps, TimelineHighlightItem, CourseHighlightsIntro(), CourseOutcomesHighlights(), OutcomeEntry, CourseWhatWeTeach() (+13 more)
-
-### Community 4 - "vimeoMeta.ts"
+### Community 1 - "TrainingProgramEditor.tsx"
 Cohesion: 0.04
-Nodes (65): fetchCache, POST(), revalidate, extractVimeoId(), fetchCache, GET(), getFirstTuesdayOfMonth(), getTuesdayForWeek() (+57 more)
+Nodes (59): Page(), styles, Variant, Props, Size, sizes, Variant, variants (+51 more)
 
-### Community 5 - "getCurrentURL"
-Cohesion: 0.09
-Nodes (29): POST(), POST(), getCurrentURL(), generatePassword(), mailchimpClient, POST(), POST(), POST() (+21 more)
+### Community 2 - "CourseLibrary.tsx"
+Cohesion: 0.11
+Nodes (15): Props, Props, BibliotecaData, CourseLibrary(), CourseResourceView(), ease, Modulo, nearestItems() (+7 more)
 
-### Community 6 - "course/dlocal-checkout/route.ts"
-Cohesion: 0.09
-Nodes (34): dynamic, GET(), POST(), runtime, dynamic, GET(), POST(), runtime (+26 more)
+### Community 3 - "CuentaDatos.tsx"
+Cohesion: 0.13
+Nodes (27): CuentaDatos(), CuentaPagos(), CuentaPreferencias(), CuentaProgramas(), CuentaResumen(), CuentaSeguridad(), useCuentaTheme(), CuentaError() (+19 more)
 
-### Community 7 - "products/[name]/page.tsx"
-Cohesion: 0.09
-Nodes (27): InitialData, Page(), PageProps, InitialData, Page(), PageProps, POST(), extractVimeoId() (+19 more)
+### Community 4 - "vision_wasm_internal.js"
+Cohesion: 0.01
+Nodes (27): EmscriptenEH, EmscriptenSjLj, get_char(), getFullscreenElement(), RFC-2279, RFC-3629, lookupPath(), mount() (+19 more)
 
-### Community 8 - "stripeConfig.ts"
-Cohesion: 0.05
-Nodes (36): isToday(), dynamic, generateMd5(), cancelStripeSubscription(), deleteStripeSubscription(), mailchimpClient, PUT(), PUT() (+28 more)
+### Community 5 - "coursePaymentWarn"
+Cohesion: 0.06
+Nodes (72): devOnly(), fetchDlocalPayment(), GET(), PAID_DLOCAL_STATUSES, POST(), runtime, PAID_DLOCAL_STATUSES, POST() (+64 more)
+
+### Community 6 - "studentMail.ts"
+Cohesion: 0.07
+Nodes (57): assert(), cleanup(), createCompleted(), EMAILS, ensureStudent(), fullResults(), main(), dynamic (+49 more)
+
+### Community 7 - "grantEscuelaAccess.ts"
+Cohesion: 0.21
+Nodes (19): token(), userHasEscuelaAssignment(), userHasEscuelaMembership(), applyBulkEscuelaAccess(), BulkEscuelaPreviewRow, escapeRegex(), EscuelaAccessSource, EscuelaEntry (+11 more)
+
+### Community 8 - "generateMd5"
+Cohesion: 0.08
+Nodes (39): POST(), POST(), isToday(), generatePassword(), generateMd5(), prepareEmail(), PUT(), PUT() (+31 more)
 
 ### Community 9 - "colors.ts"
-Cohesion: 0.12
-Nodes (19): BadgeProps, colorUtils, Button(), ButtonProps, colorUtils, CardProps, colorUtils, Input (+11 more)
+Cohesion: 0.11
+Nodes (21): Badge(), BadgeProps, colorUtils, Button(), ButtonProps, colorUtils, Card(), CardProps (+13 more)
 
-### Community 10 - "email-generator/page.tsx"
-Cohesion: 0.24
-Nodes (5): templates, CopywritingAssistant(), InstagramAnalyzer(), WhatsAppGenerator(), WhatsAppGeneratorProps
+### Community 10 - "catalog.mjs"
+Cohesion: 0.05
+Nodes (84): loadEnvFile(), main(), SHORTS, csv(), csvResponse(), dynamic, GET(), POST() (+76 more)
 
-### Community 11 - "admin/physical-assessment/route.ts"
-Cohesion: 0.18
-Nodes (27): csv(), csvResponse(), dynamic, GET(), POST(), PUT(), requireAdmin(), resultText() (+19 more)
+### Community 11 - "CourseContentHubView.tsx"
+Cohesion: 0.06
+Nodes (41): ASSESSMENT_NEEDS, AssessmentNotice(), copyFor(), Notice, AssessmentPhotoConsent(), CourseContentHubData, CourseContentHubView(), CourseHubClass (+33 more)
 
 ### Community 12 - "typings.d.ts"
 Cohesion: 0.03
-Nodes (59): Address, Archive, Bill, ClassesDB, ClassesProduct, ClassesUser, ClassModuleGalleryImage, ClassModuleSubmodule (+51 more)
+Nodes (60): Address, Answer, Archive, Bill, ClassesDB, ClassesProduct, ClassesUser, ClassModuleGalleryImage (+52 more)
 
-### Community 13 - "incorporacion/bitacora-base/page.tsx"
-Cohesion: 0.12
-Nodes (17): BitacoraBasePageContent(), VideoData, BitacoraBasePageContent(), VideoData, WeeklyPathPageContent(), BitacoraBaseSkeleton(), CoherenceCelebrationModal(), CoherenceCelebrationModalProps (+9 more)
+### Community 13 - "PhysicalAssessmentProgress.tsx"
+Cohesion: 0.08
+Nodes (41): ActivityStats, bestLevelPoint(), buildDemoStats(), ConstancyGrid(), dayKeyFromIso(), deltaChip(), firstAngle(), formatDate() (+33 more)
 
-### Community 14 - "Course.tsx"
-Cohesion: 0.11
-Nodes (25): MembershipNavContext, MembershipNavContextValue, MembershipNavProvider, useMembershipNav(), Course(), CourseFAQ, CourseHighlights, CoursePlans (+17 more)
-
-### Community 15 - "ruta-semanal/page.tsx"
-Cohesion: 0.09
-Nodes (23): CoherenceTracking, DailyContent, Logbook, WeekContentItem, WeeklyContent, CoherenceTracking, DailyContent, Logbook (+15 more)
-
-### Community 16 - ".getInstance"
-Cohesion: 0.25
-Nodes (5): GET(), GET(), POST(), dynamic, GET()
-
-### Community 17 - "CourseClassPractice.tsx"
+### Community 14 - "reset-assessment/route.ts"
 Cohesion: 0.14
-Nodes (17): CourseClassPractice(), extractVimeoId(), isDirectVideoUrl(), Practice, Props, attachmentFlag(), cloudinaryAttachmentUrl(), postToCloudinary() (+9 more)
+Nodes (23): main(), answers(), api(), cookie(), finish(), JPEG, main(), report (+15 more)
 
-### Community 18 - "useToast.ts"
-Cohesion: 0.03
-Nodes (59): Props, LoadingSpinner(), AllPromociones(), Promocion, CreatePlan(), CreatePromocion(), PromocionFormData, EditPromocion() (+51 more)
+### Community 15 - "PhysicalAssessmentFlow.tsx"
+Cohesion: 0.08
+Nodes (35): AssessmentClip(), rememberedUrl(), rememberUrl(), signedUrlCache, AssessmentEvidencePlayer(), AssessmentSavedVideo(), showFirstFrame(), AssessmentVideoCapture() (+27 more)
 
-### Community 19 - "compare.mjs"
-Cohesion: 0.12
-Nodes (23): PERCEPTION_QUESTIONS, attachPartBFields(), describeChange(), describePerceptionChange(), describeResult(), enrollmentStart(), legacyFromAnswers(), normalizeAnswer() (+15 more)
+### Community 16 - "compare.mjs"
+Cohesion: 0.13
+Nodes (22): PERCEPTION_QUESTIONS, angleSummary(), arrowNumbers(), attachPartBFields(), describeChange(), describePerceptionChange(), describeResult(), enrollmentStart() (+14 more)
+
+### Community 17 - "entrenar/route.ts"
+Cohesion: 0.14
+Nodes (34): catalogoVideos(), dynamic, GET(), PUT(), requireAdmin(), dynamic, GET(), getSessionUser() (+26 more)
+
+### Community 18 - "CourseCheckoutStart.tsx"
+Cohesion: 0.11
+Nodes (27): POST(), clearStoredTransferCooldown(), CourseCheckoutStart(), CourseCheckoutStartProps, DlocalQuoteResponse, formatClaseDuration(), formatPrice(), getClaseDisplayName() (+19 more)
+
+### Community 19 - "admin/billing/page.tsx"
+Cohesion: 0.52
+Nodes (4): Page(), Page(), getAllBills(), Billing()
 
 ### Community 20 - "createCourseOneTimePayments.ts"
 Cohesion: 0.09
-Nodes (49): GET(), buildCursoOpcionesPago(), buildCursoSuscripcionOpcionesPago(), createCourseOneTimePayments(), CreateCourseOneTimePaymentsParams, createCourseSubscriptionPayments(), createStripeCoursePaymentLink(), createStripeCourseSubscriptionPaymentLink() (+41 more)
+Nodes (48): buildCursoOpcionesPago(), buildCursoSuscripcionOpcionesPago(), createCourseOneTimePayments(), CreateCourseOneTimePaymentsParams, createCourseSubscriptionPayments(), createStripeCoursePaymentLink(), createStripeCourseSubscriptionPaymentLink(), emptyDlocal() (+40 more)
 
-### Community 21 - "cursoLandingPublication.ts"
-Cohesion: 0.15
-Nodes (24): dynamic, GET(), isAuthorizedCron(), GET(), CursoPreventaPricingState, getCursoPreventaPricing(), CursoPublicationConfig, isCursoEnPreventa() (+16 more)
+### Community 21 - "hubBodyMuted"
+Cohesion: 0.10
+Nodes (22): hubBlockTitle, hubBodyMuted, hubMeta, Props, Totals, WeeklyActivePoint, barFromPair(), EvalCompareItem (+14 more)
 
-### Community 22 - "IndexMovementSection.tsx"
+### Community 22 - "escuelaInicio.ts"
+Cohesion: 0.14
+Nodes (23): dynamic, GET(), getSessionUser(), dynamic, GET(), getSessionUser(), EscuelaUser, loadEscuelaContext() (+15 more)
+
+### Community 23 - "CursoLandingConfigForm.tsx"
 Cohesion: 0.11
-Nodes (14): sectionMainTitle, MENTORSHIP_PILLARS, MentorshipApplyButton(), MentorshipApplyButtonProps, MentorshipApplyButtonVariant, variantClasses, bentoGridClass, IMG (+6 more)
+Nodes (25): CursoLandingConfigForm(), paragraphSlots(), Props, SelloImageUpload(), trimParagraphs(), uploadImageToCloudinary(), fromDatetimeLocalValue(), syncCourseClassesFromContenidoModulos() (+17 more)
 
-### Community 23 - "cursoLanding.ts"
-Cohesion: 0.07
-Nodes (54): CursoClaseContenidoFields(), Props, createInitialCursoLandingConfig(), CursoLandingConfigForm(), paragraphSlots(), Props, SelloImageUpload(), trimParagraphs() (+46 more)
+### Community 24 - "AdmimDashboardLayout.tsx"
+Cohesion: 0.05
+Nodes (35): AdminGroupCharts, Panel, AutoGeneratedEmail, AutoGeneratedEmail, ContentType, CreateBitacoraPage(), emptyContentItem(), WeekContent (+27 more)
 
-### Community 24 - "CoursePlans.tsx"
-Cohesion: 0.13
-Nodes (24): CourseProps, BonusUrgencyFooter(), countdownEase, countdownRowVariants, CountdownUnits(), countdownUnitVariants, CoursePlans(), CoursePlansProps (+16 more)
-
-### Community 25 - "CourseContentHubView.tsx"
-Cohesion: 0.06
-Nodes (47): AssessmentClip(), ASSESSMENT_NEEDS, AssessmentNotice(), copyFor(), Notice, AssessmentPhotoConsent(), CourseContentHubCommunity(), CourseHubComunidad (+39 more)
+### Community 25 - "course/dlocal-checkout/route.ts"
+Cohesion: 0.08
+Nodes (39): dynamic, GET(), POST(), runtime, dynamic, GET(), POST(), runtime (+31 more)
 
 ### Community 26 - "include"
 Cohesion: 0.05
 Nodes (41): canvas/Backdrop.jsx, canvas/CameraRig.jsx, canvas/Shirt.jsx, config/mongodb.js, constants/admin.js, dom, dom.iterable, esnext (+33 more)
 
-### Community 27 - "CourseCheckoutStart.tsx"
-Cohesion: 0.12
-Nodes (23): clearStoredTransferCooldown(), CourseCheckoutStart(), CourseCheckoutStartProps, DlocalQuoteResponse, formatClaseDuration(), formatPrice(), getClaseDisplayName(), MercadoPagoPaymentBrick (+15 more)
+### Community 27 - "userModel.js"
+Cohesion: 0.03
+Nodes (24): main(), fetchCache, POST(), requireAdmin(), revalidate, DELETE(), dynamic, fetchCache (+16 more)
 
-### Community 28 - "RegisterForm.tsx"
-Cohesion: 0.04
-Nodes (58): CreatePlanStepOne(), Props, CreateClassStepOne(), Props, CreateClassStepTwo(), Props, IsFreeComponent(), Props (+50 more)
+### Community 28 - "store.mjs"
+Cohesion: 0.07
+Nodes (53): answersFor(), arg(), loadEnvFile(), main(), resultFor(), dynamic, GET(), iso() (+45 more)
 
-### Community 29 - "course/mercadopago-checkout/route.ts"
-Cohesion: 0.16
-Nodes (15): runtime, GET(), MERCADO_PAGO_MAX_INSTALLMENTS, mercadoPagoApi, CreateCursoMercadoPagoPaymentResult, createMentorshipMercadoPagoPaymentLink(), CreateMentorshipMercadoPagoPaymentResult, resolveMentorshipMercadoPagoWebhookUrl() (+7 more)
+### Community 29 - "ModuleFactory"
+Cohesion: 0.03
+Nodes (73): __asyncjs__mediapipe_map_buffer_jspi(), BeginGlQueryTiming(), _clock_time_get(), custom_emscripten_dbgn(), decodeMemoryView(), _emwgpuDeviceCreateComputePipelineAsync(), _emwgpuDeviceCreateRenderPipelineAsync(), EndGlQueryTiming() (+65 more)
 
-### Community 30 - "instagram/webhook/route.ts"
-Cohesion: 0.29
-Nodes (11): checkIfAlreadyProcessed(), generateAutoEmail(), handleMediaChange(), handleMentions(), handleStoryMentions(), POST(), processInstagramChange(), saveAutoGeneratedEmail() (+3 more)
+### Community 30 - "CourseTrainingExperience.tsx"
+Cohesion: 0.07
+Nodes (33): MoveCrewVideoPlayer, hubBlockTitleOnLight, buildRows(), Clock(), CourseSessionPractice(), Exercise, formatClock(), restSeconds() (+25 more)
 
 ### Community 31 - "useAppSelector"
+Cohesion: 0.06
+Nodes (49): CarouselClasses(), Props, CarouselSearchClasses(), Props, CarouselSearchClassesThumbnail(), Props, ClassesFilters(), Props (+41 more)
+
+### Community 32 - "AllProducts.tsx"
 Cohesion: 0.09
-Nodes (41): CarouselClasses(), Props, CarouselSearchClasses(), Props, ClassesFilters(), Props, FilterNav(), Props (+33 more)
+Nodes (20): Solicitud, Solicitud, InfoModal(), InfoModalProps, InfoModalField(), InfoModalFieldProps, InfoModalSection(), InfoModalSectionProps (+12 more)
 
-### Community 32 - "resolveMediaImageUrl.ts"
-Cohesion: 0.15
-Nodes (16): dynamic, generateMetadata(), SearchParams, THUMBNAIL_URL(), CourseMethodVideo(), CourseQuickAccess(), CourseQuickAccessProps, cloudinaryPublicIdHasExtension() (+8 more)
+### Community 33 - "accountPrograms.ts"
+Cohesion: 0.25
+Nodes (13): assessmentProgramCard(), buildCursoHomePayload(), classThumb(), firstPhotoKey(), formatAccountDate(), mateoNoteFromProduct(), meaningfulChanges(), nextAssessmentCard() (+5 more)
 
-### Community 33 - "CourseIncludesBlock.tsx"
-Cohesion: 0.22
-Nodes (9): AccordionId, CourseIncludesBlock(), CUERPO_AUTONOMO_PRECIO_LANDING_USD, CURSO_SUSCRIPCION_INCLUDES, CURSO_SUSCRIPCION_INCLUDES_LEAD_MENSUAL, CURSO_SUSCRIPCION_INCLUDES_LEAD_OFERTA, CURSO_SUSCRIPCION_OFERTA_BONUS, CURSO_SUSCRIPCION_PARA_VOS (+1 more)
+### Community 34 - "index.js"
+Cohesion: 0.05
+Nodes (45): getProductByName(), Page(), Page(), Props, Header(), MainSideBarDash(), Props, FreeProductBanner() (+37 more)
 
-### Community 34 - "landingSectionDesign.ts"
-Cohesion: 0.11
-Nodes (25): CourseBetweenHeroSection(), CourseDarkSectionBackground(), DRIFT_DOTS, Props, waterOpacityKeyframes(), waterPathKeyframes(), CourseFAQ(), CourseTestimonials() (+17 more)
-
-### Community 35 - "mentorshipCta.ts"
-Cohesion: 0.16
-Nodes (10): MentorshipApplyLink(), MentorshipApplyLinkProps, MentorshipBannerCarousel(), MenuItemId, MentorshipIntro(), Badge(), Card(), MENTORSHIP_APPLY_CTA (+2 more)
-
-### Community 36 - "sendCourseWelcomeEmail.ts"
-Cohesion: 0.20
-Nodes (14): grantToEmail(), POST(), fulfillCoursePurchase(), FulfillCoursePurchaseInput, FulfillCoursePurchaseResult, hasActiveCourseAccess(), updateCourseSubscriptionStatus(), POST() (+6 more)
-
-### Community 37 - "classes-schedule/page.tsx"
-Cohesion: 0.09
-Nodes (23): ClassesSchedulePage(), ClassesSchedulePage(), Benefit, ClassIncludes(), ClassIncludesProps, commonBenefits, personalizedBenefits, ClassIsForYou() (+15 more)
-
-### Community 38 - "linkInBioProducts.ts"
-Cohesion: 0.21
-Nodes (19): cursoCreatedSortTime(), eventoFechaSortTime(), getCursoSlug(), isEventoVigente(), mapProductsForLinkInBio(), MapProductsForLinkInBioOptions, mentoriaSortRank(), pickFeaturedCursoRaw() (+11 more)
-
-### Community 39 - "course/mercadopago-process/route.ts"
-Cohesion: 0.16
-Nodes (20): BrickBody, POST(), runtime, BrickBody, POST(), runtime, Body, dynamic (+12 more)
-
-### Community 40 - "free-sequential/[slug]/contenido/route.ts"
-Cohesion: 0.13
-Nodes (22): dynamic, GET(), getSessionUser(), publicPreviewPayload(), classThumbnail(), ClassThumbnailSource, dynamic, GET() (+14 more)
-
-### Community 41 - "checkout/route.ts"
+### Community 35 - "AdmimDashboardLayout"
 Cohesion: 0.07
-Nodes (62): AdminMentorshipPlansPage(), AdminMentorshipPlansPage(), GET(), hasActivePaymentLinks(), plainPriceEntry(), resolveActivePlan(), resolveOrigin(), resolveSessionUser() (+54 more)
+Nodes (35): templates, templates, Props, AdmimDashboardLayout(), AdminBadge(), AdminButton(), AdminCard(), AdminEmptyState() (+27 more)
 
-### Community 42 - "grant-access/route.ts"
+### Community 36 - "coherenceTrackingModel.js"
 Cohesion: 0.16
-Nodes (20): DELETE(), dynamic, GET(), isEntryVigente(), POST(), requireAdmin(), CUERPO_AUTONOMO_COURSE_SLUG, GrantableProduct (+12 more)
+Nodes (18): loadEnv(), main(), POST(), getWeekNumber(), POST(), GET(), POST(), POST() (+10 more)
 
-### Community 43 - "inPersonClassModel.js"
-Cohesion: 0.13
-Nodes (13): POST(), DELETE(), fetchCache, GET(), revalidate, fetchCache, GET(), revalidate (+5 more)
+### Community 37 - "ClassSections.tsx"
+Cohesion: 0.08
+Nodes (22): Benefit, ClassIncludes(), ClassIncludesProps, commonBenefits, personalizedBenefits, ClassIntro(), ClassIntroProps, ClassIsForYou() (+14 more)
+
+### Community 38 - "connectDB.ts"
+Cohesion: 0.05
+Nodes (32): getCurrentURL(), mailchimpClient, POST(), POST(), POST(), POST(), POST(), fetchCache (+24 more)
+
+### Community 39 - "ruta-semanal/page.tsx"
+Cohesion: 0.09
+Nodes (23): CoherenceTracking, DailyContent, Logbook, WeekContentItem, WeeklyContent, CoherenceTracking, DailyContent, Logbook (+15 more)
+
+### Community 40 - "store.ts"
+Cohesion: 0.06
+Nodes (23): Props, IsFreeComponent(), Props, ProductCard(), Props, Props, Products(), Props (+15 more)
+
+### Community 41 - "trainingRules.test.mjs"
+Cohesion: 0.17
+Nodes (29): dynamic, GET(), getSessionUser(), openCourse(), POST(), presentedAttempts(), resolveEscuelaId(), appendAssessmentAttempt() (+21 more)
+
+### Community 42 - "recordActivity.ts"
+Cohesion: 0.20
+Nodes (18): dynamic, GET(), isAuthorizedCron(), GET(), getGroupActivityPanel(), getStudentActivityTimeline(), dayKeyMontevideo(), weekDayKeysMontevideo() (+10 more)
+
+### Community 43 - "productModel.js"
+Cohesion: 0.06
+Nodes (47): arg(), main(), DELETE(), dynamic, GET(), isEntryVigente(), POST(), requireAdmin() (+39 more)
 
 ### Community 44 - "Cuerpo Autónomo: de curso comprado a suscripción — análisis de arquitectura"
 Cohesion: 0.10
@@ -627,61 +710,69 @@ Nodes (21): boxVariants, buildWhatsappFull(), fieldClass(), FormErrors, FormStat
 Cohesion: 0.07
 Nodes (26): 1. Inicio del Proceso de Pago, 1. Modal de Login, 2. Creación de Sesión de Pago, 2. Tokens y Cookies, 3. Actualización del Estado del Usuario, 3. Pago Exitoso y Webhook, 4. Integración con Mailchimp, 4. Página de Success (Solo Visualización) (+18 more)
 
-### Community 47 - "uploadAssessmentOfficialVideos.mjs"
-Cohesion: 0.14
-Nodes (30): clientFor(), JOBS, main(), run(), SKIP_TRANSCODE, TMP_DIR, transcode(), uploadFile() (+22 more)
+### Community 47 - "r2.mjs"
+Cohesion: 0.09
+Nodes (68): anglesField(), clientFor(), imageField(), JOBS, landmarksField(), main(), uploadJpeg(), dynamic (+60 more)
 
-### Community 48 - "EventsList.tsx"
-Cohesion: 0.20
-Nodes (10): dynamic, ensureConnection(), EventsPage(), revalidate, ENCUENTRO, EventsList(), fadeUp, FAQS (+2 more)
+### Community 48 - "landingSectionDesign.ts"
+Cohesion: 0.08
+Nodes (36): CourseEscuelaComunidad(), CourseEscuelaEntrenamiento(), CourseHighlights(), CourseHighlightsProps, TimelineHighlightItem, OutcomeEntry, sectionMainTitle, ENCUENTRO (+28 more)
 
-### Community 49 - "coherenceTrackingModel.js"
-Cohesion: 0.16
-Nodes (18): loadEnv(), main(), POST(), getWeekNumber(), POST(), GET(), POST(), POST() (+10 more)
+### Community 49 - "EscuelaEntrenar.tsx"
+Cohesion: 0.08
+Nodes (31): hubBody, EscuelaAprender(), estadoLabel(), Producto, Clase, claseNombre(), claseThumb(), EscuelaEntrenar() (+23 more)
 
-### Community 50 - "AdminDashboardTopBar.tsx"
-Cohesion: 0.11
-Nodes (17): adminNav, AdminNavGroup, AdminNavItem, findAdminNavItem(), Icon, ADMIN_THEME_KEY, AdminTheme, AdminDashboardSideBar() (+9 more)
+### Community 50 - "MiniSpinner.tsx"
+Cohesion: 0.07
+Nodes (16): filters, filters, classModules, filters, classModules, filters, AllClasses(), AllClassesProps (+8 more)
 
 ### Community 51 - "What You Must Do When Invoked"
 Cohesion: 0.08
 Nodes (24): For /graphify add and --watch, For /graphify query, For the commit hook and native CLAUDE.md integration, For --update and --cluster-only, /graphify, Honesty Rules, Interpreter guard for subcommands, Part A - Structural extraction for code files (+16 more)
 
-### Community 52 - "CourseLibrary.tsx"
-Cohesion: 0.11
-Nodes (19): Props, Props, CourseContentHubView(), extractVimeoId(), BibliotecaData, CourseLibrary(), CourseResourceView(), ease (+11 more)
+### Community 52 - "inPersonClassModel.js"
+Cohesion: 0.13
+Nodes (13): POST(), DELETE(), fetchCache, GET(), revalidate, fetchCache, GET(), revalidate (+5 more)
 
-### Community 53 - "siteMetadata.ts"
-Cohesion: 0.12
-Nodes (9): metadata, metadata, metadata, dynamic, metadata, GLOBAL_SITE_KEYWORDS, GLOBAL_SITE_TITLE, globalSiteMetadata (+1 more)
-
-### Community 54 - "mentoria/consulta/page.tsx"
-Cohesion: 0.09
-Nodes (21): boxVariants, buildWhatsappFull(), fieldClass(), FormErrors, FormState, initialState, MENTORSHIP_PLAN_WHAT_YOU_GET, MentorshipConsultaPage() (+13 more)
-
-### Community 55 - "redirectQueue.ts"
+### Community 53 - "[id]/status/route.ts"
 Cohesion: 0.10
-Nodes (30): dynamic, HeaderCoursesMenu(), HeaderCoursesMenuProps, resolveCourseContenidoHref(), UserCourseNavItem, HeaderUnified(), Props, AUTH_PATHS (+22 more)
+Nodes (17): fetchCache, GET(), MentorshipRequest, revalidate, MentorshipRequest, PATCH(), MentorshipRequest, PATCH() (+9 more)
 
-### Community 56 - "requests.ts"
-Cohesion: 0.15
-Nodes (16): AddResources(), Props, ClassResources(), Props, FileUploader(), Props, LinkUploader(), Props (+8 more)
+### Community 54 - "mentorshipCuerpoAutonomoDiscount.ts"
+Cohesion: 0.07
+Nodes (65): AdminMentorshipPlansPage(), AdminMentorshipPlansPage(), GET(), hasActivePaymentLinks(), plainPriceEntry(), resolveActivePlan(), resolveOrigin(), resolveSessionUser() (+57 more)
 
-### Community 57 - "react"
-Cohesion: 0.15
-Nodes (14): react, react, WeeklyPathPageContent(), format(), Props, Youtube(), WeeklyPathSidebar(), PlayerControls() (+6 more)
+### Community 55 - "cursoPaths.ts"
+Cohesion: 0.10
+Nodes (39): HeaderCoursesMenu(), HeaderCoursesMenuProps, resolveCourseContenidoHref(), UserCourseNavItem, CourseTrainingNav(), EscuelaNavSection, Props, Attempt (+31 more)
+
+### Community 56 - "linkInBioProducts.ts"
+Cohesion: 0.22
+Nodes (18): cursoCreatedSortTime(), eventoFechaSortTime(), getCursoSlug(), isEventoVigente(), mapProductsForLinkInBio(), MapProductsForLinkInBioOptions, mentoriaSortRank(), pickFeaturedCursoRaw() (+10 more)
+
+### Community 57 - "individualClassModel.js"
+Cohesion: 0.04
+Nodes (52): InitialData, Page(), PageProps, InitialData, Page(), PageProps, extractVimeoId(), fetchCache (+44 more)
 
 ### Community 58 - "Mentorship.tsx"
 Cohesion: 0.09
-Nodes (25): Mentorship(), MentorshipBio, MentorshipCTA, MentorshipFAQ, MentorshipIncludes, MentorshipIsForYou, MentorshipLiveOffer, MentorshipPlans (+17 more)
+Nodes (26): Mentorship(), MentorshipBio, MentorshipCTA, MentorshipFAQ, MentorshipIncludes, MentorshipIsForYou, MentorshipLiveOffer, MentorshipPlans (+18 more)
 
 ### Community 59 - "mentorshipLiveOffer.ts"
 Cohesion: 0.10
-Nodes (29): loadEnv(), main(), faqs, liveMonthly, liveQuarterly, liveQuarterlyMonthly, liveSavings, MentorshipLiveOffer() (+21 more)
+Nodes (31): loadEnv(), main(), faqs, liveMonthly, liveQuarterly, liveQuarterlyMonthly, liveSavings, MentorshipLiveOffer() (+23 more)
 
-### Community 60 - "mentorshipUser.ts"
-Cohesion: 0.15
-Nodes (26): dynamic, GET(), iso(), AccountProgramsSection(), formatAccountDate(), ProgramCard, formatDate(), ProfileMentorshipSection() (+18 more)
+### Community 60 - "accountDashboard.ts"
+Cohesion: 0.08
+Nodes (44): dynamic, GET(), iso(), MentorshipSpace(), Profile(), formatDate(), ProfileMentorshipSection(), ProfileSkeleton() (+36 more)
+
+### Community 61 - "cursoCommunitySnippet.ts"
+Cohesion: 0.20
+Nodes (9): dynamic, GET(), CursoNavItem, dynamic, GET(), Props, CursoCommunitySnippet, getCursoCommunitySnippet() (+1 more)
+
+### Community 62 - "FreeSequentialClassPractice.tsx"
+Cohesion: 0.17
+Nodes (12): FreeSequentialClassPractice(), FreeSequentialCtaPayload, isDirectVideoUrl(), LoadState, NavClase, Practice, Props, ClaseDescripcionCampos (+4 more)
 
 ### Community 63 - "🚀 Queries para Producción - MForMove"
 Cohesion: 0.09
@@ -691,33 +782,37 @@ Nodes (22): 1. **Poblar Preguntas Frecuentes**, 1. **Verificar FAQ**, 2. **Proba
 Cohesion: 0.11
 Nodes (15): crearCurso(), crearInscripcionYProgreso(), crearResena(), crearUsuarios(), limpiarDatos(), loadEnv(), loadModules(), seed() (+7 more)
 
-### Community 65 - "status/route.ts"
+### Community 65 - "cursoLanding.ts"
+Cohesion: 0.09
+Nodes (26): CursoClaseContenidoFields(), Props, COURSE_CLASS_MATERIALS, CourseClassDocument, CourseClassFields, CourseClassMaterial, CURSO_BETWEEN_HERO_PARRAFOS, CURSO_FAQ_PRESETS (+18 more)
+
+### Community 66 - "training-program/route.ts"
+Cohesion: 0.12
+Nodes (30): dynamic, GET(), loadCurso(), POST(), PUT(), requireAdmin(), serializeProgram(), adminGate() (+22 more)
+
+### Community 67 - "bio/page.tsx"
+Cohesion: 0.16
+Nodes (14): dynamic, GET(), runtime, BioPage(), dynamic, fetchCache, metadata, revalidate (+6 more)
+
+### Community 68 - "emailService.ts"
+Cohesion: 0.03
+Nodes (53): extractVimeoId(), fetchCache, POST(), revalidate, toVimeoUrl(), POST(), COUNTRY_TO_TZ, dynamic (+45 more)
+
+### Community 69 - "cursoAppNav.ts"
 Cohesion: 0.10
-Nodes (17): fetchCache, GET(), MentorshipRequest, revalidate, MentorshipRequest, PATCH(), MentorshipRequest, PATCH() (+9 more)
-
-### Community 67 - "app/biblioteca/page.tsx"
-Cohesion: 0.10
-Nodes (13): classes, classModules, filters, classes, classModules, filters, classes, classModules (+5 more)
-
-### Community 68 - "updateProduct/route.js"
-Cohesion: 0.23
-Nodes (11): dynamic, GET(), PUT(), uploadToCloudinary(), getCursoCommunitySnippet(), extractWhatsappInviteLink(), InvitacionGrupoSource, pickInvitacion() (+3 more)
-
-### Community 69 - "emailService.ts"
-Cohesion: 0.11
-Nodes (13): buildWelcomeCourseCommunityBlock(), EMAIL_BRAND, EMAIL_BTN_OUTLINE(), EMAIL_BTN_PRIMARY(), EMAIL_BTN_WHATSAPP(), EMAIL_SUBSECTION_LABEL(), EMAIL_SUBSECTION_TITLE(), EmailConfig (+5 more)
+Nodes (34): HeaderUnified(), Props, CURSO_APP_NAV_ICONS, IconProps, NavLockIcon(), CursoAppShell(), CursoAppShellNestedContext, Props (+26 more)
 
 ### Community 70 - "rules"
 Cohesion: 0.10
 Nodes (20): extends, plugins, rules, camelcase, eqeqeq, no-unneeded-ternary, no-unused-expressions, no-unused-vars (+12 more)
 
-### Community 71 - "LoginForm.tsx"
-Cohesion: 0.08
-Nodes (24): Page(), Page(), Page(), Page(), AlertComponent(), Props, transition, AuthSkeleton() (+16 more)
+### Community 71 - "MercadoPagoPaymentBrick.tsx"
+Cohesion: 0.29
+Nodes (9): BRAND, ensureMercadoPagoInit(), friendlyBrickError(), isTestPublicKey, MercadoPagoBrickFormData, MercadoPagoPaymentBrick(), MercadoPagoPaymentBrickProps, MP_BRICK_CUSTOMIZATION (+1 more)
 
-### Community 72 - "coursePaymentWarn"
-Cohesion: 0.11
-Nodes (40): GET(), PAID_DLOCAL_STATUSES, POST(), resolveProductId(), runtime, POST(), POST(), resolvePaymentId() (+32 more)
+### Community 72 - "incorporacion/bitacora-base/page.tsx"
+Cohesion: 0.12
+Nodes (17): BitacoraBasePageContent(), VideoData, BitacoraBasePageContent(), VideoData, WeeklyPathPageContent(), BitacoraBaseSkeleton(), CoherenceCelebrationModal(), CoherenceCelebrationModalProps (+9 more)
 
 ### Community 73 - "Endpoint Generator"
 Cohesion: 0.10
@@ -728,28 +823,32 @@ Cohesion: 0.13
 Nodes (14): ⚠️ Actualización — bug real encontrado y corregido en `regenerateSuscripcionPaymentLinks`, Admin (creación/edición de curso), Checkout de Stripe, Contexto del negocio, Control de acceso, Cosas a NO tocar en esta tarea, Cómo encararlo (lo que se llegó a analizar, sin implementar), Fulfillment (otorgar acceso) (+6 more)
 
 ### Community 75 - "getCursoPageTitle"
-Cohesion: 0.13
-Nodes (12): generateMetadata(), Props, generateMetadata(), Props, generateMetadata(), Props, generateMetadata(), Props (+4 more)
+Cohesion: 0.16
+Nodes (10): generateMetadata(), Props, generateMetadata(), Props, generateMetadata(), Props, generateMetadata(), Props (+2 more)
 
 ### Community 76 - "backfillSuscripcionCuerpoAutonomo.js"
 Cohesion: 0.20
 Nodes (8): CONFIRM, IS_PROD, mongoose, Product, ProductSchema, Stripe, User, UserSchema
 
-### Community 77 - "cursoPaths.ts"
-Cohesion: 0.12
-Nodes (24): CURSO_APP_NAV_WIDTH_CLASS, CursoAppShell(), ICONS, Props, CursoLandingProvider(), formatDate(), Payload, PhysicalAssessmentProgress() (+16 more)
+### Community 77 - "free-sequential/[slug]/contenido/route.ts"
+Cohesion: 0.13
+Nodes (22): dynamic, GET(), getSessionUser(), publicPreviewPayload(), classThumbnail(), ClassThumbnailSource, dynamic, GET() (+14 more)
 
-### Community 78 - "Products/PlayerControls.tsx"
-Cohesion: 0.24
-Nodes (7): PlayerControls(), PrettoSlider, Props, SliderVolume, format(), Props, Youtube()
+### Community 78 - "RegisterForm.tsx"
+Cohesion: 0.09
+Nodes (27): OAuthButtons(), OAuthProvider, Props, RegisterStepId, stepVariants, Props, RegisterStepCero(), colourStyles (+19 more)
 
 ### Community 80 - "app/layout.tsx"
-Cohesion: 0.14
-Nodes (12): metadata, dynamic, metadata, dynamic, metadata, ProgressBarProvider(), Providers(), store (+4 more)
+Cohesion: 0.13
+Nodes (13): metadata, dynamic, metadata, dynamic, metadata, ProgressBarProvider(), globalSiteMetadata, Providers() (+5 more)
 
 ### Community 81 - "LinkInBioPage.tsx"
-Cohesion: 0.14
-Nodes (10): LinkInBioColorfulBackdrop(), easeOut, Props, SOCIAL, LINK_IN_BIO_COLUMN_DESKTOP_WIDTH_PX, LINK_IN_BIO_CONTENT_WIDTH_PX, LINK_IN_BIO_DESKTOP_BACKDROP_PUBLIC_ID, LINK_IN_BIO_HERO_PUBLIC_ID (+2 more)
+Cohesion: 0.13
+Nodes (11): LinkInBioColorfulBackdrop(), easeOut, LinkInBioPage(), Props, SOCIAL, LINK_IN_BIO_COLUMN_DESKTOP_WIDTH_PX, LINK_IN_BIO_CONTENT_WIDTH_PX, LINK_IN_BIO_DESKTOP_BACKDROP_PUBLIC_ID (+3 more)
+
+### Community 82 - "InstagramService"
+Cohesion: 0.06
+Nodes (26): GET(), GET(), POST(), POST(), POST(), dynamic, GET(), checkIfAlreadyProcessed() (+18 more)
 
 ### Community 83 - "Architecture Validator"
 Cohesion: 0.11
@@ -759,33 +858,33 @@ Nodes (17): 1. Leer archivos de contexto, 2. Leer el/los archivo(s) objetivo, 3.
 Cohesion: 0.11
 Nodes (17): 1. Leer contexto, 2. Identificar archivos objetivo, 3. Correr validación, 4. Producir el reporte, 5. Esperar decisión del usuario, Anti-Patterns, Capa — Componentes / páginas, Cross-cutting — Code Quality (+9 more)
 
-### Community 85 - "virtualClassModel.js"
-Cohesion: 0.13
-Nodes (13): POST(), DELETE(), fetchCache, GET(), revalidate, fetchCache, GET(), revalidate (+5 more)
+### Community 85 - "LoadingSpinner.tsx"
+Cohesion: 0.05
+Nodes (32): dynamic, fetchCache, revalidate, dynamic, fetchCache, revalidate, ClassesSchedulePage(), ClassesSchedulePage() (+24 more)
 
-### Community 86 - "app/bitacora/page.tsx"
-Cohesion: 0.13
-Nodes (12): CoherenceTracking, DailyContent, Logbook, shapeIcon(), WeeklyContent, WeeklyPathPageContent(), MembershipLoading(), WeeklyPathLoading() (+4 more)
-
-### Community 87 - "MentorshipCheckoutStart.tsx"
-Cohesion: 0.09
-Nodes (45): formatGiftListPrice(), MentorshipAnnualGiftProductsList(), MentorshipAnnualGiftProductsListProps, DlocalQuoteResponse, formatPrice(), MentorshipCheckoutStart(), MentorshipCheckoutStartProps, MercadoPagoPaymentBrick (+37 more)
-
-### Community 88 - "EventDetailPage.tsx"
+### Community 86 - "CursoHome.tsx"
 Cohesion: 0.07
-Nodes (39): EventSuccessPageContent(), EventSuccessProps, EventSuccessPageContent(), EventSuccessProps, ErrorBoundary, Props, State, EventCard() (+31 more)
+Nodes (20): AchievementGlow(), CursoAmbientGlow(), HeatCell(), oliveCellClass(), Reveal(), WEEKDAY_SHORT, ActivityStats, AssessmentNoticePayload (+12 more)
 
-### Community 89 - "getFAQ/route.js"
-Cohesion: 0.28
-Nodes (4): fetchCache, revalidate, Dataset, faqSchema
+### Community 87 - "mentoria/consulta/page.tsx"
+Cohesion: 0.10
+Nodes (19): boxVariants, buildWhatsappFull(), fieldClass(), FormErrors, FormState, initialState, MENTORSHIP_PLAN_WHAT_YOU_GET, MentorshipConsultaPage() (+11 more)
 
-### Community 90 - "aiService.ts"
-Cohesion: 0.18
-Nodes (6): POST(), POST(), EmailContent, EmailData, geminiModel, genAI
+### Community 88 - "routes.ts"
+Cohesion: 0.06
+Nodes (35): EscuelaEmpezarPage(), applyFilters(), IndividualClassesPage(), parseLargoMinutes(), LibraryModulePage(), moduleHasVideo(), applyFilters(), IndividualClassesPage() (+27 more)
 
-### Community 91 - "CourseScheduleCall.tsx"
+### Community 89 - "EventDetailPage.tsx"
+Cohesion: 0.11
+Nodes (31): EventCard(), Props, EventCTA(), Props, EventDescription(), Props, Props, EventHero() (+23 more)
+
+### Community 90 - "CourseClassPractice.tsx"
 Cohesion: 0.15
-Nodes (14): CourseCallCtaBannerProps, containerVariants, CourseScheduleCall(), CourseScheduleCallProps, initialsOf(), itemVariants, resolveHostPhoto(), CURSO_SALES_CALL_BOOKING_URL (+6 more)
+Nodes (14): CourseClassPractice(), extractVimeoId(), isDirectVideoUrl(), Practice, Props, Options, postActivity(), useClassActivityTracking() (+6 more)
+
+### Community 91 - "escuelaWelcomeMail.ts"
+Cohesion: 0.14
+Nodes (21): dynamic, GET(), POST(), readKind(), AccessDates, buildEscuelaWelcomeDateLines(), buildEscuelaWelcomePayload(), claimMail() (+13 more)
 
 ### Community 92 - "Conceptos — Context & Harness Engineering (MMove Course Platform)"
 Cohesion: 0.12
@@ -795,37 +894,37 @@ Nodes (17): Anti-pattern (en un `SKILL.md`), Auto-trigger (skill PROACTIVE), Con
 Cohesion: 0.12
 Nodes (16): iad1, build, env, buildCommand, crons, devCommand, env, NEXT_TELEMETRY_DISABLED (+8 more)
 
-### Community 95 - "stripe/route.ts"
-Cohesion: 0.20
-Nodes (11): POST(), handleCheckoutSessionCompleted(), handlePaymentIntentSucceeded(), POST(), processStripeEvent(), runtime, sendAdminNotification(), sendEventConfirmationEmail() (+3 more)
+### Community 95 - "PremiumMentorshipCards.tsx"
+Cohesion: 0.15
+Nodes (25): formatGiftListPrice(), MentorshipAnnualGiftProductsList(), MentorshipAnnualGiftProductsListProps, formatGiftListPrice(), IncludesAccordionId, IncludesVariant, MentorshipCommitmentCard(), MentorshipMainPlanCard() (+17 more)
 
-### Community 96 - "thumb/[id]/route.ts"
-Cohesion: 0.48
-Nodes (6): ALLOWED_WIDTHS, GET(), linkCache, notFound(), pickWidth(), resolveThumbnailLink()
+### Community 96 - "clases-individuales/[id]/page.tsx"
+Cohesion: 0.18
+Nodes (12): getQuestionsFromClass(), getClassById(), fetchCache, GET(), revalidate, generateMetadata(), Page(), generateMetadata() (+4 more)
 
-### Community 97 - "individualClassModel.js"
-Cohesion: 0.05
-Nodes (45): extractVimeoId(), fetchCache, POST(), revalidate, toVimeoUrl(), buildWeekContentsDetail(), dynamic, formatFirstName() (+37 more)
+### Community 97 - "vimeoMeta.ts"
+Cohesion: 0.04
+Nodes (70): fetchCache, POST(), revalidate, extractVimeoId(), fetchCache, GET(), getFirstTuesdayOfMonth(), getTuesdayForWeek() (+62 more)
 
 ### Community 98 - "Checks"
 Cohesion: 0.12
 Nodes (14): 1. Build limpio, 2. Lint, 3. Sin secretos ni `.env` en el diff, 4. Sin `console.log` de debug, 5. Regla de inputs visibles, 6. Webhooks/pagos tocados, 7. Rutas en/es, 8. Descripción del cambio (+6 more)
 
-### Community 99 - "routes.ts"
-Cohesion: 0.06
-Nodes (42): POST(), applyFilters(), IndividualClassesPage(), parseLargoMinutes(), LibraryModulePage(), moduleHasVideo(), CursoEmpezarPage(), applyFilters() (+34 more)
+### Community 99 - "MainSideBar.tsx"
+Cohesion: 0.08
+Nodes (25): MentoriaEmpezarPage(), metadata, TerminosPage(), IndexSkeleton(), MainSideBar(), Props, CourseCheckoutSkeleton(), CourseCheckoutSkeletonBody() (+17 more)
 
 ### Community 100 - "devDependencies"
 Cohesion: 0.12
-Nodes (17): autoprefixer, eslint-config-next, eslint-plugin-prettier, devDependencies, autoprefixer, eslint-config-next, eslint-plugin-prettier, prettier (+9 more)
+Nodes (17): autoprefixer, eslint, eslint-plugin-jsx-a11y, devDependencies, autoprefixer, eslint, eslint-plugin-jsx-a11y, prettier (+9 more)
 
 ### Community 101 - "Workflow"
 Cohesion: 0.13
 Nodes (13): 1. Identificar comentarios, 2. Armar el paquete de contexto, 3. Separar hechos de suposiciones, 4. Proponer plan (STOP), 5. Implementar tras aprobación, 6. Verificar, 7. Commit, push, responder comentarios, Anti-Patterns (+5 more)
 
-### Community 102 - "courseWelcomeEmailCommunity.ts"
-Cohesion: 0.23
-Nodes (13): buildGoogleCalendarUrl(), CourseWelcomeEmailCommunity, formatGoogleDate(), getEventStartEnd(), resolveCourseWelcomeEmailCommunity(), addDaysToDateStr(), formatOccurrence(), getEventStartUtc() (+5 more)
+### Community 102 - "ToastContext.tsx"
+Cohesion: 0.12
+Nodes (13): ToastContext, ToastContextValue, ToastItem, ToastProvider(), ToastType, typeAccent, typeIcon, typeIconBg (+5 more)
 
 ### Community 103 - "DB Migration"
 Cohesion: 0.14
@@ -855,13 +954,13 @@ Nodes (11): analyzeFiles(), endTime, formatFileSize(), fs, generateCleanupRecomm
 Cohesion: 0.21
 Nodes (11): allImages, analyzeImages(), createOptimizationScript(), endTime, formatFileSize(), fs, generateOptimizationRecommendations(), largeImages (+3 more)
 
-### Community 110 - "CreateInPersonClass.tsx"
-Cohesion: 0.09
-Nodes (18): dynamic, fetchCache, revalidate, ClassType, PageProps, dynamic, fetchCache, revalidate (+10 more)
+### Community 110 - "trainingAccess.mjs"
+Cohesion: 0.83
+Nodes (3): canAccessProduct(), entryVigente(), scopeStudentLogs()
 
-### Community 111 - "curso/[slug]/contenido/route.ts"
-Cohesion: 0.11
-Nodes (31): DELETE(), dynamic, GET(), getSessionUser(), PATCH(), requireAdmin(), dynamic, GET() (+23 more)
+### Community 111 - "Course.tsx"
+Cohesion: 0.09
+Nodes (39): MembershipNavContext, MembershipNavContextValue, MembershipNavProvider, useMembershipNav(), Course(), CourseFAQ, CourseHighlights, CoursePlans (+31 more)
 
 ### Community 112 - "updateCuerpoAutonomoContenido.js"
 Cohesion: 0.20
@@ -884,12 +983,12 @@ Cohesion: 0.17
 Nodes (12): Allowed Writes (lista exhaustiva), Anti-Patterns, Fase 1 — Alcance, Fase 2 — Recolectar señales de fricción, Fase 3 — Cruzar contra `.claude/` antes de proponer, Fase 4 — Umbral de recurrencia, Fase 5 — Reporte, Fase 6 — Aplicar con aprobación, una por una (+4 more)
 
 ### Community 117 - "scripts"
-Cohesion: 0.14
-Nodes (14): scripts, build, create-mentorship-plans, dev, ensure:curso-mp, eslint, format, lint (+6 more)
+Cohesion: 0.13
+Nodes (15): scripts, build, create-mentorship-plans, dev, ensure:curso-mp, eslint, format, lint (+7 more)
 
-### Community 118 - "EditProduct.tsx"
-Cohesion: 0.08
-Nodes (22): dynamic, dynamic, dynamic, Page(), Props, dynamic, CreateFreeSequentialProduct(), slugify() (+14 more)
+### Community 118 - "course/mercadoPagoWebhook/route.ts"
+Cohesion: 0.15
+Nodes (18): GET(), PAID_DLOCAL_STATUSES, POST(), resolveProductId(), runtime, GET(), POST(), resolvePaymentId() (+10 more)
 
 ### Community 119 - "removeUserSubscriptionField.js"
 Cohesion: 0.29
@@ -899,13 +998,13 @@ Nodes (5): CONFIRM, IS_PROD, mongoose, User, UserSchema
 Cohesion: 0.25
 Nodes (8): buildProductDoc(), CONFIRM, CourseClass, CourseClassSchema, main(), mongoose, Product, ProductSchema
 
-### Community 121 - "ClassPage/ClassQuestions.tsx"
-Cohesion: 0.22
-Nodes (8): Props, DeleteAnswer(), Props, DeleteQuestion(), Props, ClassQuestions(), Props, Answer
+### Community 121 - "MoveCrewVideoPlayer.tsx"
+Cohesion: 0.15
+Nodes (17): extractVimeoId(), isDirectVideoUrl(), ModuleClass, ModulePracticePage(), Practice, extractVimeoId(), isDirectVideoUrl(), ModuleClass (+9 more)
 
-### Community 122 - "catalog.mjs"
-Cohesion: 0.20
-Nodes (18): AFTER_INITIAL, ALL_MOMENTS, ANGLE_UNITS, BODY_POINTS, DEFAULT_FOLLOW_UP_DAYS, DEFAULT_QUESTIONS, DEFAULT_TEST_ANGLES, DEFAULT_TESTS (+10 more)
+### Community 122 - "createEscuelaProviderCheckout.ts"
+Cohesion: 0.12
+Nodes (27): GET(), PAID_DLOCAL_STATUSES, POST(), REFUNDED_DLOCAL_STATUSES, REJECTED_DLOCAL_STATUSES, runtime, GET(), POST() (+19 more)
 
 ### Community 123 - "GetMembershipModal.tsx"
 Cohesion: 0.24
@@ -915,13 +1014,13 @@ Nodes (6): Props, AddQuestionQuantity(), Props, AddQuestions(), Props, Props
 Cohesion: 0.10
 Nodes (20): 10. Reglas no negociables aplicables (recordatorio), 1. Resumen, 2. Ambigüedades resueltas durante el refinamiento, 3.1 `Product` (extensión — `src/models/productModel.js`), 3.2 `CourseClass` — REUTILIZADO SIN CAMBIOS (`src/models/courseClassModel.js`), 3.3 `ProductAccess` — NUEVO (`src/models/productAccessModel.js`), 3.4 `CourseClassProgress` — NUEVO (`src/models/courseClassProgressModel.js`), 3. Modelos (+12 more)
 
-### Community 125 - "mentorias/solicitudes/page.tsx"
-Cohesion: 0.21
-Nodes (8): Solicitud, Solicitud, InfoModal(), InfoModalProps, InfoModalField(), InfoModalFieldProps, InfoModalSection(), InfoModalSectionProps
+### Community 125 - "Products/PlayerControls.tsx"
+Cohesion: 0.24
+Nodes (7): PlayerControls(), PrettoSlider, Props, SliderVolume, format(), Props, Youtube()
 
-### Community 126 - "ToastContext.tsx"
-Cohesion: 0.12
-Nodes (13): ToastContext, ToastContextValue, ToastItem, ToastProvider(), ToastType, typeAccent, typeIcon, typeIconBg (+5 more)
+### Community 126 - "cursoPricing.ts"
+Cohesion: 0.11
+Nodes (27): hasMercadoPagoOption(), loadEnv(), main(), parseArgs(), resolveOrigin(), POST(), runtime, GET() (+19 more)
 
 ### Community 127 - "create-pr — Creación de Pull Request"
 Cohesion: 0.18
@@ -943,21 +1042,21 @@ Nodes (10): engines, node, npm, eslintConfig, rules, name, private, no-unused-va
 Cohesion: 0.20
 Nodes (10): allImages, analyzeImages(), endTime, extensionStats, formatFileSize(), fs, largeImages, path (+2 more)
 
-### Community 132 - "EditProductStep1.tsx"
-Cohesion: 0.14
-Nodes (13): EditProductStep1(), Props, LinkInBioImageUpload(), Props, DropzoneProps, ProductImageFields(), Props, LINK_IN_BIO_CARD_ASPECT (+5 more)
+### Community 132 - "vision_wasm_module_internal.js"
+Cohesion: 0.12
+Nodes (15): RFC-2279, RFC-3629, NOTE: In our implementation, st_blocks = Math.ceil(st_size/st_blksize),, NOTE: This is also used as the process return code in shell environments, TODO: check for O_SEARCH? (== search for dir only), NOTE: None of the defaults here are true. We're just returning safe and, TODO: Use mozResponseArrayBuffer, responseStream, etc. if available., TODO: in theory we should write to the winsize struct that gets (+7 more)
 
 ### Community 133 - "updateQueIncluyeModulos.js"
 Cohesion: 0.29
 Nodes (5): CONFIRM, MODULOS, mongoose, Product, ProductSchema
 
-### Community 134 - "weeklyLogbookModel.js"
-Cohesion: 0.11
-Nodes (17): fetchCache, GET(), revalidate, fetchCache, GET(), revalidate, extractVimeoId(), fetchCache (+9 more)
+### Community 134 - "virtualClassModel.js"
+Cohesion: 0.13
+Nodes (13): POST(), DELETE(), fetchCache, GET(), revalidate, fetchCache, GET(), revalidate (+5 more)
 
-### Community 135 - "latestPublishedCurso.ts"
-Cohesion: 0.28
-Nodes (9): dynamic, GET(), BioPage(), MembershipPage(), createdSortTime(), getLatestPublishedCursoPayload(), publicationSortTime(), IndexLatestCursoModulo (+1 more)
+### Community 135 - "normalizeCursoLandingConfig"
+Cohesion: 0.10
+Nodes (50): DELETE(), dynamic, GET(), getSessionUser(), PATCH(), requireAdmin(), dynamic, GET() (+42 more)
 
 ### Community 136 - "Deployment & Runtime Model — MMove Course Platform"
 Cohesion: 0.20
@@ -983,13 +1082,13 @@ Nodes (9): compilerOptions, baseUrl, paths, include, @components/*, @config, ./c
 Cohesion: 0.20
 Nodes (7): contenidoModulosMerged, cursoConfigFromForm, cursoConfigParaGuardar, documentoMongo, invitacionResolved, productData, totalClases
 
-### Community 143 - "Footer.tsx"
-Cohesion: 0.06
-Nodes (28): Page(), Page(), Props, Footer(), Header(), Banner(), IndexSkeleton(), MainSideBarDash() (+20 more)
+### Community 143 - "CourseScheduleCall.tsx"
+Cohesion: 0.16
+Nodes (13): CourseCallCtaBannerProps, containerVariants, CourseScheduleCall(), CourseScheduleCallProps, initialsOf(), itemVariants, resolveHostPhoto(), CURSO_SALES_CALL_BOOKING_URL (+5 more)
 
-### Community 144 - "store.mjs"
-Cohesion: 0.19
-Nodes (14): GET(), iso(), currentWindow(), consentForProduct(), ensureAssessmentIndexes(), ensureOpenNotices(), loadStudentState(), noticeCopy() (+6 more)
+### Community 144 - "training-media/route.ts"
+Cohesion: 0.21
+Nodes (18): dynamic, GET(), POST(), requireAdmin(), dynamic, GET(), programHasKey(), clientFor() (+10 more)
 
 ### Community 145 - "InfoModal"
 Cohesion: 0.67
@@ -1003,21 +1102,21 @@ Nodes (9): Agente (subagente), `AGENTS.md` (y `AGENTS-backend.md` / `AGENTS-fron
 Cohesion: 0.22
 Nodes (8): graphify reference: extra exports and benchmark, Step 6b - Wiki (only if --wiki flag), Step 7 - Neo4j export (only if --neo4j or --neo4j-push flag), Step 7a - FalkorDB export (only if --falkordb or --falkordb-push flag), Step 7b - SVG export (only if --svg flag), Step 7c - GraphML export (only if --graphml flag), Step 7d - MCP server (only if --mcp flag), Step 8 - Token reduction benchmark (only if total_words > 5000)
 
-### Community 148 - "event-reminder/route.ts"
-Cohesion: 0.36
-Nodes (8): COUNTRY_TO_TZ, dynamic, formatEventInUserTz(), GET(), getEventStartUtc(), getTimezoneForUser(), getTodayInUruguay(), isSameDate()
+### Community 148 - "useToast.ts"
+Cohesion: 0.04
+Nodes (52): ClassType, PageProps, ClassType, PageProps, emptyPlan, levels, MentorshipPlan, MentorshipPlanPagoOption (+44 more)
 
-### Community 149 - "FreeSequentialProductList.tsx"
-Cohesion: 0.33
-Nodes (4): ContenidoResponse, FreeSequentialClase, FreeSequentialProductList(), Props
+### Community 149 - "CuentaShell.tsx"
+Cohesion: 0.20
+Nodes (14): CuentaLayout(), loginRedirectUrl(), AdminThemeToggle(), Props, ADMIN_THEME_KEY, AdminTheme, useAdminTheme(), Props (+6 more)
 
 ### Community 150 - "updateCuerpoAutonomoLandingComercial.js"
 Cohesion: 0.19
 Nodes (13): applyEnv(), BLOQUES, buildSet(), CONFIRM, FAQ, HIGHLIGHT_COPY, imageAt(), main() (+5 more)
 
-### Community 151 - "MiniSpinner.tsx"
-Cohesion: 0.13
-Nodes (5): filters, AllClasses(), AllClassesProps, formatTime(), MiniLoadingSpinner()
+### Community 151 - "react"
+Cohesion: 0.15
+Nodes (14): react, react, WeeklyPathPageContent(), format(), Props, Youtube(), WeeklyPathSidebar(), PlayerControls() (+6 more)
 
 ### Community 152 - "Backend Context — MMove Course Platform"
 Cohesion: 0.25
@@ -1047,21 +1146,21 @@ Nodes (7): axios, checkExistingPlans(), createAllPlans(), createPlan(), main(), 
 Cohesion: 0.25
 Nodes (6): CONFIRM, FAQ, IS_PROD, mongoose, Product, ProductSchema
 
-### Community 159 - "membership-events/[id]/calendar/route.js"
-Cohesion: 0.43
-Nodes (7): buildGoogleCalendarUrl(), buildIcsContent(), fetchCache, formatGoogleDate(), GET(), getEventStartEnd(), revalidate
+### Community 159 - "ClassMaterialIcon.tsx"
+Cohesion: 0.12
+Nodes (8): CLASS_MATERIAL_KEYS, CLASS_MATERIAL_LABELS, ClassMaterialIconProps, ClassMaterialKey, iconBase, ICONS, IconSvgProps, stroke
 
-### Community 160 - "config/route.js"
-Cohesion: 0.06
-Nodes (24): getProductByName(), GET(), dynamic, fetchCache, GET(), getOrCreateConfig(), MENTORIA_STRING_FIELDS, PUT() (+16 more)
+### Community 160 - "abort"
+Cohesion: 0.14
+Nodes (14): abort(), assert(), createLazyFile(), createWasm(), findWasmBinary(), forceLoadFile(), getBinarySync(), getMouseWheelDelta() (+6 more)
 
-### Community 161 - "moveCrewEventModel.js"
-Cohesion: 0.29
-Nodes (5): fetchCache, POST(), requireAdmin(), revalidate, moveCrewEventSchema
+### Community 161 - "redirectQueue.ts"
+Cohesion: 0.15
+Nodes (20): AUTH_PATHS, fetchWelcomePending(), MEMBERSHIP_ONBOARDING_EXCLUDED, OnboardingChecker(), AccountForm(), Props, ProfileHeader(), useLogout() (+12 more)
 
-### Community 162 - "request-transfer-details/route.ts"
-Cohesion: 0.39
-Nodes (6): formatAmount(), POST(), runtime, buildCourseTransferWhatsAppUrl(), CURSO_TRANSFERENCIA_BANCARIA, CURSO_TRANSFERENCIA_WHATSAPP_PHONE
+### Community 162 - "(plataforma)/bitacora/page.tsx"
+Cohesion: 0.14
+Nodes (12): CoherenceTracking, DailyContent, Logbook, shapeIcon(), WeeklyContent, WeeklyPathPageContent(), CoherenceInfoModal(), CoherenceInfoModalProps (+4 more)
 
 ### Community 163 - "motion.js"
 Cohesion: 0.25
@@ -1083,33 +1182,33 @@ Nodes (7): Contexto importante: este `.claude/` arrancó sin historial, Dónde v
 Cohesion: 0.29
 Nodes (6): Contexto y Propósito, Estado Actual (Noviembre 2025), Próximos Pasos Inmediatos, Riesgos / Oportunidades, Roadmap Fases, Roadmap Plataforma de Cursos
 
-### Community 168 - "PhysicalAssessmentAdmin.tsx"
+### Community 168 - "AssessmentPhotoCapture.tsx"
 Cohesion: 0.15
-Nodes (10): AssessmentVideoField(), Item, AngleDef, Definition, MAIL_LABEL, Option, PhysicalAssessmentAdmin(), Question (+2 more)
+Nodes (10): AssessmentPhotoCapture, AssessmentPhotoCaptureHandle, BodySide, PhotoMeta, AssessmentPhotoGuide(), guideLines(), KNOWN_POSES, AssessmentPhotoThumb() (+2 more)
 
-### Community 169 - "getPlans/route.js"
-Cohesion: 0.50
-Nodes (4): fetchCache, GET(), revalidate, habitualMentorshipQuery()
+### Community 169 - "pageMetadata.ts"
+Cohesion: 0.15
+Nodes (4): metadata, metadata, metadata, metadata
 
-### Community 170 - "test-payments/route.ts"
+### Community 170 - "stripeConfig.ts"
 Cohesion: 0.11
-Nodes (27): devOnly(), fetchDlocalPayment(), GET(), PAID_DLOCAL_STATUSES, POST(), runtime, PAID_DLOCAL_STATUSES, POST() (+19 more)
+Nodes (13): dynamic, updateCourseSubscriptionStatus(), CreateEventProductWithPricesParams, PreciosEvento, POST(), stripe, createStripeClient(), getStripe() (+5 more)
 
-### Community 171 - "membership-events/[id]/route.js"
-Cohesion: 0.38
-Nodes (5): DELETE(), fetchCache, PATCH(), requireAdmin(), revalidate
+### Community 171 - "authOptions.js"
+Cohesion: 0.18
+Nodes (14): auth(), handler, rememberAppleName(), cached, getAppleClientSecret(), isAppleConfigured(), isGoogleConfigured(), normalizePrivateKey() (+6 more)
 
 ### Community 172 - "module-classes/complete/route.js"
 Cohesion: 0.38
 Nodes (5): GET(), getAuthUser(), POST(), revalidate, moduleClassCompletionSchema
 
-### Community 173 - "move-crew-events/[id]/route.js"
+### Community 173 - "EditUser.tsx"
 Cohesion: 0.38
-Nodes (5): DELETE(), fetchCache, PATCH(), requireAdmin(), revalidate
+Nodes (4): colourStyles, Props, purchased, rols
 
-### Community 174 - "UserCoursesSection.tsx"
-Cohesion: 0.47
-Nodes (5): courseContenidoHref(), formatDate(), paymentLabel, UserCourse, UserCoursesSection()
+### Community 174 - "escuelaAccessRules.mjs"
+Cohesion: 0.20
+Nodes (13): accessStartsAtOf(), caPurchaseGrantsEscuelaCompat(), CUERPO_AUTONOMO_SLUG, cursoSlugFromProducto(), isAccessEntryAssigned(), isAccessEntryVigente(), isCuerpoAutonomoEntry(), productoIdString() (+5 more)
 
 ### Community 175 - "src/middleware.ts"
 Cohesion: 0.38
@@ -1131,31 +1230,19 @@ Nodes (5): Cómo verificar un cambio acá, En code review / pre-PR, Estado de te
 Cohesion: 0.33
 Nodes (6): Cambios de esquema de Mongo, Elegir el área correcta primero, Procedimientos específicos del proyecto (no documentados en otro lado), Router de tareas, Verificar antes de dar por terminado, Workflows — MMove Course Platform
 
-### Community 181 - "CursoRecursosAdicionalesEditor.tsx"
-Cohesion: 0.22
-Nodes (12): CloudinaryFileField(), dropzoneAccept(), Props, CursoRecursosAdicionalesEditor(), freshId(), Props, resourceDetail(), resourceLabel() (+4 more)
-
-### Community 182 - "BitacoraNavigator.tsx"
-Cohesion: 0.19
-Nodes (9): BitacoraNavigator(), Logbook, CourseFeaturesNav(), CourseFeaturesNavProps, ProfileCommunitySection(), Props, WHATSAPP_BUTTON_COLOR, WHATSAPP_GROUP_LINK (+1 more)
+### Community 181 - "goniometer.mjs"
+Cohesion: 0.17
+Nodes (23): AssessmentGoniometer(), angleFromNormalized(), angleFromPixels(), clamp01(), cleanPoint(), framingHint(), JOINT_CONFIDENCE, landmark() (+15 more)
 
 ### Community 183 - "setCuerpoAutonomoSubscriptionMode.js"
 Cohesion: 0.33
 Nodes (6): CONFIRM, CURSO_CONFIG_PATHS_FROM_DEV, getPath(), main(), mongoose, ProductSchema
 
-### Community 184 - "InstagramAnalyzer.tsx"
+### Community 185 - "uploadAssessmentOfficialVideos.mjs"
 Cohesion: 0.21
-Nodes (9): CopywritingAssistantProps, InstagramAnalyzerProps, initialState, InstagramVideo, instagramVideosSlice, InstagramVideosState, InstagramAnalysis, InstagramMedia (+1 more)
+Nodes (12): clientFor(), JOBS, main(), ONLY, run(), SKIP_TRANSCODE, TMP_DIR, transcode() (+4 more)
 
-### Community 185 - "AssessmentPhotoCapture.tsx"
-Cohesion: 0.29
-Nodes (6): AssessmentPhotoCapture(), PhotoMeta, AssessmentPhotoGuide(), AssessmentPhotoThumb(), compressAssessmentPhoto(), loadImage()
-
-### Community 186 - "FreeSequentialClassPractice.tsx"
-Cohesion: 0.06
-Nodes (33): extractVimeoId(), isDirectVideoUrl(), ModuleClass, ModulePracticePage(), Practice, extractVimeoId(), isDirectVideoUrl(), ModuleClass (+25 more)
-
-### Community 187 - "simulate-curso-create-full.mjs"
+### Community 186 - "simulate-curso-create-full.mjs"
 Cohesion: 0.17
 Nodes (10): clasesPorModulo, courseClassesToCreate, cursoConfigFromForm, cursoConfigParaGuardar, existingCfg, invitacionGrupoResolved, mergedAfterStripe, productData (+2 more)
 
@@ -1211,17 +1298,17 @@ Nodes (3): Caso 1 — Comentario ambiguo sobre lógica de negocio de pagos, EVAL
 Cohesion: 0.67
 Nodes (3): GET(), obtenerTipoCambioDeAPI(), stripe
 
-### Community 205 - "CreateClass"
-Cohesion: 0.17
-Nodes (6): filters, classModules, filters, classModules, filters, CreateClass()
+### Community 205 - "entrenamiento/route.ts"
+Cohesion: 0.13
+Nodes (22): dynamic, GET(), getSessionUser(), POST(), isEscuelaTrainingSlug(), codesOf(), completionsFromLogs(), isOptionalChallenge() (+14 more)
 
 ### Community 209 - "openai.ts"
 Cohesion: 0.50
 Nodes (3): configuration, { Configuration, OpenAIApi }, openai
 
-### Community 210 - "physicalAssessmentModel.js"
-Cohesion: 0.13
-Nodes (11): arg(), main(), shiftAssessmentClock(), shiftDate(), mailSchema, answerSchema, assessmentSchema, photoMetaSchema (+3 more)
+### Community 210 - "PhysicalAssessmentAdmin.tsx"
+Cohesion: 0.10
+Nodes (18): AngleDef, AssessmentExampleEditor(), firstAngle(), Landmarks, Test, AssessmentVideoField(), Item, AngleDef (+10 more)
 
 ### Community 211 - "types/index.ts"
 Cohesion: 0.50
@@ -1231,213 +1318,425 @@ Nodes (3): ApiResponse, ContactFormData, Lead
 Cohesion: 0.83
 Nodes (3): extractPrivateTokenFromEmbed(), getCachedVimeoVideoInfo(), POST()
 
-### Community 220 - "month/route.js"
-Cohesion: 0.30
-Nodes (11): applyPerContentUnlock(), extractVimeoId(), fetchCache, GET(), getFirstTuesdayOfMonth(), getThursdayOfWeek(), getTuesdayForWeek(), getWeekNumberForDate() (+3 more)
+### Community 219 - "mentorshipCta.ts"
+Cohesion: 0.20
+Nodes (10): MentorshipApplyButton(), MentorshipApplyButtonProps, MentorshipApplyButtonVariant, variantClasses, MentorshipApplyLink(), MentorshipApplyLinkProps, MentorshipBannerCarousel(), MenuItemId (+2 more)
 
-### Community 221 - "scheduleMoveCrewReminders.js"
-Cohesion: 0.27
-Nodes (10): cancelExistingRemindersForLogbook(), COUNTRY_TO_TZ, eventStartUtc(), formatEventInUserTz(), formatFirstName(), getFirstTuesdayOfMonth(), getTimezoneForUser(), getTuesdayForWeek() (+2 more)
+### Community 220 - "updateEscuelaLandingCopy.js"
+Cohesion: 0.22
+Nodes (10): BLOQUES, buildSet(), CONFIRM, FAQ, HIGHLIGHT_COPY, imageAt(), main(), mongoose (+2 more)
+
+### Community 221 - "resolveAuthUserIdFromCookies"
+Cohesion: 0.10
+Nodes (24): cancelStripeSubscription(), deleteStripeSubscription(), mailchimpClient, PUT(), createStripeSubscription(), PUT(), GET(), runtime (+16 more)
+
+### Community 222 - "createEscuelaPaymentLinksTest.js"
+Cohesion: 0.36
+Nodes (9): axios, CONFIRM, createDlocalLinks(), createMercadoPagoLinks(), createStripeLinks(), main(), mongoose, Stripe (+1 more)
+
+### Community 223 - "formatCursoOfferBlocksForEmail.ts"
+Cohesion: 0.38
+Nodes (5): CursoOfferBlockEmailItem, formatOfferBlockTitle(), mapOfferBlocksForEmail(), WelcomeCourseEmailPreviewData, CursoOfferBlock
 
 ### Community 243 - "duplicateLaboratorioDelCuerpoToProduction.js"
 Cohesion: 0.24
 Nodes (9): buildClaseDocs(), buildProductDoc(), CONFIRM, CourseClass, CourseClassSchema, main(), mongoose, Product (+1 more)
 
-### Community 244 - "elegir-plan/page.tsx"
-Cohesion: 0.24
-Nodes (6): fetchCache, revalidate, fetchCache, revalidate, MembershipPaused(), SelectPlan()
+### Community 244 - "fulfillEscuelaPurchase.ts"
+Cohesion: 0.26
+Nodes (12): main(), loadSchool(), retryFailedEscuelaWelcome(), sendEscuelaWelcomeForUser(), alreadyHasPaymentId(), applyEscuelaPaymentEvent(), EscuelaPaymentEvent, findCheckout() (+4 more)
 
-### Community 245 - "schedule.mjs"
-Cohesion: 0.33
-Nodes (8): addDays(), attemptOf(), dueEmails(), earlier(), listWindows(), manualOpen(), REMINDER_DAYS, studentStatus()
-
-### Community 246 - "WeeklyPathNavigator.tsx"
-Cohesion: 0.23
-Nodes (11): CursoNavItem, WeeklyPathNavigator(), BootstrapState, CursoCheckoutPayload, fetchCursoCheckout(), hasUserToken(), useCursoEmpezarBootstrap(), fetchOwnedCursoRedirectPath() (+3 more)
-
-### Community 247 - "Billing.tsx"
-Cohesion: 0.42
-Nodes (5): getUserBills(), Page(), Page(), Billing(), Props
-
-### Community 258 - "AdminUsers.tsx"
-Cohesion: 0.28
-Nodes (6): DeleteUser(), Props, Props, Column, DataTable(), DataTableProps
-
-### Community 261 - "formatTitleCaseWords"
-Cohesion: 0.13
-Nodes (21): CursoNavItem, dynamic, GET(), CursoLandingPayload, CursoNombrePage(), CursoNombrePageProps, CourseLandingSkeleton(), assessmentProgramCard() (+13 more)
-
-### Community 264 - "MentorshipIsForYou.tsx"
+### Community 245 - "CursoRecursosAdicionalesEditor.tsx"
 Cohesion: 0.22
-Nodes (3): IS_FOR_YOU, METHOD_PILLARS, PRACTICE_FOCUS
+Nodes (12): CloudinaryFileField(), dropzoneAccept(), Props, CursoRecursosAdicionalesEditor(), freshId(), Props, resourceDetail(), resourceLabel() (+4 more)
+
+### Community 246 - "siteMetadata.ts"
+Cohesion: 0.15
+Nodes (6): metadata, metadata, dynamic, metadata, GLOBAL_SITE_KEYWORDS, SITE_URL
+
+### Community 247 - "LoginForm.tsx"
+Cohesion: 0.18
+Nodes (18): Page(), Page(), AlertComponent(), Props, transition, AuthPageShell(), Props, AuthSkeleton() (+10 more)
+
+### Community 248 - "finishPlatformLogin.ts"
+Cohesion: 0.12
+Nodes (21): completeOAuthSession(), CompletePayload, OAuthSessionBridge(), stripAuthParams(), LoginForm(), safeCallbackPath(), LoginModal(), Register() (+13 more)
+
+### Community 258 - "eventos/[name]/success/page.tsx"
+Cohesion: 0.15
+Nodes (8): EventSuccessPageContent(), EventSuccessProps, EventSuccessPageContent(), EventSuccessProps, ErrorBoundary, Props, State, getLocationDisplayName()
+
+### Community 259 - "seedEscuelaOnlineTest.js"
+Cohesion: 0.32
+Nodes (7): BLOQUES, buildLandingConfig(), CONFIRM, FAQ, imageAt(), main(), mongoose
+
+### Community 260 - "cursoBienvenidaPendiente.ts"
+Cohesion: 0.21
+Nodes (10): GET(), runtime, POST(), runtime, CURSO_BIENVENIDA_PENDIENTE_COOKIE, CursoAdquiridoEntry, CursoBienvenidaPendienteInfo, findCursoBienvenidaPendiente() (+2 more)
+
+### Community 261 - "[cursoNombre]/empezar/page.tsx"
+Cohesion: 0.23
+Nodes (11): CursoEmpezarPage(), CursoEmpezarPageProps, BootstrapState, CursoCheckoutPayload, fetchCursoCheckout(), hasUserToken(), useCursoEmpezarBootstrap(), fetchOwnedCursoRedirectPath() (+3 more)
+
+### Community 263 - "AdminEscuelaEntrenamientos.tsx"
+Cohesion: 0.27
+Nodes (8): AdminEscuelaEntrenamientos(), Clase, Cohorte, emptyClase(), Periodo, toDateInput(), uid(), VideoOption
+
+### Community 264 - "CUERPO_AUTONOMO_COURSE_SLUG"
+Cohesion: 0.09
+Nodes (30): CursoDesbloqueaPage(), VALID, BienvenidaPage(), BienvenidaPage(), PostHogProvider(), CourseContentHubCommunity(), CourseHubComunidad, Props (+22 more)
 
 ### Community 265 - "Handoff — Cuerpo Autónomo: funnel de venta por llamada"
 Cohesion: 0.25
 Nodes (7): Contexto del negocio, Handoff — Cuerpo Autónomo: funnel de venta por llamada, ⚠️ Lo primero que hay que entender: nada de esto está desplegado todavía, Pendiente / a criterio de quien retome esto, Qué cambió en código (local, sin commitear), Qué cambió en datos (ya aplicado, dev **y** producción), Qué falta para que esto se vea en producción
 
-### Community 266 - "bio/page.tsx"
-Cohesion: 0.16
-Nodes (14): dynamic, GET(), runtime, dynamic, fetchCache, metadata, revalidate, LinkInBioPage() (+6 more)
+### Community 266 - "AssessmentComparisonEditor.tsx"
+Cohesion: 0.19
+Nodes (13): AngleDef, AssessmentComparisonEditor(), firstAngleValue(), Landmarks, MeasuredPhoto(), AssessmentFramePicker(), jpegFromFile(), jpegFromVideo() (+5 more)
 
-### Community 267 - "AdmimDashboardLayout.tsx"
-Cohesion: 0.05
-Nodes (40): AutoGeneratedEmail, AutoGeneratedEmail, ContentType, CreateBitacoraPage(), emptyContentItem(), WeekContent, WeekContentItem, ContentType (+32 more)
+### Community 267 - "connectDB"
+Cohesion: 0.03
+Nodes (77): createTransformationalProgram(), programaTransformacional, Page(), Page(), Page(), Page(), Page(), Page() (+69 more)
 
-### Community 268 - "mongodb.js"
-Cohesion: 0.22
-Nodes (3): authOptions, stripe, options
+### Community 268 - "quests.ts"
+Cohesion: 0.21
+Nodes (12): dynamic, GET(), PATCH(), processWeekFromInitial(), evaluateCondition(), getQuestsForUser(), markQuestCompletionSeen(), moduleKeyFromTimeline() (+4 more)
 
 ### Community 272 - "grantCuerpoAutonomoAccessProduction.js"
 Cohesion: 0.25
 Nodes (6): CONFIRM, mongoose, Product, ProductSchema, User, UserSchema
 
-### Community 273 - "productModel.js"
-Cohesion: 0.05
-Nodes (39): dynamic, Page(), Props, POST(), POST(), dynamic, mask(), POST() (+31 more)
+### Community 273 - "verifyEscuelaWelcomeMailTest.ts"
+Cohesion: 0.30
+Nodes (14): assert(), cleanup(), EMAILS, latestMail(), mailCount(), main(), escuelaWelcomeMailLive(), officialEscuelaCommunityUrl() (+6 more)
 
-### Community 274 - "MainSideBar.tsx"
-Cohesion: 0.06
-Nodes (26): CursoEmpezarPageProps, BienvenidaPage(), MentoriaEmpezarPage(), BienvenidaPage(), metadata, TerminosPage(), LibraryClassViewSkeleton(), MainSideBar() (+18 more)
+### Community 275 - "usePoseLandmarker.ts"
+Cohesion: 0.32
+Nodes (6): createLandmarker(), DetectableImage, detectPoseImage(), getPoseLandmarker(), Landmarker, PosePoint
 
-### Community 279 - "MercadoPagoPaymentBrick.tsx"
+### Community 279 - "Library.tsx"
+Cohesion: 0.08
+Nodes (20): classes, classModules, filters, classes, classModules, filters, classes, classModules (+12 more)
+
+### Community 281 - "useAuth"
+Cohesion: 0.02
+Nodes (103): BitacoraAdminPage(), Index(), Index(), Page(), Index(), Page(), Index(), BitacoraListPage() (+95 more)
+
+### Community 283 - "makeEntry"
+Cohesion: 0.33
+Nodes (6): makeBufferEntry(), makeEntries(), makeEntry(), makeSamplerEntry(), makeStorageTextureEntry(), makeTextureEntry()
+
+### Community 284 - "pageMetadata"
 Cohesion: 0.28
-Nodes (8): BRAND, ensureMercadoPagoInit(), friendlyBrickError(), isTestPublicKey, MercadoPagoBrickFormData, MercadoPagoPaymentBrick(), MercadoPagoPaymentBrickProps, MP_BRICK_CUSTOMIZATION
+Nodes (5): generateMetadata(), Props, generateMetadata(), Props, pageMetadata()
 
-### Community 281 - "foto/route.ts"
-Cohesion: 0.48
-Nodes (6): dynamic, ensureAttempt(), GET(), normalizeMeta(), openCourse(), POST()
+### Community 285 - "restoreCuerpoAutonomoLandingTest.js"
+Cohesion: 0.33
+Nodes (6): CONFIRM, LANDING_PATHS, main(), mongoose, pickLanding(), PLAN_COPY_PATHS
 
-### Community 284 - "ProductCarousel.tsx"
-Cohesion: 0.21
-Nodes (6): ProductCard(), Props, ProductCarousel(), Props, Products(), Props
+### Community 286 - "CreatePlan.tsx"
+Cohesion: 0.22
+Nodes (5): CreatePlan(), CreatePlanStepOne(), Props, payments, planFrequencys
 
-### Community 285 - "move-crew-events/[id]/calendar/route.js"
-Cohesion: 0.43
-Nodes (7): buildGoogleCalendarUrl(), buildIcsContent(), fetchCache, formatGoogleDate(), GET(), getEventStartEnd(), revalidate
+### Community 287 - "[slug]/stats/route.ts"
+Cohesion: 0.24
+Nodes (10): dynamic, GET(), open(), dynamic, open(), PATCH(), setWeeklyGoalDays(), userHasCourseAccess() (+2 more)
 
 ### Community 289 - "injectIndividualClassesAsCursoRecursosTest.js"
 Cohesion: 0.48
 Nodes (6): assertTestDatabase(), durationSeconds(), main(), mongoose, toRecurso(), vimeoIdFrom()
 
-### Community 290 - "bienvenida-pendiente/route.ts"
-Cohesion: 0.29
-Nodes (6): GET(), runtime, POST(), runtime, CURSO_BIENVENIDA_PENDIENTE_COOKIE, resolveCursoBienvenidaFromPopulated()
+### Community 291 - "BitacoraNavigator.tsx"
+Cohesion: 0.28
+Nodes (6): BitacoraNavigator(), Logbook, CourseFeaturesNav(), CourseFeaturesNavProps, WHATSAPP_BUTTON_COLOR, WHATSAPP_GROUP_LINK
 
-### Community 298 - "CursoProductDetails.tsx"
-Cohesion: 0.38
-Nodes (5): copyToClipboard(), CursoProductDetails(), LinkField(), Props, cursoPlanPagoKey()
-
-### Community 304 - "eventos/page.tsx"
-Cohesion: 0.40
-Nodes (5): dynamic, ensureConnection(), EventsPage(), metadata, revalidate
-
-### Community 306 - "main"
-Cohesion: 0.60
-Nodes (5): hasMercadoPagoOption(), loadEnv(), main(), parseArgs(), resolveOrigin()
-
-### Community 307 - "mentorias/planes/page.tsx"
+### Community 294 - "PostHog — setup para Mateo (Cuerpo Autónomo)"
 Cohesion: 0.33
-Nodes (4): emptyPlan, levels, MentorshipPlan, MentorshipPlanPagoOption
+Nodes (5): Eventos, Identify, Insights a crear en PostHog, PostHog — setup para Mateo (Cuerpo Autónomo), Variables
+
+### Community 295 - "configureR2Cors.mjs"
+Cohesion: 0.33
+Nodes (5): accountId, bucket, client, extra, origins
+
+### Community 296 - "CreateProduct.tsx"
+Cohesion: 0.05
+Nodes (41): dynamic, dynamic, dynamic, Props, dynamic, CreateFreeSequentialProduct(), slugify(), CreateProduct() (+33 more)
+
+### Community 298 - "verifyEscuelaAccesosTest.mjs"
+Cohesion: 0.53
+Nodes (5): main(), record(), request(), results, tokenFor()
+
+### Community 303 - "verifyEscuelaAjustesTest.mjs"
+Cohesion: 0.53
+Nodes (5): main(), record(), request(), results, tokenFor()
+
+### Community 304 - "latestPublishedCurso.ts"
+Cohesion: 0.32
+Nodes (8): dynamic, GET(), MembershipPage(), createdSortTime(), getLatestPublishedCursoPayload(), publicationSortTime(), IndexLatestCursoModulo, IndexLatestCursoPayload
+
+### Community 307 - "makeBlendState"
+Cohesion: 0.40
+Nodes (5): makeBlendComponent(), makeBlendState(), makeColorState(), makeColorStates(), makeFragmentState()
 
 ### Community 312 - "setCuerpoAutonomoFundadorYRoadmap.js"
 Cohesion: 0.29
 Nodes (5): CONFIRM, DURACIONES, FUNDADOR, IS_PROD, mongoose
 
-### Community 313 - "mentorship/plans/page.tsx"
-Cohesion: 0.33
-Nodes (4): emptyPlan, levels, MentorshipPlan, MentorshipPlanPagoOption
-
-### Community 314 - "membership-events/[id]/calendar/ics/route.js"
-Cohesion: 0.47
-Nodes (5): buildIcsContent(), fetchCache, GET(), getEventStartEnd(), revalidate
-
-### Community 315 - "move-crew-events/[id]/calendar/ics/route.js"
-Cohesion: 0.47
-Nodes (5): buildIcsContent(), fetchCache, GET(), getEventStartEnd(), revalidate
-
-### Community 316 - "move-crew-events/route.js"
+### Community 313 - "backfillEscuelaIdHistorial.js"
 Cohesion: 0.40
-Nodes (4): fetchCache, POST(), requireAdmin(), revalidate
+Nodes (3): COLLECTIONS, CONFIRM, mongoose
 
-### Community 317 - "completar-pago/page.tsx"
-Cohesion: 0.60
-Nodes (4): MentorshipCompletarPagoPage(), clearMentorshipDlocalPending(), MentorshipDlocalPending, readMentorshipDlocalPending()
+### Community 314 - "seedQuestDefinitions.js"
+Cohesion: 0.50
+Nodes (4): IS_PROD, loadEnv(), main(), QUESTS
+
+### Community 315 - "updateCuerpoAutonomoIdentidadTest.js"
+Cohesion: 0.50
+Nodes (4): CONFIRM, FAQ_REPLACEMENTS, main(), mongoose
+
+### Community 316 - "month/route.js"
+Cohesion: 0.10
+Nodes (22): fetchCache, GET(), revalidate, fetchCache, GET(), revalidate, applyPerContentUnlock(), extractVimeoId() (+14 more)
+
+### Community 317 - "makeVertexAttributes"
+Cohesion: 0.40
+Nodes (5): makeVertexAttribute(), makeVertexAttributes(), makeVertexBuffer(), makeVertexBuffers(), makeVertexState()
 
 ### Community 318 - "setCuerpoAutonomoCtaLlamada.js"
 Cohesion: 0.33
 Nodes (4): CONFIRM, IS_PROD, mongoose, SET
 
-### Community 320 - "physicalAssessmentDefinitionModel.js"
-Cohesion: 0.40
-Nodes (4): angleSchema, definitionSchema, optionSchema, testSchema
-
-### Community 321 - "BitacoraSidebar.tsx"
-Cohesion: 0.33
-Nodes (5): BitacoraSidebar(), DailyContent, Logbook, Props, WeeklyContent
-
 ### Community 324 - "Handoff para Claude — regenerar Payment Links de Cuerpo Autónomo"
 Cohesion: 0.33
 Nodes (5): Guardalo para PROD (hacerlo desde Cursor, no ahora), Handoff para Claude — regenerar Payment Links de Cuerpo Autónomo, Qué acaba de hacer Cursor (no lo reimplementes), Qué no tocar, Tu tarea AHORA (dev)
 
-### Community 327 - "WeeklyPathSidebar.tsx"
-Cohesion: 0.33
-Nodes (5): DailyContent, Logbook, Props, WeekContentItem, WeeklyContent
+### Community 325 - "free-sequential/subscribe/route.ts"
+Cohesion: 0.43
+Nodes (5): POST(), dynamic, mask(), POST(), subscribeFreeSequentialLead()
 
-### Community 330 - "CoherenceContext.tsx"
-Cohesion: 0.33
-Nodes (5): Achievement, CoherenceContext, CoherenceContextType, CoherenceProvider(), CoherenceTracking
+### Community 326 - "config/route.js"
+Cohesion: 0.29
+Nodes (7): dynamic, fetchCache, GET(), getOrCreateConfig(), MENTORIA_STRING_FIELDS, PUT(), revalidate
 
-### Community 341 - "pageMetadata"
-Cohesion: 0.07
-Nodes (15): metadata, metadata, generateMetadata(), Props, generateMetadata(), Props, metadata, metadata (+7 more)
+### Community 332 - "CarouselClassesThumbnail.tsx"
+Cohesion: 0.21
+Nodes (9): POST(), CarouselClassesThumbnail(), extractVimeoId(), FILTER_COLORS, getVimeoThumbnail(), Props, Props, RecommendedClasses() (+1 more)
+
+### Community 335 - "resolveMediaImageUrl.ts"
+Cohesion: 0.19
+Nodes (14): THUMBNAIL_URL(), CourseMethodVideo(), CourseQuickAccess(), CourseQuickAccessProps, cloudinaryPublicIdHasExtension(), extractCloudinaryPublicIdFromUrl(), normalizeCloudinaryPublicId(), ProductImageSource (+6 more)
+
+### Community 340 - "CoursePlans.tsx"
+Cohesion: 0.08
+Nodes (33): CourseProps, AccordionId, CourseIncludesBlock(), BonusUrgencyFooter(), countdownEase, countdownRowVariants, CountdownUnits(), countdownUnitVariants (+25 more)
 
 ### Community 344 - "dependencies"
-Cohesion: 0.09
-Nodes (23): @anthropic-ai/sdk, framer-motion, @jridgewell/sourcemap-codec, @mailchimp/mailchimp_transactional, mongodb, dependencies, @anthropic-ai/sdk, framer-motion (+15 more)
+Cohesion: 0.08
+Nodes (25): @aws-sdk/client-s3, html-react-parser, jodit-react, js-cookie, mongoose, nextjs-progressbar, nodemailer, dependencies (+17 more)
 
-### Community 391 - "imageLoader.ts"
-Cohesion: 0.05
-Nodes (37): imageLoader(), Whoarewhe(), ClassIntro(), ClassIntroProps, CommonClassIntro(), CommonClassIntroProps, PersonalizedClassIntro(), PersonalizedClassIntroProps (+29 more)
-
-### Community 392 - "main"
-Cohesion: 0.83
-Nodes (3): ensureDiscount(), loadEnv(), main()
-
-### Community 393 - "email-templates/route.ts"
+### Community 353 - "scheduleMoveCrewReminders.js"
 Cohesion: 0.27
-Nodes (8): buildWeeklyPathTestData(), formatFirstName(), POST(), CursoOfferBlockEmailItem, formatOfferBlockTitle(), mapOfferBlocksForEmail(), buildWelcomeCourseEmailPreviewData(), WelcomeCourseEmailPreviewData
+Nodes (10): cancelExistingRemindersForLogbook(), COUNTRY_TO_TZ, eventStartUtc(), formatEventInUserTz(), formatFirstName(), getFirstTuesdayOfMonth(), getTimezoneForUser(), getTuesdayForWeek() (+2 more)
+
+### Community 387 - "run"
+Cohesion: 0.50
+Nodes (4): initRuntime(), postRun(), preRun(), run()
+
+### Community 390 - "___syscall_ioctl"
+Cohesion: 0.50
+Nodes (4): ioctl_tcgets(), ioctl_tcsets(), ioctl_tiocgwinsz(), ___syscall_ioctl()
+
+### Community 392 - "makeColorAttachments"
+Cohesion: 0.50
+Nodes (4): makeColorAttachment(), makeColorAttachments(), makeDepthStencilAttachment(), makeRenderPassDescriptor()
+
+### Community 393 - "moveCrewEventModel.js"
+Cohesion: 0.32
+Nodes (6): buildIcsContent(), fetchCache, GET(), getEventStartEnd(), revalidate, moveCrewEventSchema
+
+### Community 394 - "AdminGrantAccess.tsx"
+Cohesion: 0.21
+Nodes (8): AccessRow, AdminGrantAccess(), GrantableProduct, LookupUser, AdminGrantEscuelaAccess(), EscuelaAccess, WelcomeMail, welcomeMailLabel()
+
+### Community 395 - "AssessmentGoniometer.tsx"
+Cohesion: 0.27
+Nodes (9): arcPath(), GoniometerOverlay(), GoniometerPoint, GoniometerPhoto(), AngleDef, SavedLandmarks, containedRect(), POINT_LABELS (+1 more)
+
+### Community 398 - "imageLoader.ts"
+Cohesion: 0.05
+Nodes (34): imageLoader(), communityImages, CourseDarkSectionBackground(), DRIFT_DOTS, Props, waterOpacityKeyframes(), waterPathKeyframes(), CourseEscuelaProgreso() (+26 more)
 
 ### Community 399 - "setCuerpoAutonomoVentaPorLlamada.js"
 Cohesion: 0.40
 Nodes (3): CONFIRM, IS_PROD, mongoose
 
-### Community 401 - "LinkInBioProductCarousel.tsx"
+### Community 402 - "close"
+Cohesion: 0.67
+Nodes (3): close(), fsync(), notifyListeners()
+
+### Community 406 - "write"
+Cohesion: 0.67
+Nodes (3): msync(), put_char(), write()
+
+### Community 409 - "seedEscuelaEntrenamientosTest.js"
+Cohesion: 0.40
+Nodes (5): CLASES_PRUEBA, CONFIRM, defaultBlocks(), main(), mongoose
+
+### Community 410 - "MentorshipPlanIncludesList.tsx"
+Cohesion: 0.26
+Nodes (10): courseNamesFromProducts(), MentorshipPlanIncludesList(), Props, MentorshipIncludesBlock(), buildMentorshipAnualBonusItems(), buildMentorshipCoursesAccessLabel(), MENTORSHIP_ANUAL_BONUS_STATIC, MENTORSHIP_ANUAL_INCLUDES (+2 more)
+
+### Community 413 - "questionModel.js"
+Cohesion: 0.06
+Nodes (12): addFiles(), addLinks(), handler(), handler(), getClassById(), handler(), Class, classSchema (+4 more)
+
+### Community 414 - "eventos/page.tsx"
+Cohesion: 0.20
+Nodes (10): dynamic, ensureConnection(), EventsPage(), metadata, revalidate, dynamic, ensureConnection(), EventsPage() (+2 more)
+
+### Community 420 - "grant-escuela-access/route.ts"
+Cohesion: 0.26
+Nodes (12): dynamic, EDITABLE_FIELDS, GET(), PUT(), DELETE(), dynamic, GET(), POST() (+4 more)
+
+### Community 422 - "schoolModel.js"
+Cohesion: 0.22
+Nodes (7): GET(), ESCUELA_CA_COMPAT_CUTOFF, ESCUELA_ONLINE_SLUG, schoolOfferSchema, schoolProductSchema, schoolProviderLinksSchema, schoolSchema
+
+### Community 423 - "MentorshipCheckoutStart.tsx"
+Cohesion: 0.15
+Nodes (16): MentorshipCompletarPagoPage(), DlocalQuoteResponse, formatPrice(), MentorshipCheckoutStart(), MentorshipCheckoutStartProps, MercadoPagoPaymentBrick, PaymentMethodId, withStripePrefilledPromoCode() (+8 more)
+
+### Community 432 - "escuela/checkout/route.ts"
+Cohesion: 0.27
+Nodes (10): PLANS, POST(), PROVIDERS, runtime, addCalendarMonths(), ESCUELA_DURATION_KINDS, EscuelaDurationKind, parseOptionalDate() (+2 more)
+
+### Community 442 - "courseWelcomeEmailCommunity.ts"
+Cohesion: 0.31
+Nodes (8): GET(), runtime, buildGoogleCalendarUrl(), CourseWelcomeEmailCommunity, formatGoogleDate(), getEventStartEnd(), resolveCourseWelcomeEmailCommunity(), resolveInvitacionGrupoWhatsappFromProduct()
+
+### Community 443 - "transferEscuelaTestToProduction.js"
+Cohesion: 0.36
+Nodes (8): clone(), CONFIRM, isActiveCaEntry(), latestActiveCaEntry(), main(), mongoose, remapClassIds(), stripDoc()
+
+### Community 446 - "UserCoursesSection.tsx"
+Cohesion: 0.47
+Nodes (5): courseContenidoHref(), formatDate(), paymentLabel, UserCourse, UserCoursesSection()
+
+### Community 447 - "elegir-plan/page.tsx"
+Cohesion: 0.24
+Nodes (6): fetchCache, revalidate, fetchCache, revalidate, MembershipPaused(), SelectPlan()
+
+### Community 450 - "SitioHeader.tsx"
+Cohesion: 0.24
+Nodes (9): SitioChromeContext, SitioHeader(), DOCK_ICONS, SitioMobileDock(), SitioShell(), isSitioDarkSurface(), isSitioNavActive(), SITIO_NAV_ITEMS (+1 more)
+
+### Community 454 - "FreeSequentialProductList.tsx"
+Cohesion: 0.33
+Nodes (4): ContenidoResponse, FreeSequentialClase, FreeSequentialProductList(), Props
+
+### Community 455 - "api/activity/route.ts"
+Cohesion: 0.36
+Nodes (7): dynamic, getSessionUser(), POST(), IDEMPOTENT_DAILY, recordActivity(), ACTIVITY_EVENT_TYPES, activityEventSchema
+
+### Community 457 - "getSubscriptionPeriod/[id]/route.ts"
+Cohesion: 0.70
+Nodes (3): formatDate(), getSubscriptionPeriod(), GET()
+
+### Community 458 - "components/ClassQuestions.tsx"
+Cohesion: 0.28
+Nodes (5): Props, DeleteAnswer(), Props, DeleteQuestion(), Props
+
+### Community 459 - "resolveNextMoveCrewEvent.ts"
+Cohesion: 0.36
+Nodes (8): addDaysToDateStr(), formatOccurrence(), getEventStartUtc(), getNextOccurrenceForEvent(), getTodayInUruguay(), MoveCrewEventLike, NextMoveCrewEventOccurrence, resolveNextMoveCrewEventOccurrence()
+
+### Community 460 - "EditPromocion.tsx"
+Cohesion: 0.32
+Nodes (3): EditPromocion(), EditPromocionProps, PromocionFormData
+
+### Community 462 - "LinkInBioProductCarousel.tsx"
 Cohesion: 0.36
 Nodes (7): displayTitle(), easeInOutCubic(), LinkInBioProductCarousel(), ProductCard(), Props, typeEyebrow(), LINK_IN_BIO_CAROUSEL_INITIAL_INDEX
 
-### Community 408 - "useAuth"
-Cohesion: 0.02
-Nodes (92): BitacoraAdminPage(), Index(), Index(), Page(), Index(), Page(), Index(), BitacoraListPage() (+84 more)
+### Community 469 - "admin/activity/route.ts"
+Cohesion: 0.43
+Nodes (7): dynamic, GET(), POST(), requireAdmin(), resolveProductId(), csvEscape(), exportStatsCsv()
+
+### Community 471 - "membership-events/[id]/calendar/route.js"
+Cohesion: 0.43
+Nodes (7): buildGoogleCalendarUrl(), buildIcsContent(), fetchCache, formatGoogleDate(), GET(), getEventStartEnd(), revalidate
+
+### Community 475 - "move-crew-events/[id]/calendar/route.js"
+Cohesion: 0.43
+Nodes (7): buildGoogleCalendarUrl(), buildIcsContent(), fetchCache, formatGoogleDate(), GET(), getEventStartEnd(), revalidate
+
+### Community 477 - "CursoLandingContext.tsx"
+Cohesion: 0.06
+Nodes (41): EscuelaLandingPayload, EscuelaPage(), dynamic, generateMetadata(), SearchParams, dynamic, CursoLandingPayload, CursoNombrePage() (+33 more)
+
+### Community 482 - "cookie"
+Cohesion: 0.67
+Nodes (3): cookie, cookie, fetchCurrentUser()
+
+### Community 489 - "AssessmentPoseExample.tsx"
+Cohesion: 0.43
+Nodes (7): AssessmentPoseExample(), ExampleLandmarks, firstLandmarkEntry(), firstPoints(), MeasuredExamplePhoto(), resolveStudentExampleSrc(), describeAngleDelta()
+
+### Community 495 - "membership-events/[id]/route.js"
+Cohesion: 0.38
+Nodes (5): DELETE(), fetchCache, PATCH(), requireAdmin(), revalidate
+
+### Community 497 - "move-crew-events/[id]/route.js"
+Cohesion: 0.38
+Nodes (5): DELETE(), fetchCache, PATCH(), requireAdmin(), revalidate
+
+### Community 498 - "move-crew-events/[id]/calendar/ics/route.js"
+Cohesion: 0.47
+Nodes (5): buildIcsContent(), fetchCache, GET(), getEventStartEnd(), revalidate
+
+### Community 499 - "move-crew-events/route.js"
+Cohesion: 0.40
+Nodes (4): fetchCache, POST(), requireAdmin(), revalidate
+
+### Community 500 - "WeeklyPathSidebar.tsx"
+Cohesion: 0.33
+Nodes (5): DailyContent, Logbook, Props, WeekContentItem, WeeklyContent
+
+### Community 501 - "CoherenceContext.tsx"
+Cohesion: 0.33
+Nodes (5): Achievement, CoherenceContext, CoherenceContextType, CoherenceProvider(), CoherenceTracking
+
+### Community 502 - "(sitio)/page.tsx"
+Cohesion: 0.40
+Nodes (3): metadata, Index(), GLOBAL_SITE_TITLE
+
+### Community 504 - "schoolTrainingModel.js"
+Cohesion: 0.40
+Nodes (4): guidedBlockSchema, guidedClassSchema, guidedCohortSchema, schoolTrainingSchema
+
+### Community 505 - "main"
+Cohesion: 0.83
+Nodes (3): ensureDiscount(), loadEnv(), main()
 
 ## Knowledge Gaps
-- **1959 isolated node(s):** `context-maintenance-reminder.sh script`, `edit-guard.sh script`, `git-commit-guard.sh script`, `./node_modules/standard/eslintrc.json`, `next/core-web-vitals` (+1954 more)
+- **2285 isolated node(s):** `context-maintenance-reminder.sh script`, `edit-guard.sh script`, `git-commit-guard.sh script`, `./node_modules/standard/eslintrc.json`, `next/core-web-vitals` (+2280 more)
   These have ≤1 connection - possible missing edges or undocumented components.
-- **146 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **175 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `connectDB()` connect `connectDB` to `connectDB.ts`, `vimeoMeta.ts`, `getCurrentURL`, `weeklyLogbookModel.js`, `products/[name]/page.tsx`, `stripeConfig.ts`, `course/dlocal-checkout/route.ts`, `bio/page.tsx`, `admin/physical-assessment/route.ts`, `formatTitleCaseWords`, `email-templates/route.ts`, `latestPublishedCurso.ts`, `Footer.tsx`, `productModel.js`, `event-reminder/route.ts`, `cursoLandingPublication.ts`, `createCourseOneTimePayments.ts`, `move-crew-events/[id]/calendar/route.js`, `course/mercadopago-checkout/route.ts`, `membership-events/[id]/calendar/route.js`, `config/route.js`, `moveCrewEventModel.js`, `request-transfer-details/route.ts`, `bienvenida-pendiente/route.ts`, `sendCourseWelcomeEmail.ts`, `resolveMediaImageUrl.ts`, `useAppSelector`, `course/mercadopago-process/route.ts`, `free-sequential/[slug]/contenido/route.ts`, `checkout/route.ts`, `grant-access/route.ts`, `test-payments/route.ts`, `inPersonClassModel.js`, `membership-events/[id]/route.js`, `module-classes/complete/route.js`, `uploadAssessmentOfficialVideos.mjs`, `move-crew-events/[id]/route.js`, `coherenceTrackingModel.js`, `getPlans/route.js`, `eventos/page.tsx`, `EventsList.tsx`, `membership-events/[id]/calendar/ics/route.js`, `move-crew-events/[id]/calendar/ics/route.js`, `move-crew-events/route.js`, `mentorshipUser.ts`, `status/route.ts`, `updateProduct/route.js`, `LoginForm.tsx`, `coursePaymentWarn`, `getCursoPageTitle`, `virtualClassModel.js`, `getFAQ/route.js`, `month/route.js`, `stripe/route.ts`, `individualClassModel.js`, `routes.ts`, `curso/[slug]/contenido/route.ts`, `EditProduct.tsx`, `Billing.tsx`?**
-  _High betweenness centrality (0.139) - this node is a cross-community bridge._
-- **Why does `useAuth()` connect `useAuth` to `AdmimDashboardLayout`, `connectDB`, `AdminUsers.tsx`, `products/[name]/page.tsx`, `imageLoader.ts`, `AdmimDashboardLayout.tsx`, `incorporacion/bitacora-base/page.tsx`, `Course.tsx`, `ruta-semanal/page.tsx`, `Footer.tsx`, `MainSideBar.tsx`, `useToast.ts`, `FreeSequentialProductList.tsx`, `CoursePlans.tsx`, `CourseCheckoutStart.tsx`, `ProductCarousel.tsx`, `RegisterForm.tsx`, `useAppSelector`, `checkout/route.ts`, `AdminDashboardTopBar.tsx`, `mentorias/planes/page.tsx`, `BitacoraNavigator.tsx`, `redirectQueue.ts`, `requests.ts`, `mentorship/plans/page.tsx`, `react`, `FreeSequentialClassPractice.tsx`, `Mentorship.tsx`, `mentorshipUser.ts`, `BitacoraSidebar.tsx`, `LoginForm.tsx`, `WeeklyPathSidebar.tsx`, `cursoPaths.ts`, `CreateClass`, `app/bitacora/page.tsx`, `MentorshipCheckoutStart.tsx`, `individualClassModel.js`, `routes.ts`, `CreateInPersonClass.tsx`, `elegir-plan/page.tsx`, `EditProduct.tsx`, `Billing.tsx`, `WeeklyPathNavigator.tsx`, `ClassPage/ClassQuestions.tsx`?**
-  _High betweenness centrality (0.128) - this node is a cross-community bridge._
-- **Why does `dependencies` connect `dependencies` to `react`, `axios`, `@emotion/react`, `package.json`, `@ckeditor/ckeditor5-build-classic`, `@ckeditor/ckeditor5-react`, `classnames`, `crypto-js`, `dropzone`, `@emotion/styled`, `encoding`, `@google/generative-ai`, `@headlessui/react`, `@heroicons/react`, `js-cookie`, `jsonwebtoken`, `lodash`, `maath`, `mailchimp-api-v3`, `mailgen`, `mailchimp`, `@mui/x-data-grid`, `next`, `bcryptjs`, `@next-auth/mongodb-adapter`, `next-cloudinary`, `next-redux-wrapper`, `nextjs-progressbar`, `nodemailer`, `nookies`, `openai`, `phosphor-react`, `react-canvas-confetti`, `react-confetti`, `react-dropzone`, `react-hook-form`, `react-icons`, `react-player`, `canvas-confetti`, `react-google-recaptcha`, `styled-jsx`, `tailwind-scrollbar-hide`, `@types/mailchimp__mailchimp_transactional`, `@types/react`, `@types/react-redux`, `@u-wave/react-vimeo`, `validator`, `valtio`, `vercel`, `@vercel/analytics`, `@vercel/speed-insights`, `vimeo`, `stripe`, `next13-progressbar`, `next-auth`, `@mui/material`, `next-absolute-url`, `@types/bcrypt`, `react-google-recaptcha-v3`, `react-redux`, `redux-devtools-extension`, `@aws-sdk/s3-request-presigner`, `bcrypt-ts`, `cloudinary-react`, `cookie`, `bcrypt`, `html-react-parser`, `react-social-login-buttons`, `jose`, `@mercadopago/sdk-react`, `@aws-sdk/client-s3`, `redux-thunk`, `mongoose`, `react-select`, `countries-list`, `redux`, `jodit-react`, `@mailchimp/mailchimp_marketing`, `mercadopago`, `react-hot-toast`, `react-pro-sidebar`, `@types/node`, `@types/nodemailer`, `@types/react-google-recaptcha`, `typescript`?**
-  _High betweenness centrality (0.081) - this node is a cross-community bridge._
+- **Why does `connectDB()` connect `connectDB` to `cursoBienvenidaPendiente.ts`, `coursePaymentWarn`, `studentMail.ts`, `normalizeCursoLandingConfig`, `generateMd5`, `moveCrewEventModel.js`, `catalog.mjs`, `virtualClassModel.js`, `quests.ts`, `reset-assessment/route.ts`, `training-media/route.ts`, `verifyEscuelaWelcomeMailTest.ts`, `entrenar/route.ts`, `admin/billing/page.tsx`, `createCourseOneTimePayments.ts`, `escuelaInicio.ts`, `course/dlocal-checkout/route.ts`, `userModel.js`, `store.mjs`, `questionModel.js`, `eventos/page.tsx`, `[slug]/stats/route.ts`, `useAppSelector`, `index.js`, `grant-escuela-access/route.ts`, `coherenceTrackingModel.js`, `connectDB.ts`, `schoolModel.js`, `CreateProduct.tsx`, `trainingRules.test.mjs`, `recordActivity.ts`, `productModel.js`, `stripeConfig.ts`, `module-classes/complete/route.js`, `r2.mjs`, `escuela/checkout/route.ts`, `latestPublishedCurso.ts`, `inPersonClassModel.js`, `[id]/status/route.ts`, `mentorshipCuerpoAutonomoDiscount.ts`, `individualClassModel.js`, `courseWelcomeEmailCommunity.ts`, `month/route.js`, `cursoCommunitySnippet.ts`, `accountDashboard.ts`, `training-program/route.ts`, `bio/page.tsx`, `emailService.ts`, `free-sequential/subscribe/route.ts`, `config/route.js`, `api/activity/route.ts`, `product/filters/create/route.js`, `getSubscriptionPeriod/[id]/route.ts`, `getCursoPageTitle`, `entrenamiento/route.ts`, `free-sequential/[slug]/contenido/route.ts`, `admin/activity/route.ts`, `membership-events/[id]/calendar/route.js`, `escuelaWelcomeMail.ts`, `move-crew-events/[id]/calendar/route.js`, `resolveAuthUserIdFromCookies`, `CursoLandingContext.tsx`, `clases-individuales/[id]/page.tsx`, `vimeoMeta.ts`, `membership-events/[id]/route.js`, `move-crew-events/[id]/route.js`, `move-crew-events/[id]/calendar/ics/route.js`, `move-crew-events/route.js`, `fulfillEscuelaPurchase.ts`, `getProducts/route.js`, `course/mercadoPagoWebhook/route.ts`, `LoginForm.tsx`, `createEscuelaProviderCheckout.ts`, `cursoPricing.ts`?**
+  _High betweenness centrality (0.137) - this node is a cross-community bridge._
+- **Why does `useAuth()` connect `useAuth` to `TrainingProgramEditor.tsx`, `CuentaDatos.tsx`, `AdminEscuelaEntrenamientos.tsx`, `CUERPO_AUTONOMO_COURSE_SLUG`, `AdminGrantAccess.tsx`, `connectDB`, `CourseCheckoutStart.tsx`, `admin/billing/page.tsx`, `useToast.ts`, `CuentaShell.tsx`, `react`, `AdmimDashboardLayout.tsx`, `Library.tsx`, `AllPromociones.tsx`, `CreatePlan.tsx`, `useAppSelector`, `AllProducts.tsx`, `redirectQueue.ts`, `(plataforma)/bitacora/page.tsx`, `AdmimDashboardLayout`, `BitacoraNavigator.tsx`, `index.js`, `ruta-semanal/page.tsx`, `MentorshipCheckoutStart.tsx`, `CreateProduct.tsx`, `store.ts`, `EditUser.tsx`, `MiniSpinner.tsx`, `mentorshipCuerpoAutonomoDiscount.ts`, `cursoPaths.ts`, `Mentorship.tsx`, `accountDashboard.ts`, `FreeSequentialClassPractice.tsx`, `elegir-plan/page.tsx`, `SitioHeader.tsx`, `cursoAppNav.ts`, `FreeSequentialProductList.tsx`, `incorporacion/bitacora-base/page.tsx`, `CarouselClassesThumbnail.tsx`, `EditPromocion.tsx`, `RegisterForm.tsx`, `CreatePromocion.tsx`, `CoursePlans.tsx`, `LoadingSpinner.tsx`, `CursoHome.tsx`, `routes.ts`, `CursoLandingContext.tsx`, `clases-individuales/[id]/page.tsx`, `MainSideBar.tsx`, `ForgetForm`, `ForgetForm`, `Course.tsx`, `WeeklyPathSidebar.tsx`, `(sitio)/page.tsx`, `LoginForm.tsx`, `finishPlatformLogin.ts`?**
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
+- **Why does `dependencies` connect `dependencies` to `next-redux-wrapper`, `react-pro-sidebar`, `screenfull`, `validator`, `@emotion/react`, `package.json`, `react`, `@aws-sdk/s3-request-presigner`, `@ckeditor/ckeditor5-react`, `classnames`, `@emotion/styled`, `@google/generative-ai`, `@headlessui/react`, `@heroicons/react`, `encoding`, `jsonwebtoken`, `lodash`, `maath`, `mailchimp-api-v3`, `mailgen`, `bcryptjs`, `next-cloudinary`, `nookies`, `openai`, `phosphor-react`, `@mailchimp/mailchimp_transactional`, `react-dropzone`, `next`, `react-hook-form`, `react-player`, `@next-auth/mongodb-adapter`, `react-google-recaptcha`, `styled-jsx`, `tailwind-scrollbar-hide`, `@sendgrid/mail`, `@types/node`, `@types/react-redux`, `bcrypt-ts`, `@u-wave/react-vimeo`, `valtio`, `vercel`, `@vercel/speed-insights`, `vimeo`, `stripe`, `@types/react`, `next13-progressbar`, `next-auth`, `next-absolute-url`, `@types/bcrypt`, `react-google-recaptcha-v3`, `redux-devtools-extension`, `cloudinary-react`, `framer-motion`, `react-social-login-buttons`, `crypto-js`, `@mercadopago/sdk-react`, `redux-thunk`, `react-select`, `countries-list`, `mongodb`, `@mailchimp/mailchimp_marketing`, `mercadopago`, `react-hot-toast`, `axios`, `@types/react-google-recaptcha`, `posthog-js`, `posthog-node`, `react-dom`, `@reduxjs/toolkit`, `@rollup/plugin-inject`, `@tremor/react`, `@ckeditor/ckeditor5-build-classic`, `@mui/material`, `react-icons`, `bcrypt`, `@mediapipe/tasks-vision`, `@anthropic-ai/sdk`, `cookie`, `mailchimp`, `jose`, `@jridgewell/sourcemap-codec`, `@mui/x-data-grid`, `react-redux`, `@types/react-dom`, `typescript`, `canvas-confetti`, `@vercel/analytics`, `dropzone`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._
 - **What connects `context-maintenance-reminder.sh script`, `edit-guard.sh script`, `git-commit-guard.sh script` to the rest of the system?**
-  _1959 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `AdmimDashboardLayout` be split into smaller, more focused modules?**
-  _Cohesion score 0.04812917248874398 - nodes in this community are weakly interconnected._
-- **Should `connectDB` be split into smaller, more focused modules?**
-  _Cohesion score 0.03345255628024406 - nodes in this community are weakly interconnected._
-- **Should `connectDB.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.02592765098587176 - nodes in this community are weakly interconnected._
+  _2285 weakly-connected nodes found - possible documentation gaps or missing edges._
+- **Should `TrainingProgramEditor.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.0363539160652232 - nodes in this community are weakly interconnected._
+- **Should `CourseLibrary.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.11067193675889328 - nodes in this community are weakly interconnected._
+- **Should `CuentaDatos.tsx` be split into smaller, more focused modules?**
+  _Cohesion score 0.1292517006802721 - nodes in this community are weakly interconnected._

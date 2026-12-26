@@ -4,6 +4,7 @@ import { verify } from 'jsonwebtoken';
 import connectDB from '../../../../../config/connectDB';
 import User from '../../../../../models/userModel';
 import Product from '../../../../../models/productModel';
+import School from '../../../../../models/schoolModel';
 import { buildAccountProgramsPayload } from '../../../../../lib/accountPrograms';
 import {
   hasActiveMentorship,
@@ -35,12 +36,17 @@ export async function GET() {
 
     await connectDB();
     const user = await User.findById(userId)
-      .select('_id name email rol cursosAdquiridos mentorship assessmentPhotoConsents')
+      .select('_id name email rol cursosAdquiridos escuelasAdquiridas mentorship assessmentPhotoConsents')
       .populate({
         path: 'cursosAdquiridos.productoId',
         model: Product,
         select:
           'nombre descripcion tipo cursoConfig.slug cursoConfig.cuentaNota cursoConfig.fundador.imagenPublicId',
+      })
+      .populate({
+        path: 'escuelasAdquiridas.escuelaId',
+        model: School,
+        select: 'slug nombre publicado trainingProductSlug productos',
       })
       .lean();
     if (!user) return NextResponse.json({ error: 'Usuario no encontrado' }, { status: 404 });

@@ -17,14 +17,30 @@ import {
 } from '../../../constants/cursoSalesCall';
 import { trackCursoLandingEvent } from '../../../lib/cursoLandingAnalytics';
 import { useCursoLanding } from './CursoLandingContext';
+import { useAuth } from '../../../hooks/useAuth';
+import { userHasPurchasedCourseBySlug } from '../../../lib/clientCourseAccess';
+import { userBelongsToEscuelaClient } from '../../../lib/clientEscuelaAccess';
+import { cursoContenidoPath } from '../../../lib/cursoPaths';
+import { escuelaHomePath } from '../../../lib/escuelaPaths';
 
 const CTA_BG = 'my_uploads/plaza/DSC03350_vgjrrh';
 
 const CourseCTA = () => {
   const router = useRouter();
   const { cursoConfig, checkoutStartPath, slug } = useCursoLanding();
+  const auth = useAuth();
   const ventaPorLlamada = Boolean(cursoConfig.planes.ventaPorLlamada);
   const { ctaFinal } = cursoConfig;
+  const yaEsAlumno =
+    slug === 'escuela-online'
+      ? userBelongsToEscuelaClient(auth.user)
+      : userHasPurchasedCourseBySlug(auth.user, slug);
+  const destinoAlumno =
+    slug === 'escuela-online'
+      ? escuelaHomePath()
+      : slug === 'cuerpo-autonomo'
+        ? cursoContenidoPath(slug)
+        : cursoConfig.hero.rutaUsuarioSuscriptor || '/biblioteca';
 
   return (
     <section className="relative isolate overflow-hidden border-t border-palette-stone/40 bg-palette-ink pb-20 pt-10 font-montserrat md:pt-12">
@@ -55,11 +71,19 @@ const CourseCTA = () => {
             <h2 className={`${landingSectionTitleDark} max-w-xl`}>
               {ventaPorLlamada ? 'Si tenés dudas, podemos conversarlo.' : ctaFinal.titulo}
             </h2>
-            <p className="mt-4 max-w-lg text-[15px] font-normal leading-relaxed text-palette-cream md:text-[17px]">
-              {ventaPorLlamada
-                ? 'Si querés saber si Cuerpo Autónomo encaja con lo que estás buscando, podés agendar una llamada corta y sin compromiso.'
-                : ctaFinal.cuerpo}
-            </p>
+            <div className="mt-4 max-w-lg space-y-3">
+              {(ventaPorLlamada
+                ? ['Si querés saber si Cuerpo Autónomo encaja con lo que estás buscando, podés agendar una llamada corta y sin compromiso.']
+                : (ctaFinal.cuerpo || '').split('\n\n').filter(Boolean)
+              ).map((paragraph) => (
+                <p
+                  key={paragraph.slice(0, 32)}
+                  className="text-[15px] font-normal leading-relaxed text-palette-cream md:text-[17px]"
+                >
+                  {paragraph}
+                </p>
+              ))}
+            </div>
 
             <div className="mt-8 flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
               {ventaPorLlamada ? (
@@ -76,12 +100,22 @@ const CourseCTA = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    if (yaEsAlumno) {
+                      router.push(destinoAlumno);
+                      return;
+                    }
                     trackCursoLandingEvent('curso_inscripcion_click', { slug });
                     router.push(checkoutStartPath);
                   }}
                   className={`${landingCtaUniformInverted} w-full min-w-0 max-w-full !px-4 sm:w-auto sm:min-w-[18rem] sm:!px-6`}
                 >
-                  <span>{ctaFinal.boton || 'Quiero sumarme'}</span>
+                  <span>
+                    {yaEsAlumno
+                      ? slug === 'escuela-online'
+                        ? 'Entrar a la escuela'
+                        : 'Entrar al curso'
+                      : ctaFinal.boton || 'Quiero sumarme'}
+                  </span>
                   <span className="text-palette-ink/70 transition-transform duration-200 group-hover:translate-x-0.5">
                     →
                   </span>

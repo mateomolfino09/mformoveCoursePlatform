@@ -3,6 +3,7 @@ import mailchimp from '@mailchimp/mailchimp_marketing';
 import connectDB from '../../config/connectDB';
 import Users from '../../models/userModel';
 import { generateMd5 } from '../../app/api/helper/generateMd5';
+import { applyPendingEscuelaInvitesForUser } from '../grantEscuelaAccess';
 
 const APPLE_PRIVATE_RELAY_DOMAIN = '@privaterelay.appleid.com';
 
@@ -120,6 +121,11 @@ async function signInExisting(user, { name, provider, providerAccountId, country
   if (!user.country) user.country = country || 'Uruguay';
   if (emailVerified && user.validEmail !== 'yes') user.validEmail = 'yes';
   await issuePlatformToken(user);
+  try {
+    await applyPendingEscuelaInvitesForUser(user);
+  } catch (inviteError) {
+    console.error('[oauth] invitación Escuela pendiente', inviteError);
+  }
   return { ok: true, isNew: false, userId: String(user._id), email: user.email };
 }
 
@@ -259,6 +265,11 @@ export async function provisionOAuthPlatformUser({
     await newUser.save();
   }
   await notifyAdmins(resolvedName);
+  try {
+    await applyPendingEscuelaInvitesForUser(newUser);
+  } catch (inviteError) {
+    console.error('[oauth] invitación Escuela pendiente', inviteError);
+  }
 
   return { ok: true, isNew: true, userId: String(newUser._id), email: newUser.email };
 }

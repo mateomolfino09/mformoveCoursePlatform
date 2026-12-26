@@ -46,6 +46,54 @@ export async function middleware(request: NextRequest) {
         return NextResponse.redirect(url);
     }
 
+    if (pathname === '/cuerpo-autonomo/inicio' || pathname.startsWith('/cuerpo-autonomo/inicio/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/escuela/inicio';
+        return NextResponse.redirect(url);
+    }
+
+    if (pathname === '/cuerpo-autonomo/contenido' || pathname.startsWith('/cuerpo-autonomo/contenido/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = pathname.replace('/cuerpo-autonomo/contenido', '/escuela/aprender/cuerpo-autonomo');
+        return NextResponse.redirect(url);
+    }
+
+    if (pathname === '/cuerpo-autonomo/progreso' || pathname.startsWith('/cuerpo-autonomo/progreso/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/escuela/progreso';
+        return NextResponse.redirect(url);
+    }
+
+    if (pathname === '/cuerpo-autonomo/comunidad' || pathname.startsWith('/cuerpo-autonomo/comunidad/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/escuela/encuentros';
+        return NextResponse.redirect(url);
+    }
+
+    if (pathname === '/cuerpo-autonomo/evaluacion' || pathname.startsWith('/cuerpo-autonomo/evaluacion/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/escuela/evaluacion';
+        return NextResponse.redirect(url);
+    }
+
+    if (pathname === '/cuerpo-autonomo/entrenamiento' || pathname.startsWith('/cuerpo-autonomo/entrenamiento/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = pathname.replace('/cuerpo-autonomo/entrenamiento', '/escuela/entrenar');
+        return NextResponse.redirect(url);
+    }
+
+    if (pathname === '/cuerpo-autonomo/mi-cuerpo' || pathname.startsWith('/cuerpo-autonomo/mi-cuerpo/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = '/escuela/entrenar';
+        return NextResponse.redirect(url);
+    }
+
+    if (pathname === '/escuela-online' || pathname.startsWith('/escuela-online/')) {
+        const url = request.nextUrl.clone();
+        url.pathname = pathname.replace(/^\/escuela-online/, '/escuela');
+        return NextResponse.redirect(url);
+    }
+
     if (isLibraryPath(pathname)) {
         const url = request.nextUrl.clone();
         url.pathname = CURSO_CUERPO_AUTONOMO_PATH;
@@ -62,6 +110,15 @@ export async function middleware(request: NextRequest) {
 
     // Permitir acceso a rutas públicas
     if (freeCheckSources.some(path => pathname === path || pathname.startsWith(path + '/'))) {
+        return response;
+    }
+
+    // Landing y checkout públicos de la Escuela, igual que /cuerpo-autonomo.
+    if (
+        pathname === '/escuela' ||
+        pathname === '/escuela/empezar' ||
+        pathname.startsWith('/escuela/empezar/')
+    ) {
         return response;
     }
 
@@ -116,11 +173,29 @@ export const config = {
         '/library/:path*',
         '/biblioteca',
         '/biblioteca/:path*',
+        '/cuenta',
         '/cuenta/:path*', 
         '/admin/:path*', 
         '/productos/:path*', 
         '/pago/:path*',
         '/ruta-semanal/:path*',
-        '/incorporacion/:path*' // Incluido para permitir acceso pero sin bloquear
+        '/incorporacion/:path*', // Incluido para permitir acceso pero sin bloquear
+        '/escuela/:path*',
+        '/escuela-online',
+        '/escuela-online/:path*',
+        '/cuerpo-autonomo/inicio',
+        '/cuerpo-autonomo/inicio/:path*',
+        '/cuerpo-autonomo/contenido',
+        '/cuerpo-autonomo/contenido/:path*',
+        '/cuerpo-autonomo/entrenamiento',
+        '/cuerpo-autonomo/entrenamiento/:path*',
+        '/cuerpo-autonomo/mi-cuerpo',
+        '/cuerpo-autonomo/mi-cuerpo/:path*',
+        '/cuerpo-autonomo/progreso',
+        '/cuerpo-autonomo/progreso/:path*',
+        '/cuerpo-autonomo/comunidad',
+        '/cuerpo-autonomo/comunidad/:path*',
+        '/cuerpo-autonomo/evaluacion',
+        '/cuerpo-autonomo/evaluacion/:path*'
     ]
 };

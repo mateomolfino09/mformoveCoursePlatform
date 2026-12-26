@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, type ReactNode } from 'react';
 import state from '../../../valtio';
 import {
   CursoLandingConfig,
@@ -9,6 +9,12 @@ import {
 } from '../../../types/cursoLanding';
 import { formatTitleCaseWords } from '../../../lib/formatDisplayTitle';
 import { cursoEmpezarPath, cursoLandingPath } from '../../../lib/cursoPaths';
+import { escuelaOnlineEmpezarPath, escuelaOnlinePath } from '../../../lib/escuelaPaths';
+import {
+  formatEscuelaOferta,
+  type EscuelaOfertaStored,
+  type EscuelaOfertaView,
+} from '../../../constants/escuelaLandingCopy';
 
 type CursoLandingContextValue = {
   cursoConfig: CursoLandingConfig;
@@ -19,6 +25,7 @@ type CursoLandingContextValue = {
   plansSectionId: string;
   faqSectionId: string;
   esSuscripcion: boolean;
+  escuelaOferta: EscuelaOfertaView | null;
   scrollToPlans: () => void;
   scrollToSection: (sectionId: string) => void;
 };
@@ -26,11 +33,12 @@ type CursoLandingContextValue = {
 const CursoLandingContext = createContext<CursoLandingContextValue | null>(null);
 
 type ProviderProps = {
-  children: React.ReactNode;
+  children: ReactNode;
   cursoConfig: CursoLandingConfig;
   productName: string;
   slug: string;
   esSuscripcion?: boolean;
+  escuelaOferta?: EscuelaOfertaStored | null;
 };
 
 export function CursoLandingProvider({
@@ -39,6 +47,7 @@ export function CursoLandingProvider({
   productName,
   slug,
   esSuscripcion = false,
+  escuelaOferta = null,
 }: ProviderProps) {
   const displayProductName = useMemo(
     () => formatTitleCaseWords(productName),
@@ -57,8 +66,11 @@ export function CursoLandingProvider({
   }, [cursoConfig, productName]);
   const plansSectionId = resolvedConfig.planes?.anclaId || 'membership-plans';
   const faqSectionId = resolvedConfig.faq?.anclaId || 'membership-faq';
-  const landingPath = cursoLandingPath(slug);
-  const checkoutStartPath = cursoEmpezarPath(slug);
+  const landingPath = slug === 'escuela-online' ? escuelaOnlinePath() : cursoLandingPath(slug);
+  const checkoutStartPath =
+    slug === 'escuela-online' ? escuelaOnlineEmpezarPath() : cursoEmpezarPath(slug);
+  const resolvedEscuelaOferta =
+    slug === 'escuela-online' ? formatEscuelaOferta(escuelaOferta) : null;
 
   const scrollToSection = useCallback((sectionId: string) => {
     const reduce =
@@ -91,10 +103,11 @@ export function CursoLandingProvider({
       plansSectionId,
       faqSectionId,
       esSuscripcion,
+      escuelaOferta: resolvedEscuelaOferta,
       scrollToPlans,
       scrollToSection,
     }),
-    [resolvedConfig, checkoutStartPath, displayProductName, esSuscripcion, faqSectionId, landingPath, plansSectionId, scrollToPlans, scrollToSection, slug]
+    [resolvedConfig, checkoutStartPath, displayProductName, esSuscripcion, faqSectionId, landingPath, plansSectionId, resolvedEscuelaOferta, scrollToPlans, scrollToSection, slug]
   );
 
   return (
@@ -119,6 +132,7 @@ export function useCursoLanding() {
       plansSectionId,
       faqSectionId,
       esSuscripcion: false,
+      escuelaOferta: null,
       scrollToPlans: () => {
         document.getElementById(plansSectionId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       },

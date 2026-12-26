@@ -6,10 +6,14 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import MainSideBar from '../../MainSidebar/MainSideBar';
 import { CURSO_APP_CONTENT_CLASS } from '../../../lib/cursoAppNav';
-import { cursoContenidoPath } from '../../../lib/cursoPaths';
+import { cursoContenidoPath, cursoInicioPath } from '../../../lib/cursoPaths';
+import { escuelaEntrenarPath } from '../../../lib/escuelaPaths';
 import { saveRedirectUrl } from '../../../utils/redirectQueue';
 import AssessmentNotice from './AssessmentNotice';
 import AssessmentPhotoThumb from './AssessmentPhotoThumb';
+import AssessmentEvidencePlayer from './AssessmentEvidencePlayer';
+import GoniometerPhoto from './goniometer/GoniometerPhoto';
+import { describeAngleDelta } from '../../../lib/physicalAssessment/goniometer.mjs';
 import CursoAppShell from './CursoAppShell';
 import {
   hubBlockTitle,
@@ -55,9 +59,16 @@ type Point = {
   label: string;
   text?: string;
   number: number | null;
+  variant?: string;
   assessmentId?: string;
   completedAt?: string | null;
   photoKey?: string;
+  photos?: { slot?: string; key?: string }[];
+  videoKey?: string;
+  angles?: Record<string, number> | null;
+  landmarks?: Record<string, { points?: { id: string; x: number; y: number }[] } | undefined> | null;
+  measurementPending?: boolean;
+  reviewStatus?: string;
   photoMeta?: { bodySide?: string; orientation?: string } | null;
   levelIndex?: number | null;
   levelCount?: number;
@@ -97,6 +108,8 @@ type Payload = {
     name: string;
     resultType: string;
     photoEnabled?: boolean;
+    videoEnabled?: boolean;
+    block?: string;
     points: Point[];
   }[];
   perception: { id: string; label: string; prompt?: string; shortLabel?: string; points: Point[] }[];
@@ -111,6 +124,12 @@ type Payload = {
   options: { id: string; label: string }[];
   selected: { from: string; to: string };
   activityStats?: ActivityStats | null;
+  escuela?: {
+    objetivo?: string;
+    practicas?: number;
+    cuerpoAutonomoPracticas?: number;
+    recientes?: { id: string; nombre: string; completedAt: string | null }[];
+  } | null;
   demoPreview?: boolean;
   quests?: {
     active: Array<{
@@ -130,6 +149,48 @@ type Payload = {
   } | null;
 };
 
+function EvidenceVideo({ slug, videoKey }: { slug: string; videoKey: string }) {
+  const [url, setUrl] = useState('');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    fetch(`/api/curso/${encodeURIComponent(slug)}/evaluacion/evidencia?key=${encodeURIComponent(videoKey)}`, {
+      credentials: 'include',
+      cache: 'no-store',
+    })
+      .then(async (res) => {
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(json.error || 'No se pudo abrir el video');
+        if (!cancelled) setUrl(json.url || '');
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'No se pudo abrir el video');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [slug, videoKey]);
+  if (error) return <p className="mt-2 text-[13px] text-red-300">{error}</p>;
+  if (!url) return <p className="mt-2 text-[13px] text-palette-cream/60">Cargando video…</p>;
+  return <AssessmentEvidencePlayer src={url} className="mt-2 w-full rounded-xl bg-black" />;
+}
+
+function firstAngle(angles?: Record<string, number> | null) {
+  const value = Object.values(angles || {}).find((item) => Number.isFinite(Number(item)));
+  return value == null ? null : Number(value);
+}
+
+function reviewedOverlay(point?: Point | null) {
+  if (!point?.landmarks || !point.angles) return null;
+  const entry = Object.entries(point.landmarks).find(([, value]) => (value?.points || []).length === 3);
+  if (!entry) return null;
+  const [angleId, landmark] = entry;
+  return {
+    points: landmark?.points || [],
+    angle: point.angles[angleId] ?? firstAngle(point.angles),
+  };
+}
+
 const MODULE_LABELS: Record<string, string> = {
   percibir: 'Percibir',
   ordenar: 'Ordenar',
@@ -138,6 +199,25 @@ const MODULE_LABELS: Record<string, string> = {
 
 const WEEKDAY_LABELS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const PHOTO_SLOT_LABELS: Record<string, string> = {
+  perfil: 'Perfil',
+  interna_izquierda: 'Rotación interna izquierda',
+  externa_izquierda: 'Rotación externa izquierda',
+  interna_derecha: 'Rotación interna derecha',
+  externa_derecha: 'Rotación externa derecha',
+};
+
+function photosOf(point?: Point | null) {
+  const listed = (point?.photos || []).filter((photo) => photo?.key);
+  if (listed.length) return listed;
+  if (point?.photoKey) return [{ slot: 'perfil', key: point.photoKey }];
+  return [];
+}
+
+function photoSlotLabel(slot?: string) {
+  const key = String(slot || '').trim();
+  return PHOTO_SLOT_LABELS[key] || key.replaceAll('_', ' ') || 'Foto';
+}
 
 function shortDayLabel(dayKey: string) {
   const [, month, day] = String(dayKey || '').split('-').map(Number);
@@ -206,10 +286,17 @@ function SectionCard({
   );
 }
 
-function deltaChip(resultType: string, before?: Point, after?: Point) {
+function strengthComparable(test: { resultType: string }, before?: Point, after?: Point) {
+  if (test.resultType !== 'variant_reps') return true;
+  if (!before?.variant || !after?.variant) return true;
+  return before.variant === after.variant;
+}
+
+function deltaChip(test: { resultType: string }, before?: Point, after?: Point) {
+  if (!strengthComparable(test, before, after)) return '';
   if (typeof before?.number !== 'number' || typeof after?.number !== 'number') return '';
   const delta = after.number - before.number;
-  const unit = resultType === 'seconds_bilateral' ? 's' : 'rep';
+  const unit = test.resultType === 'seconds' || test.resultType === 'seconds_bilateral' ? 's' : 'rep';
   return `${delta > 0 ? '+' : ''}${delta} ${unit}`;
 }
 
@@ -314,17 +401,17 @@ type GridColumn = {
   future: boolean;
 };
 
-function ConstancyLegend() {
+function ConstancyLegend({ escuela = false }: { escuela?: boolean }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-3 text-[14px] text-palette-cream/60">
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/45" /> Poco
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/45" /> {escuela ? '1 clase' : 'Poco'}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/70" /> Medio
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream/70" /> {escuela ? '2 clases' : 'Medio'}
       </span>
       <span className="inline-flex items-center gap-1.5">
-        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream" /> Más minutos
+        <span className="h-3.5 w-3.5 rounded-[3px] bg-palette-sage-cream" /> {escuela ? '3 o más' : 'Más minutos'}
       </span>
     </span>
   );
@@ -371,7 +458,7 @@ function ConstancyGrid({
               key={`col-${column.key}`}
               className={`flex flex-col items-center gap-1 ${
                 column.current ? 'rounded-md border border-palette-sage-cream/70 px-0.5 py-0.5' : 'px-0.5 py-0.5'
-              } ${dateLabels ? 'min-w-[3.4rem]' : ''}`}
+              } ${dateLabels ? 'min-w-[5.5rem]' : ''}`}
             >
               <span
                 title={column.title}
@@ -399,7 +486,7 @@ function ConstancyGrid({
       </div>
 
       <div className="md:hidden">
-        <div className={`mb-1 flex w-max gap-1 ${dateLabels ? 'pl-14' : 'pl-8'}`}>
+        <div className={`mb-1 flex w-max gap-1 ${dateLabels ? 'pl-[5.75rem]' : 'pl-8'}`}>
           {WEEKDAY_LABELS.map((label) => (
             <span
               key={`mh-${label}`}
@@ -419,8 +506,8 @@ function ConstancyGrid({
             >
               <span
                 title={column.title}
-                className={`whitespace-nowrap font-montserrat text-[14px] font-medium ${
-                  dateLabels ? 'w-12' : 'w-6'
+                className={`shrink-0 whitespace-nowrap font-montserrat text-[14px] font-medium ${
+                  dateLabels ? 'w-[5.5rem]' : 'w-6'
                 } ${column.current ? 'text-palette-sage-cream' : 'text-palette-cream/60'}`}
               >
                 {column.label}
@@ -558,7 +645,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
     practiceDaysTotal > 0 ||
     practice.classesCompleted > 0 ||
     practice.practiceMinutesTotal > 0;
-  const practicaHref = cursoContenidoPath(slug);
+  const practicaHref = slug === 'cuerpo-autonomo' ? escuelaEntrenarPath() : cursoContenidoPath(slug);
   const demoEvaluation = demoAllowed && vista === 'semana12';
   const compareFrom = from || data?.selected?.from || data?.timeline?.[0]?.id || '';
   const compareTo = to || data?.selected?.to || data?.timeline?.[data.timeline.length - 1]?.id || '';
@@ -587,10 +674,12 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
           <main className={`relative ${CURSO_APP_CONTENT_CLASS} pb-28 pt-24 md:pb-24 md:pt-28`}>
             <Reveal>
               <h1 className="font-montserrat text-[clamp(2rem,5vw,2.75rem)] font-medium leading-[1.08] tracking-tight text-white">
-                Tu progreso
+                {slug === 'cuerpo-autonomo' ? 'Mi evolución' : 'Tu progreso'}
               </h1>
               <p className={`mt-3 max-w-xl ${hubBodyMuted}`}>
-                Lo que vas construyendo, semana a semana.
+                {slug === 'cuerpo-autonomo'
+                  ? 'Evaluaciones, objetivos y prácticas de la Escuela.'
+                  : 'Lo que vas construyendo, semana a semana.'}
               </p>
             </Reveal>
 
@@ -599,6 +688,46 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
             ) : null}
             {!data && !demoStats ? (
               <div className="mt-10 h-40 animate-pulse rounded-[1.5rem] bg-white/5" />
+            ) : null}
+
+            {slug === 'cuerpo-autonomo' && data?.escuela ? (
+              <Reveal delay={0.04} className="mt-8 grid gap-4 md:grid-cols-2">
+                <section className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
+                  <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-palette-sage-cream">
+                    Objetivo
+                  </p>
+                  <p className={`mt-3 ${hubBody}`}>
+                    {data.escuela.objetivo || 'Todavía no registraste un objetivo en tu evaluación.'}
+                  </p>
+                </section>
+                <section className="rounded-[1.5rem] border border-white/10 bg-white/[0.04] p-5">
+                  <p className="text-[12px] font-medium uppercase tracking-[0.16em] text-palette-sage-cream">
+                    Prácticas de Entrenar
+                  </p>
+                  <p className={`mt-3 ${hubBody}`}>
+                    {data.escuela.practicas
+                      ? `${data.escuela.practicas} ${data.escuela.practicas === 1 ? 'clase registrada' : 'clases registradas'}`
+                      : 'Todavía no registraste una clase de Entrenar.'}
+                  </p>
+                  {(data.escuela.recientes || []).slice(0, 4).map((item) => (
+                    <p key={item.id} className={`mt-2 ${hubBodyMuted}`}>
+                      {item.nombre}
+                      {item.completedAt
+                        ? ` · ${new Date(item.completedAt).toLocaleDateString('es-AR', {
+                            day: 'numeric',
+                            month: 'long',
+                          })}`
+                        : ''}
+                    </p>
+                  ))}
+                  <p className={`mt-4 ${hubBodyMuted}`}>
+                    Cuerpo Autónomo:{' '}
+                    {data.escuela.cuerpoAutonomoPracticas
+                      ? `${data.escuela.cuerpoAutonomoPracticas} ${data.escuela.cuerpoAutonomoPracticas === 1 ? 'práctica registrada' : 'prácticas registradas'}`
+                      : 'todavía no hay prácticas registradas.'}
+                  </p>
+                </section>
+              </Reveal>
             ) : null}
 
             {stats ? (
@@ -612,6 +741,8 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   classesCompleted={practice.classesCompleted}
                   hasActivity={hasActivity}
                   practicaHref={practicaHref}
+                  classesLabel={slug === 'cuerpo-autonomo' ? 'Clases de Entrenar' : 'Clases hechas'}
+                  daysHint={slug === 'cuerpo-autonomo' ? 'de Entrenar' : 'totales'}
                 />
               </Reveal>
             ) : null}
@@ -635,7 +766,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                       Tu calendario empieza con tu primera práctica
                     </p>
                     <Link href={practicaHref} className={hubPrimaryCta}>
-                      Ir a practicar
+                      {slug === 'cuerpo-autonomo' ? 'Ir a Entrenar' : 'Ir a practicar'}
                     </Link>
                   </div>
                 ) : (
@@ -648,11 +779,11 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                           : 'semanas activas'}{' '}
                         · {visibleLine.practiceDays}{' '}
                         {visibleLine.practiceDays === 1 ? 'día' : 'días'}
-                        {visibleLine.showMinutes
+                        {slug !== 'cuerpo-autonomo' && visibleLine.showMinutes
                           ? ` · ${visibleLine.practiceMinutes} min`
                           : ''}
                       </p>
-                      <ConstancyLegend />
+                      <ConstancyLegend escuela={slug === 'cuerpo-autonomo'} />
                     </div>
                     <ConstancyGrid
                       columns={gridColumns}
@@ -737,7 +868,8 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                       {data.tests.map((test) => {
                         const before = test.points.find((point) => point.assessmentId === compareFrom) || test.points[0];
                         const after = test.points.find((point) => point.assessmentId === compareTo) || test.points[test.points.length - 1];
-                        const chip = test.resultType === 'level' ? '' : deltaChip(test.resultType, before, after);
+                        const chip = test.resultType === 'level' ? '' : deltaChip(test, before, after);
+                        const comparable = strengthComparable(test, before, after);
                         const best = test.resultType === 'level' ? bestLevelPoint(test.points) : null;
                         const showBest =
                           best &&
@@ -761,6 +893,9 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                               <span className="mx-2 text-palette-cream/40">→</span>
                               <span className="font-medium text-palette-sage-cream">{after?.text || 'Sin dato'}</span>
                             </p>
+                            {!comparable ? (
+                              <p className={`mt-2 ${hubMeta}`}>Variantes distintas: las repeticiones no se comparan como la misma prueba.</p>
+                            ) : null}
                             {test.resultType === 'level' && steps > 0 ? (
                               <div className="mt-3 flex gap-1" aria-hidden>
                                 {Array.from({ length: steps }, (_, index) => {
@@ -819,57 +954,76 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                   <div className="mt-8 border-t border-white/10 pt-6">
                     <h3 className={hubSectionTitle}>Fotos</h3>
                     <p className={`mt-2 ${hubBodyMuted}`}>
-                      Antes y después, de costado, en plegado, sentadilla y hombros.
+                      Las fotos quedan como se sacaron. Las mediciones aparecen cuando la revisión queda confirmada.
                     </p>
                     <div className="mt-4 grid grid-cols-1 gap-5 lg:grid-cols-3">
                     {data.tests.filter((test) => test.photoEnabled).map((test) => {
-                      const photoPoints = test.points.filter((point) => point.photoKey);
-                      const beforePoint = photoPoints[0] || null;
-                      const afterPoint = photoPoints.length > 1 ? photoPoints[photoPoints.length - 1] : null;
-                      const onlyPoint = photoPoints.length === 1 ? photoPoints[0] : null;
                       const firstEval = data.timeline[0];
                       const lastEval = data.timeline[data.timeline.length - 1];
-                      const slots = onlyPoint
-                        ? [
-                            onlyPoint.assessmentId && onlyPoint.assessmentId === lastEval?.id
-                              ? { point: null, missing: `Sin foto en ${firstEval?.label || 'la inicial'}`, side: 'Antes' }
-                              : { point: onlyPoint, missing: '', side: onlyPoint.label },
-                            onlyPoint.assessmentId && onlyPoint.assessmentId === lastEval?.id
-                              ? { point: onlyPoint, missing: '', side: onlyPoint.label }
-                              : { point: null, missing: `Sin foto en ${lastEval?.label || 'la última evaluación'}`, side: 'Después' },
-                          ]
-                        : [
-                            { point: beforePoint, missing: beforePoint ? '' : `Sin foto en ${firstEval?.label || 'la inicial'}`, side: 'Antes' },
-                            { point: afterPoint, missing: afterPoint ? '' : `Sin foto en ${lastEval?.label || 'la última evaluación'}`, side: 'Después' },
-                          ];
-                      if (!photoPoints.length) {
+                      const sameEval = !lastEval || firstEval?.id === lastEval?.id;
+                      const firstPoint = test.points.find((point) => point.assessmentId === firstEval?.id) || test.points[0] || null;
+                      const lastPoint = test.points.find((point) => point.assessmentId === lastEval?.id) || test.points[test.points.length - 1] || null;
+                      const firstPhotos = photosOf(firstPoint);
+                      const lastPhotos = photosOf(lastPoint);
+                      if (!firstPhotos.length && !lastPhotos.length) {
                         return (
                           <p key={`photos-${test.id}`} className={hubBodyMuted}>
                             {test.name}: todavía no hay una foto guardada.
                           </p>
                         );
                       }
+                      const slots = sameEval
+                        ? firstPhotos.map((photo) => ({
+                            key: photo.key || '',
+                            point: firstPoint,
+                            caption: firstPhotos.length > 1 ? photoSlotLabel(photo.slot) : (firstPoint?.label || firstEval?.label || 'Inicial'),
+                            missing: '',
+                          }))
+                        : [
+                            {
+                              key: firstPhotos[0]?.key || '',
+                              point: firstPhotos[0] ? firstPoint : null,
+                              caption: firstPoint?.label || firstEval?.label || 'Inicial',
+                              missing: `Sin foto en ${firstEval?.label || 'la inicial'}`,
+                            },
+                            {
+                              key: lastPhotos[0]?.key || '',
+                              point: lastPhotos[0] ? lastPoint : null,
+                              caption: lastPoint?.label || lastEval?.label || 'Última',
+                              missing: `Sin foto en ${lastEval?.label || 'la última evaluación'}`,
+                            },
+                          ];
                       return (
                         <div key={`photos-${test.id}`}>
                           <p className={hubBlockTitle}>{test.name}</p>
-                          <div className="mt-3 grid grid-cols-2 gap-2">
+                          <div className={`mt-3 grid gap-2 ${slots.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>
                             {slots.map((slot) => (
-                              <div key={`${test.id}-${slot.side}`} className="w-full max-w-[240px]">
-                                {slot.point?.photoKey ? (
+                              <div key={`${test.id}-${slot.caption}-${slot.key || 'missing'}`} className="w-full max-w-[240px]">
+                                {slot.key ? (
                                   <div className="relative overflow-hidden rounded-2xl bg-black/40 ring-1 ring-white/10">
-                                    <AssessmentPhotoThumb
-                                      slug={slug}
-                                      photoKey={slot.point.photoKey}
-                                      onOpen={setOpenPhoto}
-                                    />
+                                    {slot.point && slot.key === slot.point.photoKey && reviewedOverlay(slot.point) ? (
+                                      <GoniometerPhoto
+                                        slug={slug}
+                                        photoKey={slot.key}
+                                        points={reviewedOverlay(slot.point)!.points}
+                                        angle={reviewedOverlay(slot.point)!.angle}
+                                        onOpen={setOpenPhoto}
+                                      />
+                                    ) : (
+                                      <AssessmentPhotoThumb
+                                        slug={slug}
+                                        photoKey={slot.key}
+                                        onOpen={setOpenPhoto}
+                                      />
+                                    )}
                                     <button
                                       type="button"
                                       aria-label={`Borrar foto de ${test.name}`}
-                                      disabled={busyKey === slot.point.photoKey}
+                                      disabled={busyKey === slot.key}
                                       className="absolute right-1 top-1 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-palette-cream/80 transition hover:bg-black/70 hover:text-palette-cream disabled:opacity-50"
-                                      onClick={() => slot.point?.photoKey && deletePhoto(slot.point.photoKey)}
+                                      onClick={() => slot.key && deletePhoto(slot.key)}
                                     >
-                                      {busyKey === slot.point.photoKey ? '…' : '×'}
+                                      {busyKey === slot.key ? '…' : '×'}
                                     </button>
                                   </div>
                                 ) : (
@@ -878,17 +1032,85 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                                   </div>
                                 )}
                                 <p className="mt-2 font-montserrat text-[14px] font-medium text-palette-cream">
-                                  {slot.point?.label || (slot.side === 'Antes' ? firstEval?.label || 'Inicial' : lastEval?.label || 'Última')}
+                                  {slot.caption}
                                 </p>
                                 <p className={hubMeta}>
                                   {slot.point?.completedAt ? formatDate(slot.point.completedAt) : ''}
                                 </p>
+                                {slot.point?.measurementPending ? (
+                                  <p className={hubMeta}>Pendiente de revisión</p>
+                                ) : slot.point?.angles?.shoulder_flexion != null ? (
+                                  <p className={hubMeta}>Flexión de hombro · {slot.point.angles.shoulder_flexion}°</p>
+                                ) : slot.point?.angles?.hip_flexion != null ? (
+                                  <p className={hubMeta}>Ángulo revisado · {slot.point.angles.hip_flexion}°</p>
+                                ) : slot.point?.angles ? (
+                                  <p className={hubMeta}>
+                                    {Object.entries(slot.point.angles)
+                                      .map(([id, value]) => `${id}: ${value}°`)
+                                      .join(' · ')}
+                                  </p>
+                                ) : null}
                               </div>
                             ))}
                           </div>
+                          {!sameEval && firstPoint?.angles && lastPoint?.angles ? (
+                            <p className={`mt-2 ${hubMeta}`}>
+                              {describeAngleDelta(
+                                firstAngle(firstPoint.angles),
+                                firstAngle(lastPoint.angles)
+                              )}
+                            </p>
+                          ) : slots.some((slot) => slot.point?.measurementPending) ? (
+                            <p className={`mt-2 ${hubMeta}`}>Las mediciones aparecen cuando la revisión queda confirmada.</p>
+                          ) : null}
                         </div>
                       );
                     })}
+                    </div>
+                  </div>
+                ) : null}
+
+                {data?.tests?.some((test) => test.videoEnabled || test.points.some((point) => point.videoKey)) ? (
+                  <div className="mt-8 border-t border-white/10 pt-6">
+                    <h3 className={hubSectionTitle}>Videos</h3>
+                    <p className={`mt-2 ${hubBodyMuted}`}>
+                      Cada video grabado muestra su preview. La diferencia numérica aparece cuando la variante es la misma.
+                    </p>
+                    <div className="mt-4 space-y-6">
+                      {data.tests.filter((test) => test.videoEnabled || test.points.some((point) => point.videoKey)).map((test) => {
+                        const before = test.points.find((point) => point.assessmentId === compareFrom) || test.points[0];
+                        const after = test.points.find((point) => point.assessmentId === compareTo) || test.points[test.points.length - 1];
+                        const comparable = strengthComparable(test, before, after);
+                        const slots = before?.assessmentId === after?.assessmentId
+                          ? [before].filter(Boolean)
+                          : [before, after].filter(Boolean);
+                        return (
+                          <div key={`strength-${test.id}`}>
+                            <p className={hubBlockTitle}>{test.name}</p>
+                            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                              {slots.map((point) => (
+                                <div key={`${test.id}-${point?.assessmentId || point?.label}`} className="rounded-2xl border border-white/10 bg-white/[0.03] p-3">
+                                  <p className="font-montserrat text-[14px] font-medium text-palette-cream">{point?.label}</p>
+                                  <p className={hubMeta}>{point?.completedAt ? formatDate(point.completedAt) : ''}</p>
+                                  <p className="mt-1 font-montserrat text-[15px] text-palette-cream">{point?.text || 'Sin resultado'}</p>
+                                  {point?.videoKey ? (
+                                    <EvidenceVideo slug={slug} videoKey={point.videoKey} />
+                                  ) : (
+                                    <p className={`mt-2 ${hubMeta}`}>Sin video en esta evaluación.</p>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                            {slots.length > 1 && comparable && typeof before?.number === 'number' && typeof after?.number === 'number' ? (
+                              <p className={`mt-2 ${hubMeta}`}>
+                                Diferencia: {deltaChip(test, before, after)}
+                              </p>
+                            ) : slots.length > 1 && !comparable ? (
+                              <p className={`mt-2 ${hubMeta}`}>Variantes distintas: no se muestra una diferencia equivalente.</p>
+                            ) : null}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 ) : null}
@@ -977,7 +1199,7 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
                       Los módulos se van llenando a medida que practicás
                     </p>
                     <Link href={practicaHref} className={hubPrimaryCta}>
-                      Ir a practicar
+                      {slug === 'cuerpo-autonomo' ? 'Ir a Entrenar' : 'Ir a practicar'}
                     </Link>
                   </div>
                 ) : (
@@ -1061,10 +1283,10 @@ export default function PhysicalAssessmentProgress({ slug }: { slug: string }) {
 
                 <div className="mt-10 flex flex-wrap gap-3">
                   <Link href={practicaHref} className={hubPrimaryCta}>
-                    Ir a practicar
+                    {slug === 'cuerpo-autonomo' ? 'Ir a Entrenar' : 'Ir a practicar'}
                   </Link>
-                  <Link href={`/${slug}/inicio`} className={hubSecondaryCta}>
-                    Volver al inicio
+                  <Link href={cursoInicioPath(slug)} className={hubSecondaryCta}>
+                    {slug === 'cuerpo-autonomo' ? 'Volver a mi espacio' : 'Volver al inicio'}
                   </Link>
                 </div>
               </SectionCard>

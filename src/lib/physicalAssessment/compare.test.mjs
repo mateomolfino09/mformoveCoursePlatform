@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { freshTests } from './catalog.mjs';
+import { freshProtocolV2Tests, freshTests } from './catalog.mjs';
 import {
   describeChange,
   describePerceptionChange,
@@ -52,7 +52,11 @@ test('flexiones guardan variante y repeticiones, y rechazan un número fuera de 
   assert.equal(answer.ok, true);
   assert.equal(normalizeAnswer(flexiones, { variant: 'rodillas', reps: 101 }).ok, false);
   const later = normalizeAnswer(flexiones, { variant: 'completas', reps: 6 }).value;
-  assert.match(describeChange(flexiones, answer.value, later), /Rodillas → Completas/);
+  const same = normalizeAnswer(flexiones, { variant: 'rodillas', reps: 12 }).value;
+  assert.match(describeChange(flexiones, answer.value, later), /rodillas/i);
+  assert.match(describeChange(flexiones, answer.value, later), /Completas/);
+  assert.equal(describeChange(flexiones, answer.value, later).includes('8 → 6'), false);
+  assert.equal(describeChange(flexiones, answer.value, same), 'Rodillas · 8 → 12');
 });
 
 test('el equilibrio pide las dos piernas', () => {
@@ -90,4 +94,19 @@ test('no la pude hacer no exige un valor', () => {
   assert.equal(answer.ok, true);
   assert.equal(answer.value.level, '');
   assert.equal(answer.value.note, 'Dolor en la lumbar');
+});
+
+test('la batería nueva pide foto, segundos y justificación', () => {
+  const v2 = freshProtocolV2Tests();
+  const plegadoV2 = v2.find((item) => item.id === 'plegado');
+  const barra = v2.find((item) => item.id === 'barra');
+  const saltos = v2.find((item) => item.id === 'saltos');
+  assert.equal(v2.length, 10);
+  assert.equal(normalizeAnswer(plegadoV2, {}).ok, false);
+  assert.equal(normalizeAnswer(plegadoV2, { photos: [{ slot: 'perfil', key: 'assessments/x.jpg' }] }).ok, true);
+  assert.equal(normalizeAnswer(barra, { seconds: 25 }).ok, true);
+  assert.equal(normalizeAnswer(barra, { seconds: 25, videoKey: 'assessments/barra.mp4' }).value.seconds, 25);
+  assert.equal(normalizeAnswer(saltos, { reps: 18 }).ok, true);
+  assert.equal(normalizeAnswer(saltos, { reps: 18, videoKey: 'assessments/saltos.mp4' }).ok, true);
+  assert.equal(normalizeAnswer(plegadoV2, { couldNotDo: true }).ok, false);
 });

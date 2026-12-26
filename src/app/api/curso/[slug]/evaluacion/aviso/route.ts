@@ -10,6 +10,7 @@ import {
 import { parseCursoPublicationDate } from '../../../../../../lib/cursoLandingPublication';
 import { normalizeCursoLandingConfig } from '../../../../../../types/cursoLanding';
 import { requireUser } from '../../../../../../lib/physicalAssessment/requireUser';
+import { escuelaAccessOptions } from '../../../../../../lib/escuelaAccess';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,11 +20,17 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
   try {
     const userId = auth.userId;
     await connectDB();
-    const user = await Users.findById(userId).select('_id rol cursosAdquiridos').lean();
-    const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': params.slug?.trim().toLowerCase() }).select('nombre cursoConfig').lean();
+    const user = await Users.findById(userId).select('_id rol cursosAdquiridos escuelasAdquiridas').lean();
+    const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': params.slug?.trim().toLowerCase() }).select('nombre cursoConfig escuela').lean();
     if (!product) return NextResponse.json({ error: 'Curso no encontrado' }, { status: 404 });
     const cursoConfig = normalizeCursoLandingConfig(product.cursoConfig, product.nombre || 'Curso');
-    const access = canUserAccessCursoContenido(user, String(product._id), cursoConfig);
+    const access = canUserAccessCursoContenido(
+      user,
+      String(product._id),
+      cursoConfig,
+      new Date(),
+      await escuelaAccessOptions(user, product)
+    );
     if (!access.ok) {
       const launchDate = parseCursoPublicationDate(cursoConfig.fechaPublicacion);
       return NextResponse.json({ error: cursoContenidoBlockedMessage(access.reason, launchDate) }, { status: 403 });

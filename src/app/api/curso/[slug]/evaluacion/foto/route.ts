@@ -13,6 +13,7 @@ import {
   consentForProduct,
   loadStudentState,
 } from '../../../../../../lib/physicalAssessment/store.mjs';
+import { escuelaIdForAssessmentProduct } from '../../../../../../lib/physicalAssessment/escuelaScope.mjs';
 import {
   assessmentPhotoKey,
   parseAssessmentPhotoKey,
@@ -21,25 +22,34 @@ import {
 import {
   deleteAssessmentPhoto,
   headAssessmentObject,
+  putAssessmentPhoto,
+  readAssessmentPhoto,
   signAssessmentPhotoRead,
   signAssessmentPhotoUpload,
 } from '../../../../../../lib/physicalAssessment/r2.mjs';
 import { recordActivity } from '../../../../../../lib/activity/recordActivity';
 import { requireUser } from '../../../../../../lib/physicalAssessment/requireUser';
+import { escuelaAccessOptions } from '../../../../../../lib/escuelaAccess';
 
 export const dynamic = 'force-dynamic';
 
 async function openCourse(userId: string, slug: string) {
   await connectDB();
   const user = await Users.findById(userId)
-    .select('_id name email rol cursosAdquiridos assessmentPhotoConsents')
+    .select('_id name email rol cursosAdquiridos escuelasAdquiridas assessmentPhotoConsents')
     .lean();
   const product = await Product.findOne({ tipo: 'curso', 'cursoConfig.slug': slug })
-    .select('nombre cursoConfig')
+    .select('nombre cursoConfig escuela')
     .lean();
   if (!product) return { error: 'Curso no encontrado', status: 404 };
   const cursoConfig = normalizeCursoLandingConfig(product.cursoConfig, product.nombre || 'Curso');
-  const access = canUserAccessCursoContenido(user, String(product._id), cursoConfig);
+  const access = canUserAccessCursoContenido(
+    user,
+    String(product._id),
+    cursoConfig,
+    new Date(),
+    await escuelaAccessOptions(user, product)
+  );
   if (!access.ok) {
     const launchDate = parseCursoPublicationDate(cursoConfig.fechaPublicacion);
     return {
@@ -76,14 +86,26 @@ async function ensureAttempt(user: any, product: any, moment: string, sequence: 
     moment,
     sequence,
   });
-  if (existing) return existing;
+  if (existing) {
+    if (!existing.escuelaId) {
+      const escuelaId = await escuelaIdForAssessmentProduct(product);
+      if (escuelaId) {
+        existing.escuelaId = escuelaId;
+        await existing.save();
+      }
+    }
+    return existing;
+  }
+  const escuelaId = await escuelaIdForAssessmentProduct(product);
   return PhysicalAssessment.create({
     userId: user._id,
     productId: product._id,
+    escuelaId,
     moment,
     sequence,
     status: 'in_progress',
     step: 'test',
+    protocolVersion: 2,
     startedAt: new Date(),
     results: [],
   });
@@ -95,7 +117,8 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
   try {
     const opened = await openCourse(auth.userId, params.slug?.trim().toLowerCase());
     if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
-    const key = assessmentPhotoKey(new URL(req.url).searchParams.get('key'));
+    const search = new URL(req.url).searchParams;
+    const key = assessmentPhotoKey(search.get('key'));
     const parsed = parseAssessmentPhotoKey(key);
     if (!parsed) return NextResponse.json({ error: 'Foto no disponible' }, { status: 400 });
     const isOwner = parsed.userId === String(opened.user._id);
@@ -108,14 +131,70 @@ export async function GET(req: Request, { params }: { params: { slug: string } }
     if (!isAdmin && String(assessment.productId) !== String(opened.product._id)) {
       return NextResponse.json({ error: 'No autorizado' }, { status: 403 });
     }
-    const result = (assessment.results || []).find((item: any) => item.testId === parsed.testId && assessmentPhotoKey(item.photoKey) === key);
+    const result = (assessment.results || []).find((item: any) => {
+      if (item.testId !== parsed.testId) return false;
+      if (assessmentPhotoKey(item.photoKey) === key) return true;
+      return (item.photos || []).some((photo: any) => assessmentPhotoKey(photo.key) === key);
+    });
     if (!result) return NextResponse.json({ error: 'Foto no encontrada' }, { status: 404 });
+    if (search.get('raw') === '1') {
+      const photo = await readAssessmentPhoto(key);
+      if (!photo.ok) return NextResponse.json({ error: photo.error }, { status: 400 });
+      return new NextResponse(Buffer.from(photo.bytes), {
+        headers: {
+          'Content-Type': photo.contentType || 'image/jpeg',
+          'Cache-Control': 'no-store',
+        },
+      });
+    }
     const signed = await signAssessmentPhotoRead(key);
     if (!signed.ok) return NextResponse.json({ error: signed.error }, { status: 400 });
     return NextResponse.json({ url: signed.url }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (error) {
     console.error('[evaluacion foto GET]', error);
     return NextResponse.json({ error: 'No se pudo abrir la foto' }, { status: 500 });
+  }
+}
+
+export async function PUT(req: Request, { params }: { params: { slug: string } }) {
+  const auth = requireUser(req);
+  if (!auth.ok) return auth.response;
+  try {
+    const opened = await openCourse(auth.userId, params.slug?.trim().toLowerCase());
+    if ('error' in opened) return NextResponse.json({ error: opened.error }, { status: opened.status });
+    const consent = consentForProduct(
+      { assessmentPhotoConsents: (await Users.findById(opened.user._id).select('assessmentPhotoConsents').lean())?.assessmentPhotoConsents },
+      opened.product._id
+    );
+    if (!consent.privacyAcceptedAt) {
+      return NextResponse.json({ error: 'Necesitás aceptar el consentimiento para guardar fotos.' }, { status: 403 });
+    }
+    const state = await loadStudentState(opened.user, opened.product);
+    if (!state?.definition.enabled) return NextResponse.json({ error: 'Evaluación no disponible' }, { status: 404 });
+    const current = state.current;
+    if (!current) return NextResponse.json({ error: 'No hay una evaluación abierta.' }, { status: 403 });
+    const key = assessmentPhotoKey(new URL(req.url).searchParams.get('key'));
+    const parsed = parseAssessmentPhotoKey(key);
+    if (!parsed || parsed.userId !== String(opened.user._id)) {
+      return NextResponse.json({ error: 'La clave de la foto no es válida.' }, { status: 400 });
+    }
+    const attempt = await PhysicalAssessment.findById(parsed.assessmentId).select('userId productId status moment sequence');
+    if (!attempt || String(attempt.userId) !== String(opened.user._id) || String(attempt.productId) !== String(opened.product._id)) {
+      return NextResponse.json({ error: 'Foto no encontrada' }, { status: 404 });
+    }
+    if (attempt.status === 'completed') {
+      return NextResponse.json({ error: 'Esa evaluación ya quedó confirmada.' }, { status: 409 });
+    }
+    if (attempt.moment !== current.moment || Number(attempt.sequence || 0) !== Number(current.sequence || 0)) {
+      return NextResponse.json({ error: 'Esa evaluación no está habilitada.' }, { status: 403 });
+    }
+    const bytes = Buffer.from(await req.arrayBuffer());
+    const stored = await putAssessmentPhoto(key, bytes, req.headers.get('content-type') || 'image/jpeg');
+    if (!stored.ok) return NextResponse.json({ error: stored.error }, { status: 400 });
+    return NextResponse.json({ ok: true, key: stored.key, size: stored.size });
+  } catch (error) {
+    console.error('[evaluacion foto PUT]', error);
+    return NextResponse.json({ error: 'No se pudo subir la foto' }, { status: 500 });
   }
 }
 
@@ -174,6 +253,11 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       const testId = String(body?.testId || '').trim();
       const test = state.definition.tests.find((item: any) => item.id === testId && item.photoEnabled);
       if (!test) return NextResponse.json({ error: 'Esa prueba no admite foto.' }, { status: 400 });
+      const requestedSlot = String(body?.slot || '').trim();
+      const allowedSlots = Array.isArray(test.photoSlots) && test.photoSlots.length ? test.photoSlots : ['perfil'];
+      if (requestedSlot && !allowedSlots.includes(requestedSlot) && !(allowedSlots.length === 1 && allowedSlots[0] === 'perfil' && requestedSlot === 'perfil')) {
+        return NextResponse.json({ error: 'Esa toma no corresponde a esta prueba.' }, { status: 400 });
+      }
       const attempt = await ensureAttempt(opened.user, opened.product, moment, sequence);
       if (attempt.status === 'completed') {
         return NextResponse.json({ error: 'Esa evaluación ya quedó confirmada.' }, { status: 409 });
@@ -186,13 +270,14 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
           userId: opened.user._id,
           assessmentId: attempt._id,
           testId,
+          slot: String(body?.slot || ''),
           size: check.size,
           contentType: check.contentType,
         });
         if (!signed.ok) return NextResponse.json({ error: signed.error }, { status: 400 });
         return NextResponse.json({
           key: signed.key,
-          uploadUrl: signed.uploadUrl,
+          uploadUrl: `/api/curso/${encodeURIComponent(params.slug?.trim().toLowerCase() || '')}/evaluacion/foto?key=${encodeURIComponent(signed.key)}`,
           contentType: signed.contentType,
           assessmentId: String(attempt._id),
         });
@@ -212,15 +297,20 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       const results = [...(attempt.results || [])];
       const index = results.findIndex((item: any) => item.testId === testId);
       const previous = index >= 0 ? results[index] : { testId, level: '', reps: null, variant: '', secondsRight: null, secondsLeft: null, couldNotDo: false, note: '', optionsSnapshot: test.options || [] };
+      const slot = String(body?.slot || parsed.slot || 'perfil');
+      const photos = [...(previous.photos || [])].filter((item: any) => item.slot !== slot);
+      photos.push({ slot, key, meta: photoMeta });
+      const photoChanged = previous.photoKey && previous.photoKey !== key;
       const nextResult = {
         ...previous,
         testId,
         photoKey: key,
         photoMeta,
-        angles: previous.angles ?? null,
-        landmarks: previous.landmarks ?? null,
-        angleSource: previous.angleSource || '',
-        modelVersion: previous.modelVersion || '',
+        photos,
+        angles: photoChanged ? null : (previous.angles ?? null),
+        landmarks: photoChanged ? null : (previous.landmarks ?? null),
+        angleSource: photoChanged ? '' : (previous.angleSource || ''),
+        modelVersion: photoChanged ? '' : (previous.modelVersion || ''),
       };
       if (index >= 0) results[index] = nextResult;
       else results.push(nextResult);
@@ -242,6 +332,10 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
         photoKey: key,
         photoMeta,
         assessmentId: String(attempt._id),
+        angles: nextResult.angles,
+        landmarks: nextResult.landmarks,
+        angleSource: nextResult.angleSource,
+        modelVersion: nextResult.modelVersion,
       });
     }
 
@@ -262,18 +356,22 @@ export async function POST(req: Request, { params }: { params: { slug: string } 
       }
       const results = [...(assessment.results || [])];
       const index = results.findIndex((item: any) => item.testId === parsed.testId);
-      if (index < 0 || assessmentPhotoKey(results[index].photoKey) !== key) {
+      const photos = [...(results[index]?.photos || [])];
+      const photoIndex = photos.findIndex((item: any) => assessmentPhotoKey(item.key) === key);
+      if (index < 0 || (assessmentPhotoKey(results[index].photoKey) !== key && photoIndex < 0)) {
         return NextResponse.json({ error: 'Foto no encontrada' }, { status: 404 });
       }
       await deleteAssessmentPhoto(key);
+      if (photoIndex >= 0) photos.splice(photoIndex, 1);
       results[index] = {
         ...results[index],
-        photoKey: '',
-        photoMeta: {},
-        angles: null,
-        landmarks: null,
-        angleSource: '',
-        modelVersion: '',
+        photoKey: photos[0]?.key || '',
+        photoMeta: photos[0]?.meta || {},
+        photos,
+        angles: photos.length ? results[index].angles : null,
+        landmarks: photos.length ? results[index].landmarks : null,
+        angleSource: photos.length ? results[index].angleSource : '',
+        modelVersion: photos.length ? results[index].modelVersion : '',
       };
       assessment.results = results;
       assessment.markModified('results');

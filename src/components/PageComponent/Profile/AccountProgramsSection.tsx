@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import { ArrowRightIcon, CheckIcon } from '@heroicons/react/24/outline';
 import ProfileMentorshipSection from './ProfileMentorshipSection';
 import AssessmentPhotoThumb from '../Course/AssessmentPhotoThumb';
+import { escuelaHomePath } from '../../../lib/escuelaPaths';
 import {
   hubBodyMutedOnLight,
   hubBodyOnLight,
@@ -170,10 +171,10 @@ function HeroProgramCard({ program }: { program: ProgramCard }) {
         ) : null}
         {program.hrefContenido ? (
           <Link
-            href={program.hrefContenido}
+            href={program.isCuerpoAutonomo ? escuelaHomePath() : program.hrefContenido}
             className={`${primaryIsAction ? hubSecondaryCtaOnLight : hubPrimaryCtaOnLight} flex-1`}
           >
-            Entrar a {program.isCuerpoAutonomo ? 'Cuerpo Autónomo' : 'curso'}
+            Entrar a {program.isCuerpoAutonomo ? 'Escuela online' : 'curso'}
             <ArrowRightIcon className="h-4 w-4" />
           </Link>
         ) : null}
