@@ -2,9 +2,13 @@ import { NextResponse } from 'next/server';
 import Bills from '../../../../../models/billModel';
 import User from '../../../../../models/userModel';
 import { ObjectId } from 'mongodb';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export async function DELETE(req) {
     try {
+    const denied = await adminOnlyResponse();
+    if (denied) return denied;
+
     const {
         userId
         } = await req.json();

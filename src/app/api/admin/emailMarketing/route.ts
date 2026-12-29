@@ -4,10 +4,14 @@ import { sendEmail } from '../../../../helpers/sendEmail';
 import User from '../../../../models/userModel';
 import jwt from 'jsonwebtoken';
 import absoluteUrl from 'next-absolute-url';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req: NextRequest) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     try {
     if (req.method === 'POST') {
         const { courseGroupId, link, titulo, contenido, action, subject } = await req.json();

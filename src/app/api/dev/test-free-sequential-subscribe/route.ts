@@ -3,6 +3,7 @@ import connectDB from '../../../../config/connectDB';
 import Users from '../../../../models/userModel';
 import Product from '../../../../models/productModel';
 import { subscribeFreeSequentialLead } from '../../../../lib/subscribeFreeSequentialLead';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 /**
  * Prueba manual del funnel de ManyChat: genera un email random, lo suscribe
@@ -10,6 +11,9 @@ import { subscribeFreeSequentialLead } from '../../../../lib/subscribeFreeSequen
  * haya quedado ningún User creado en Mongo con ese email.
  */
 export async function POST(req: Request) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   try {
     const body = await req.json().catch(() => ({}));
     const slug = String(body?.slug || '').trim().toLowerCase();

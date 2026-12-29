@@ -3,10 +3,14 @@ import FAQs from '../../../../models/faqModel';
 import { getCurrentURL } from '../../assets/getCurrentURL';
 
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   const { question, answer } = await req.json();
 
   try {

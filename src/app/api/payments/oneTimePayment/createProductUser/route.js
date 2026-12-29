@@ -4,10 +4,14 @@ import User from '../../../../../models/userModel'
 import Product from '../../../../../models/productModel'
 
 import connectDB from '../../../../../config/connectDB';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function PUT(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     const {
         idUser, 
         paymentToken,

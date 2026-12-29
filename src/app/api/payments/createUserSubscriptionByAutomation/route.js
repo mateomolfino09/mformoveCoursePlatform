@@ -9,6 +9,7 @@ import User from '../../../../models/userModel';
 import { generatePassword } from '../../assets/randomPasswordGenerator';
 import bcrypt from 'bcryptjs';
 import mailchimp from "@mailchimp/mailchimp_marketing";
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 mailchimp.setConfig({
@@ -17,6 +18,9 @@ mailchimp.setConfig({
   });
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     const {
         email, planId, name, gender, country
         } = await req.json();  

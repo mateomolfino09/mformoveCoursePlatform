@@ -5,6 +5,7 @@ import connectDB from '../../../../config/connectDB';
 import IndividualClass from '../../../../models/individualClassModel';
 import Users from '../../../../models/userModel';
 import getVimeoVideo from '../getVimeoVideo.ts';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
@@ -25,6 +26,9 @@ function extractVimeoId(videoUrlOrId) {
  * Body: { name, description, videoUrl o videoId, image_url (opcional), userEmail }
  */
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
 

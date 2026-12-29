@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../config/connectDB';
 import Product from '../../../../models/productModel';
 import { createEventProductWithPrices } from '../../payments/stripe/createEventProductWithPrices';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req: Request) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   try {
     const { eventName } = await req.json();
     

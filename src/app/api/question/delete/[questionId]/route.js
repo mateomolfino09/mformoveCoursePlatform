@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import Question from '../../../../../models/questionModel';
 import { ObjectId } from 'mongodb';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export async function DELETE(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     try {
     if (req.method === 'DELETE') {
 

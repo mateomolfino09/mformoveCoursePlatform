@@ -2,10 +2,14 @@ import connectDB from '../../../../config/connectDB';
 import Product from '../../../../models/productModel';
 import { NextResponse } from 'next/server';
 import { stripe } from '../../payments/stripe/stripeConfig';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     // Buscar productos de tipo evento que no tienen stripeProductId
     const productosSinStripeId = await Product.find({

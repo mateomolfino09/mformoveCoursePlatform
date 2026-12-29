@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
 import Promocion from '../../../../../models/promocionModel';
 import { stripe } from '../../stripe/stripeConfig';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export async function PUT(req, { params }) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   await connectDB();
   try {
     const { id } = params;
@@ -203,6 +207,9 @@ export async function GET(req, { params }) {
 }
 
 export async function DELETE(req, { params }) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   await connectDB();
   try {
     const { id } = params;

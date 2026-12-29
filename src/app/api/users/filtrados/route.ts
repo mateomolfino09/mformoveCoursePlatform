@@ -1,27 +1,26 @@
 import connectDB from '../../../../config/connectDB';
 import User from '../../../../models/userModel';
 import { NextResponse } from 'next/server';
-
-connectDB();
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
+import { ADMIN_USER_LIST_FIELDS, projectAdminUser } from '../../../../lib/adminUserProjection';
 
 export async function GET(request: Request) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const page = parseInt(searchParams.get('page') || '1', 10);
   const limit = parseInt(searchParams.get('limit') || '10', 10);
-  const isVipParam = searchParams.get('isVip'); // Original string value
-  const isVip = isVipParam === 'true'; // Convert to boolean
+  const isVipParam = searchParams.get('isVip');
+  const isVip = isVipParam === 'true';
 
   const skip = (page - 1) * limit;
 
   try {
-    const users = await User.find({ isVip }).skip(skip).limit(limit).lean();
-
-    const serializedUsers = users.map((user) => ({
-      ...user,
-      _id: user._id.toString()
-    }));
-
-    const total = await User.countDocuments({ isVip }); // Count only matching documents
+    await connectDB();
+    const users = await User.find({ isVip }).select(ADMIN_USER_LIST_FIELDS).skip(skip).limit(limit).lean();
+    const serializedUsers = users.map((user) => projectAdminUser(user));
+    const total = await User.countDocuments({ isVip });
 
     return NextResponse.json({
       users: serializedUsers,

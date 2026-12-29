@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '../../../../config/connectDB';
 import ProgramaTransformacionalUser from '../../../../models/programaTransformacionalUserModel';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: NextRequest) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
 

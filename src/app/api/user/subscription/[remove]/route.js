@@ -1,12 +1,16 @@
 import connectDB from '../../../../../config/connectDB';
 import User from '../../../../../models/userModel';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 
 // ✅ Usamos PATCH porque estamos actualizando datos
 export async function PATCH(req) {
   try {
+    const denied = await adminOnlyResponse();
+    if (denied) return denied;
+
     const { userId } = await req.json();
 
     // Validamos que userId esté presente y sea válido

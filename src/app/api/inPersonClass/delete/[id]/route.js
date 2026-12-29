@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
 import InPersonClass from '../../../../../models/inPersonClassModel';
 import Users from '../../../../../models/userModel';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function DELETE(req, { params }) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const { id } = params;
     const body = await req.json();
