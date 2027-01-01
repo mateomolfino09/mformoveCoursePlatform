@@ -5,6 +5,7 @@ import Exam from '../../../../../models/examModel';
 import Product from '../../../../../models/productModel';
 import connectDB from '../../../../../config/connectDB';
 import { revalidateLinkInBio } from '../../../../../lib/revalidateLinkInBio';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 import { ObjectId } from 'mongodb';
 
@@ -14,6 +15,9 @@ export const fetchCache = 'force-no-store';
 
 export async function DELETE(req) {
     try {
+    const denied = await adminOnlyResponse();
+    if (denied) return denied;
+
     const {
         productId
         } = await req.json();

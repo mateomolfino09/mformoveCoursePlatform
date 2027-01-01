@@ -6,6 +6,7 @@ import { NextResponse } from 'next/server';
 import absoluteUrl from 'next-absolute-url';
 import mailchimp from "@mailchimp/mailchimp_marketing";
 import { generateMd5 } from '../../helper/generateMd5';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 
 connectDB();
@@ -15,6 +16,9 @@ mailchimp.setConfig({
   });
 
 export async function PUT(req) {
+    const denied = await adminOnlyResponse();
+    if (denied) return denied;
+
     const {
         email, 
         } = await req.json();  
@@ -61,10 +65,7 @@ export async function PUT(req) {
     
             user.freeSubscription = newSub
             await user.save()
-            user.password = null;
-
-    
-            return NextResponse.json({ success: true, user: user, message: "Subscriptor creado con éxito. Chequea tu email :)" }, { status: 200 })
+            return NextResponse.json({ success: true, message: "Subscriptor creado con éxito. Chequea tu email :)" }, { status: 200 })
         }
         else {
             return NextResponse.json({ success: false, user: user, message: res.detail }, { status: 400 })

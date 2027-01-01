@@ -1,8 +1,12 @@
 import { NextResponse } from 'next/server';
 import { emailService } from '../../../../services/email/emailService';
 import { getCurrentURL } from '../../assets/getCurrentURL';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 export async function POST(req: Request) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   try {
     const { email, name } = await req.json();
     if (!email) {

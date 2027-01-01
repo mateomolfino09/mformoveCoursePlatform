@@ -4,6 +4,7 @@ import User from '../../../../models/userModel';
 import Plan from '../../../../models/planModel';
 import { EmailService } from '../../../../services/email/emailService';
 import { getCurrentURL } from '../../assets/getCurrentURL';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 /**
  * Endpoint para crear una suscripción manual para usuarios de prueba de Cuerpo autónomo Fase Beta
@@ -14,6 +15,9 @@ import { getCurrentURL } from '../../assets/getCurrentURL';
  */
 export async function POST(req) {
   try {
+    const denied = await adminOnlyResponse();
+    if (denied) return denied;
+
     if (req.method !== 'POST') {
       return NextResponse.json(
         { error: 'Método no permitido' },

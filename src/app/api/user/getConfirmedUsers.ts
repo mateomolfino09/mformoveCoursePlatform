@@ -1,51 +1,34 @@
-import mongoose from 'mongoose';
 import connectDB from '../../../config/connectDB';
 import User from '../../../models/userModel';
-
-connectDB();
-
-/**
- * Convierte un documento MongoDB a un objeto serializable.
- * @param doc Documento MongoDB.
- * @returns Objeto serializable.
- */
-function serializeDocument(doc: any) {
-  const serializedDoc = { ...doc };
-  for (const key in serializedDoc) {
-    if (serializedDoc[key] instanceof mongoose.Types.ObjectId) {
-      serializedDoc[key] = serializedDoc[key].toString();
-    } else if (typeof serializedDoc[key] === 'object' && serializedDoc[key] !== null) {
-      serializedDoc[key] = JSON.parse(JSON.stringify(serializedDoc[key]));
-    }
-  }
-  return serializedDoc;
-}
+import { ADMIN_USER_LIST_FIELDS, projectAdminUser } from '../../../lib/adminUserProjection';
 
 /**
  * Obtiene usuarios confirmados con o sin paginación.
- * @param page Número de página (opcional).
- * @param limit Número de usuarios por página (opcional).
- * @returns Objeto con usuarios y, si aplica, metadatos de paginación.
+ * Solo campos de la tabla de AdminUsers.
  */
 export async function getConfirmedUsers(page?: number, limit?: number) {
   try {
+    await connectDB();
     const query = { validEmail: 'yes' };
 
-    // Si no hay paginación, devolver todos los usuarios
     if (!page || !limit) {
-      const users = await User.find(query).lean().exec();
-      const processedUsers = users.map((user) => serializeDocument(user));
+      const users = await User.find(query).select(ADMIN_USER_LIST_FIELDS).lean().exec();
+      const processedUsers = users.map((user) => projectAdminUser(user));
       return {
         users: processedUsers,
-        total: processedUsers.length, // Total es igual al número de usuarios
+        total: processedUsers.length,
       };
     }
 
-    // Si hay paginación, calcular el desplazamiento y los límites
     const skip = (page - 1) * limit;
 
-    const users = await User.find(query).skip(skip).limit(limit).lean().exec();
-    const processedUsers = users.map((user) => serializeDocument(user));
+    const users = await User.find(query)
+      .select(ADMIN_USER_LIST_FIELDS)
+      .skip(skip)
+      .limit(limit)
+      .lean()
+      .exec();
+    const processedUsers = users.map((user) => projectAdminUser(user));
     const total = await User.countDocuments(query);
 
     return {

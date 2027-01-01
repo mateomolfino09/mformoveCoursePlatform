@@ -3,6 +3,7 @@ import connectDB from '../../../../config/connectDB';
 import Users from '../../../../models/userModel';
 import { resolveCuerpoAutonomoProductId } from '../../../../lib/userHasCuerpoAutonomo';
 import { sendCourseWelcomeEmail } from '../../../../lib/sendCourseWelcomeEmail';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 /**
  * SOLO LOCAL — bloqueado en producción a propósito (ver guard abajo).
@@ -59,6 +60,9 @@ async function grantToEmail(email: string, productId: string) {
 }
 
 export async function POST(req: Request) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production') {
     return NextResponse.json({ error: 'No disponible en producción' }, { status: 403 });
   }

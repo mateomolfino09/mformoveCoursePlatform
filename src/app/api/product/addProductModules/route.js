@@ -7,10 +7,14 @@ import Product from '../../../../models/productModel';
 import getVimeoShowCase from '../getVimeoShowCase';
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function PUT(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     if (req.method === 'PUT') {
       const {

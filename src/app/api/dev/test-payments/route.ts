@@ -9,6 +9,7 @@ import { resolveCourseDlocalWebhookUrl } from '../../../../lib/coursePaymentDebu
 import { resolveMentorshipPlanFromDlocalOrderId } from '../../../../lib/resolveMentorshipDlocalOrderId';
 import { resolveProductIdFromDlocalOrderId } from '../../../../lib/resolveCursoDlocalOrderId';
 import { fulfillMentorshipPurchase } from '../../payments/mentorship/fulfillMentorshipPurchase';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 export const runtime = 'nodejs';
 
@@ -30,6 +31,9 @@ async function fetchDlocalPayment(paymentId?: string, orderId?: string) {
 }
 
 export async function GET() {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   const blocked = devOnly();
   if (blocked) return blocked;
 
@@ -97,6 +101,9 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   const blocked = devOnly();
   if (blocked) return blocked;
 

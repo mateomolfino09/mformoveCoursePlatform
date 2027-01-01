@@ -4,8 +4,12 @@ import Product from '../../../../models/productModel';
 import ProgramaTransformacionalUser from '../../../../models/programaTransformacionalUserModel';
 import { EmailService, EmailType } from '../../../../services/email/emailService';
 import { aiService } from '../../../../services/ai/aiService';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 export async function POST(req: NextRequest) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
     

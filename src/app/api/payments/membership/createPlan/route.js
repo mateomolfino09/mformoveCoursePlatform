@@ -1,10 +1,14 @@
 import connectDB from '../../../../../config/connectDB';
 import Plan from '../../../../../models/planModel';
 import Stripe from 'stripe';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   await connectDB();
   try {
     const body = await req.json();

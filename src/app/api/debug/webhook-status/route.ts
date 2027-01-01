@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 export async function GET(req: NextRequest) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   try {
   
     

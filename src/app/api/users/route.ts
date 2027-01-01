@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
 import connectDB from '../../../config/connectDB';
 import User from '../../../models/userModel';
-
-connectDB();
+import { adminOnlyResponse } from '../../../lib/adminApiGuard';
+import { ADMIN_USER_LIST_FIELDS, projectAdminUser } from '../../../lib/adminUserProjection';
 
 export async function GET(request: Request) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   const { searchParams } = new URL(request.url);
   const page = parseInt(searchParams.get('page') || '1', 10);
   const limit = parseInt(searchParams.get('limit') || '10', 10);
@@ -13,6 +16,7 @@ export async function GET(request: Request) {
   const skip = (page - 1) * limit;
 
   try {
+    await connectDB();
     let query = {};
 
     if (filter === 'VIP') {
@@ -21,13 +25,8 @@ export async function GET(request: Request) {
       query = { subscription: { $exists: false } };
     }
 
-    const users = await User.find(query).skip(skip).limit(limit).lean();
-
-    const serializedUsers = users.map((user) => ({
-      ...user,
-      _id: user._id.toString(),
-    }));
-
+    const users = await User.find(query).select(ADMIN_USER_LIST_FIELDS).skip(skip).limit(limit).lean();
+    const serializedUsers = users.map((user) => projectAdminUser(user));
     const total = await User.countDocuments(query);
 
     return NextResponse.json({

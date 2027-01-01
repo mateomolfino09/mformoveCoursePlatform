@@ -14,6 +14,7 @@ import {
   isAssessmentTestEmail,
 } from '../../../../lib/physicalAssessment/devReset.mjs';
 import { enableEscuelaInitialAssessment } from '../../../../lib/physicalAssessment/enableEscuelaAssessment';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,6 +23,9 @@ function blocked() {
 }
 
 export async function GET(req: Request) {
+  const productionBlocked = productionBlockedResponse();
+  if (productionBlocked) return productionBlocked;
+
   if (!assessmentDevResetAllowed()) return blocked();
   const auth = requireUser(req);
   if (!auth.ok) return auth.response;
@@ -40,6 +44,9 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
+  const productionBlocked = productionBlockedResponse();
+  if (productionBlocked) return productionBlocked;
+
   if (!assessmentDevResetAllowed()) return blocked();
   const auth = requireUser(req);
   if (!auth.ok) return auth.response;

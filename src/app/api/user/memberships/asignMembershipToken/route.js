@@ -2,9 +2,13 @@ import connectDB from '../../../../../config/connectDB';
 import User from '../../../../../models/userModel';
 import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 export async function PUT(req,res) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const { userId, token, productId } = await req.json();
     const user = await User.findOne({

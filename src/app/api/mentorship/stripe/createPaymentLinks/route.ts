@@ -10,8 +10,12 @@ import {
   isPersonalizadaEnVivoPlan,
   LIVE_MENTORSHIP_CHECKOUT_ERROR,
 } from '../../../../../lib/mentorshipLiveOffer';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export async function POST(request: NextRequest) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
     const body = await request.json();

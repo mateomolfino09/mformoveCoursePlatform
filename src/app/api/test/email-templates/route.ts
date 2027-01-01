@@ -3,6 +3,7 @@ import { EmailService, EmailType } from '../../../../services/email/emailService
 import connectDB from '../../../../config/connectDB';
 import WeeklyLogbook from '../../../../models/weeklyLogbookModel';
 import { buildWelcomeCourseEmailPreviewData } from '../../../../lib/welcomeCourseEmailPreviewData';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 /** Primer letra mayúscula, resto minúscula (para nombre en mails del cron). */
 function formatFirstName(s: string): string {
@@ -41,6 +42,9 @@ function buildWeeklyPathTestData(to: string, data?: any, simulatedWeek?: any) {
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   try {
     const body = await req.json();
     const { testEmail, type, subject, data, preview } = body || {};

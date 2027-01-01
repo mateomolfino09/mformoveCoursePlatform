@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../config/connectDB';
 import Question from '../../../../models/questionModel';
 import Users from '../../../../models/userModel';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     try {
     if (req.method === 'POST') {
       const {

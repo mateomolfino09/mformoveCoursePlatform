@@ -2,12 +2,16 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../config/connectDB';
 import Product from '../../../../models/productModel';
 import { stripe } from '../../payments/stripe/stripeConfig';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 export const dynamic = 'force-dynamic';
 
 connectDB();
 
 export async function GET(req: Request) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   try {
     const { searchParams } = new URL(req.url);
     const eventName = searchParams.get('eventName');

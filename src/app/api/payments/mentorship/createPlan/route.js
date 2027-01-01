@@ -3,6 +3,7 @@ import MentorshipPlan from '../../../../../models/mentorshipPlanModel';
 import { ensureMentorshipPlanPaymentLinks } from '../../../../../lib/createMentorshipPaymentLinks';
 import { ensureMentorshipCuerpoAutonomoDiscount } from '../../../../../lib/ensureMentorshipCuerpoAutonomoDiscount';
 import Stripe from 'stripe';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -16,6 +17,9 @@ function resolveOrigin(req) {
 
 /** A partir de ahora: ciclo corto = 3 meses (trimestral) + anual (−15%). */
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   await connectDB();
   try {
     const body = await req.json();

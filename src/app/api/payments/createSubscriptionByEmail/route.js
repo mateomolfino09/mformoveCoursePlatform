@@ -7,6 +7,7 @@ import dLocalApi from '../dlocalConfig';
 import absoluteUrl from 'next-absolute-url';
 import mailchimp from "@mailchimp/mailchimp_marketing";
 import { generateMd5 } from '../../helper/generateMd5'
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 mailchimp.setConfig({
@@ -15,6 +16,9 @@ mailchimp.setConfig({
   });
 
 export async function PUT(req) {
+    const denied = await adminOnlyResponse();
+    if (denied) return denied;
+
     const {
         email, 
         planId
@@ -80,8 +84,7 @@ export async function PUT(req) {
               { tags: [{ name: "VIP", status: "active" }]}
               );
 
-            user.password = null
-            return NextResponse.json({ success: true, user: user, message: "Subscriptor creado con éxito. Chequea tu email :)" }, { status: 200 })
+            return NextResponse.json({ success: true, message: "Subscriptor creado con éxito. Chequea tu email :)" }, { status: 200 })
 
         }
         else {

@@ -5,8 +5,12 @@ import Exam from '../../../../../models/examModel';
 import IndividualClass from '../../../../../models/individualClassModel';
 
 import { ObjectId } from 'mongodb';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export async function DELETE(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     try {
     const {
         classId

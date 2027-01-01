@@ -9,10 +9,14 @@ import { NextResponse } from 'next/server';
 import { stripe } from '../stripe/stripeConfig';
 import { createPlanDlocal } from './createPlanDLocal';
 import { createPlanStripe } from './createPlanStripe';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     const {
         name, description, currency, amount, amountAnual, frequency_type, useStripe, planType = 'membership', 
         interval, level, features, active = true
