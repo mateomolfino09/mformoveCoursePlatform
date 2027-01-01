@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
 import User from '../../../../../models/userModel';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 export async function PUT(req) {
+    const denied = await adminOnlyResponse();
+    if (denied) return denied;
+
     const {
       firstname, lastname, email, gender, country, rol, id
     } = await req.json();

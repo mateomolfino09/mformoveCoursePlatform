@@ -7,6 +7,7 @@ import mongoose from 'mongoose';
 import { cookies } from 'next/headers';
 import { verify } from 'jsonwebtoken';
 import { fetchVimeoThumbnail } from '../../../../lib/vimeoMeta';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 export const revalidate = 0;
@@ -41,6 +42,9 @@ export async function GET(req, { params }) {
 
 /** PUT: actualizar módulo (admin) */
 export async function PUT(req, { params }) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const { id } = params;
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {
@@ -121,6 +125,9 @@ export async function PUT(req, { params }) {
 
 /** DELETE: eliminar módulo (admin). Borra también todas las clases de módulo de ese módulo. */
 export async function DELETE(req, { params }) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const { id } = params;
     if (!id || !mongoose.Types.ObjectId.isValid(id)) {

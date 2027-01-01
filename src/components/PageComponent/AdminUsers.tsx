@@ -55,7 +55,8 @@ const AdminUsers = ({ initialData }: Props) => {
   ) => {
     try {
       const response = await fetch(
-        `/api/users?page=${page}&limit=10&filter=${filter}`
+        `/api/users?page=${page}&limit=10&filter=${filter}`,
+        { credentials: 'include' }
       );
       if (!response.ok) {
         throw new Error('Error al obtener los datos');

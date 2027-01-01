@@ -56,6 +56,8 @@ const AdminGrantAccess = () => {
   const [sendWelcomeEmail, setSendWelcomeEmail] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [revoking, setRevoking] = useState(false);
+  const selectedProduct = products.find((product) => product.id === productId);
+  const grantingCuerpoAutonomo = selectedProduct?.slug === CUERPO_AUTONOMO_COURSE_SLUG;
 
   useEffect(() => {
     const userToken = Cookies.get('userToken');
@@ -346,6 +348,12 @@ const AdminGrantAccess = () => {
                   Quitar acceso
                 </AdminButton>
               </div>
+            ) : null}
+            {grantingCuerpoAutonomo ? (
+              <p className="mt-2 text-[12px] text-[var(--admin-muted)]">
+                Un acceso nuevo a Cuerpo Autónomo no abre la Escuela. Para entrar a la Escuela hay
+                que dar Acceso a la Escuela.
+              </p>
             ) : null}
           </div>
 

@@ -71,7 +71,7 @@ export async function POST(req: Request) {
         assessmentOpensAt: body?.assessmentOpensAt,
         source,
         grantedByAdminId: adminId,
-        sendMail: body?.sendMail === true,
+        sendMail: true,
       };
       const result =
         action === 'bulk-preview'

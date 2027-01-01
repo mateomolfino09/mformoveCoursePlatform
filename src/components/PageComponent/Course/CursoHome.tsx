@@ -117,6 +117,7 @@ export default function CursoHome({
   const [dismissedCompletion, setDismissedCompletion] = useState(false);
   const [trainingSlug, setTrainingSlug] = useState(slug);
   const [assessmentNotice, setAssessmentNotice] = useState<AssessmentNoticePayload | null>(null);
+  const [entrenamientoCierre, setEntrenamientoCierre] = useState('');
   const [showNotice, setShowNotice] = useState(false);
   const statsSlug = trainingSlug || slug;
 
@@ -177,6 +178,11 @@ export default function CursoHome({
         setActivityStats(data.activityStats || null);
         setQuests(data.quests || null);
         setAssessmentNotice(data.evaluacion?.notice || null);
+        setEntrenamientoCierre(
+          data.entrenamiento?.clasesCerradas
+            ? data.entrenamiento.mensajeCierre || 'Las clases se abren el 5 de enero.'
+            : ''
+        );
         if (typeof data.trainingSlug === 'string' && data.trainingSlug.trim()) {
           setTrainingSlug(data.trainingSlug.trim());
         }
@@ -437,6 +443,10 @@ export default function CursoHome({
 
             {nextGroupLabel ? (
               <p className="mt-6 text-[15px] text-white/65">{nextGroupLabel}</p>
+            ) : null}
+
+            {entrenamientoCierre ? (
+              <p className="mt-6 text-[15px] text-white/80">{entrenamientoCierre}</p>
             ) : null}
 
             {hasCourseAccess ? (

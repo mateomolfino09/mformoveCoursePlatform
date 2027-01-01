@@ -3,9 +3,13 @@ import connectDB from '../../../../../../config/connectDB';
 import mailchimp from '@mailchimp/mailchimp_transactional';
 import { getAdminEmails } from '../../../../../../lib/getAdminEmails';
 import { resolveMentorshipBookingUrl } from '../../../../../../constants/mentorshipBooking';
+import { adminOnlyResponse } from '../../../../../../lib/adminApiGuard';
 const MentorshipRequest = require('../../../../../../models/mentorshipRequestModel');
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   await connectDB();
   try {
     const { estado } = await req.json();

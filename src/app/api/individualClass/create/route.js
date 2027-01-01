@@ -8,10 +8,14 @@ import Mailchimp from '@mailchimp/mailchimp_transactional';
 import bcrypt from 'bcryptjs';
 import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     if (req.method === 'POST') {
       const {

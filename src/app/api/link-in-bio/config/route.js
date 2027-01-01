@@ -3,6 +3,7 @@ import connectDB from '../../../../config/connectDB';
 import Users from '../../../../models/userModel';
 import LinkInBioConfig from '../../../../models/linkInBioConfigModel';
 import { revalidateLinkInBio } from '../../../../lib/revalidateLinkInBio';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -61,6 +62,9 @@ export async function GET() {
 }
 
 export async function PUT(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const { userEmail, mentoria } = body;

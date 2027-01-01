@@ -8,6 +8,7 @@ import {
   resolveCursoPlanIntervaloMeses,
 } from '../../../../lib/cursoSuscripcion';
 import { normalizeCursoLandingConfig } from '../../../../types/cursoLanding';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
@@ -19,6 +20,9 @@ connectDB();
  * Si no se pasa productId ni slug, busca Cuerpo Autónomo.
  */
 export async function POST(req: Request) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const userEmail =

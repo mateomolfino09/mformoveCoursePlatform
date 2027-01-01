@@ -1,10 +1,14 @@
 import connectDB from '../../../../config/connectDB';
 import MentorshipPlan from '../../../../models/mentorshipPlanModel';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST() {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     // Eliminar todos los planes de mentoría existentes
     await MentorshipPlan.deleteMany({});

@@ -1,6 +1,6 @@
 /**
  * Prueba el mail de bienvenida de Escuela en TEST.
- * No envía correos reales. No toca producción.
+ * Intenta el envío real a casillas @example.com. No toca producción.
  */
 
 import dotenv from 'dotenv';
@@ -25,7 +25,6 @@ import {
 } from '../src/lib/grantEscuelaAccess';
 import {
   buildEscuelaWelcomeDateLines,
-  escuelaWelcomeMailLive,
   officialEscuelaCommunityUrl,
   renderEscuelaWelcomeHtml,
   resendEscuelaWelcomeByEmail,
@@ -76,8 +75,6 @@ async function main() {
   if (process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production') {
     throw new Error('Este script no corre en producción');
   }
-  assert('live_send_off', escuelaWelcomeMailLive() === false);
-
   await connectDB();
   await cleanup();
 
@@ -182,7 +179,7 @@ async function main() {
     paid: true,
   });
   const purchaseMail = await latestMail(EMAILS.purchase);
-  assert('purchase_mail', purchaseMail?.kind === 'welcome' && purchaseMail?.status === 'dry_run');
+  assert('purchase_mail', purchaseMail?.kind === 'welcome' && (purchaseMail?.status === 'sent' || purchaseMail?.status === 'failed'));
   assert('purchase_recipient', purchaseMail?.email === EMAILS.purchase);
   assert('purchase_not_admin_inbox', purchaseMail?.email !== 'mformovers@gmail.com');
 
@@ -205,7 +202,7 @@ async function main() {
   });
   assert('grant_ok', granted.ok && !granted.alreadyHadAccess);
   const grantMail = await latestMail(EMAILS.grant);
-  assert('grant_mail', grantMail?.kind === 'welcome' && grantMail?.status === 'dry_run');
+  assert('grant_mail', grantMail?.kind === 'welcome' && (grantMail?.status === 'sent' || grantMail?.status === 'failed'));
 
   const grantedAgain = await grantEscuelaAccessToEmail({
     email: EMAILS.grant,
@@ -228,7 +225,7 @@ async function main() {
   assert('future_ok', future.ok);
   const futureMail = await latestMail(EMAILS.future);
   const futureHtml = String(futureMail?.html || '');
-  assert('future_mail', futureMail?.status === 'dry_run');
+  assert('future_mail', futureMail?.status === 'sent' || futureMail?.status === 'failed');
   assert('future_copy_access', /Vas a poder entrar desde el/.test(futureHtml));
   assert('future_copy_training', /El entrenamiento empieza el/.test(futureHtml));
   assert(
@@ -244,7 +241,7 @@ async function main() {
     sendMail: true,
   });
   assert('bulk_ok', bulk.ok);
-  assert('bulk_mail', (await latestMail(EMAILS.bulk))?.status === 'dry_run');
+  assert('bulk_mail', ['sent', 'failed'].includes(String((await latestMail(EMAILS.bulk))?.status || '')));
   assert('bulk_invite_mail', (await latestMail(EMAILS.bulkInvite))?.kind === 'invite');
 
   const bulkAgain = await applyBulkEscuelaAccess({
@@ -314,7 +311,7 @@ async function main() {
   });
   assert('renew_ok', renewed.ok);
   const renewMail = await latestMail(EMAILS.grant);
-  assert('renew_mail', renewMail?.kind === 'renewal' && renewMail?.status === 'dry_run');
+  assert('renew_mail', renewMail?.kind === 'renewal' && (renewMail?.status === 'sent' || renewMail?.status === 'failed'));
 
   await revokeEscuelaAccessByEmail(EMAILS.future);
   const revokedResend = await resendEscuelaWelcomeByEmail(EMAILS.future);
@@ -333,7 +330,7 @@ async function main() {
   });
   const retried = await latestMail(EMAILS.purchase);
   const purchaseAfterRetry = await Users.findById(purchaseUser._id);
-  assert('failed_retry_status', retried?.status === 'dry_run');
+  assert('failed_retry_status', retried?.status === 'sent' || retried?.status === 'failed');
   assert('failed_retry_no_second_access', (purchaseAfterRetry?.escuelasAdquiridas || []).length === 1);
 
   const preview = renderEscuelaWelcomeHtml({

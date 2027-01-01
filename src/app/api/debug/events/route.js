@@ -1,10 +1,14 @@
 import connectDB from '../../../../config/connectDB';
 import Product from '../../../../models/productModel';
 import { NextResponse } from 'next/server';
+import { productionBlockedResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function GET(req) {
+  const blocked = productionBlockedResponse();
+  if (blocked) return blocked;
+
   try {
     // Obtener todos los eventos
     const eventos = await Product.find({ tipo: 'evento' }).select('nombre tipo online fecha').lean();

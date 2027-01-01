@@ -9,6 +9,7 @@ import { ensureCursoPreventaPaymentLinks } from '../../../../lib/ensureCursoPrev
 import { ensureCursoLanzamientoPaymentLinks } from '../../../../lib/ensureCursoLanzamientoPaymentLinks';
 import { ensureCursoSuscripcionPaymentLinks } from '../../../../lib/ensureCursoSuscripcionPaymentLinks';
 import { revalidateLinkInBio } from '../../../../lib/revalidateLinkInBio';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
@@ -35,6 +36,9 @@ async function uploadToCloudinary(file, folder = 'productos') {
 }
 
 export async function PUT(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     if (req.method === 'PUT') {
       const contentType = req.headers.get('content-type') || '';

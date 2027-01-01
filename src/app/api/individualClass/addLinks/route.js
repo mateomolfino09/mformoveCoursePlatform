@@ -3,10 +3,14 @@ import connectDB from '../../../../config/connectDB';
 import IndividualClass from '../../../../models/individualClassModel';
 import User from '../../../../models/userModel';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function PUT(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   const {
     links, userId, claseId
     } = await req.json(); 

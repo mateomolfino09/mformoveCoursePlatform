@@ -4,10 +4,14 @@ import IndividualClass from '../../../../../models/individualClassModel';
 import Users from '../../../../../models/userModel';
 import bcrypt from 'bcryptjs';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     try {
     if (req.method === 'POST') {
       const {

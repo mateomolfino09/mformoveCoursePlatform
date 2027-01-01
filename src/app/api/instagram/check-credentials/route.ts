@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import InstagramService from '../../../../services/instagram';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 export async function GET(request: NextRequest) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const instagramService = InstagramService.getInstance();
     const hasCredentials = instagramService.hasCredentials();

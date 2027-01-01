@@ -8,10 +8,14 @@ import { ObjectId } from 'mongodb';
 import mailchimp from '@mailchimp/mailchimp_transactional';
 import { cancelStripeSubscription } from '../cancelStripeSubscription';
 import { updateStripeSubscription } from '../../updateSubscription/updateStripeSubscription';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 const mailchimpClient = mailchimp(process.env.MAILCHIMP_TRANSACTIONAL_API_KEY);
 connectDB();
 export async function PUT(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
     try {
     const {
         planId,

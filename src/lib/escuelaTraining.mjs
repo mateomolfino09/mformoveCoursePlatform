@@ -43,7 +43,7 @@ export function addDays(key, days) {
 }
 
 export function weekNumber(startsAt, now = new Date()) {
-  const start = dayKey(startsAt);
+  const start = calendarDayKey(startsAt);
   const today = dayKey(now);
   const startStamp = dayStamp(start);
   const todayStamp = dayStamp(today);
@@ -69,8 +69,35 @@ function categoriaClase(clase) {
 
 function dateOrNull(value) {
   if (!value) return null;
+  if (typeof value === 'string') {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+    if (dateOnly) {
+      const date = new Date(`${dateOnly[1]}-${dateOnly[2]}-${dateOnly[3]}T00:00:00-03:00`);
+      return Number.isNaN(date.getTime()) ? null : date;
+    }
+  }
   const date = value instanceof Date ? value : new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
+}
+
+/** Día calendario en Uruguay. Una fecha guardada a medianoche UTC se lee como ese día, no el anterior. */
+export function calendarDayKey(value) {
+  if (!value) return '';
+  if (typeof value === 'string') {
+    const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value.trim());
+    if (dateOnly) return `${dateOnly[1]}-${dateOnly[2]}-${dateOnly[3]}`;
+  }
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  if (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  ) {
+    return date.toISOString().slice(0, 10);
+  }
+  return dayKey(date);
 }
 
 export function defaultPrograma() {
@@ -165,15 +192,21 @@ export function resolveCohorte(programa, userCohorte) {
 }
 
 function openedByDate(disponibleDesde, todayKey) {
-  const key = dayKey(disponibleDesde);
+  const key = calendarDayKey(disponibleDesde);
   if (!key) return false;
   return todayKey >= key;
+}
+
+function dateStillClosed(disponibleDesde, todayKey) {
+  const key = calendarDayKey(disponibleDesde);
+  return Boolean(key && todayKey < key);
 }
 
 export function bloqueAbierto(block, cohorte, now = new Date(), preview = false) {
   if (!block) return false;
   if (!block.publicado && !preview) return false;
   const today = dayKey(now);
+  if (dateStillClosed(block.disponibleDesde, today) && !preview) return false;
   if (openedByDate(block.disponibleDesde, today)) return true;
   if (!cohorte?.empieza) return preview;
   const week = weekNumber(cohorte.empieza, now);
@@ -183,9 +216,46 @@ export function bloqueAbierto(block, cohorte, now = new Date(), preview = false)
 export function claseVisible(clase, blockOpen, now = new Date(), preview = false) {
   if (!clase || !blockOpen) return false;
   if (!clase.publicada && !preview) return false;
-  const desde = dayKey(clase.disponibleDesde);
+  const desde = calendarDayKey(clase.disponibleDesde);
   if (desde && dayKey(now) < desde && !preview) return false;
   return Boolean(clase.videoId || clase.videoUrl || preview);
+}
+
+function formatApertura(day) {
+  if (!day) return '';
+  const [year, month, date] = day.split('-').map(Number);
+  if (!year || !month || !date) return '';
+  return new Date(Date.UTC(year, month - 1, date, 15)).toLocaleDateString('es-UY', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: 'UTC',
+  });
+}
+
+export function proximaApertura(programa, cohorte, now = new Date()) {
+  const today = dayKey(now);
+  const candidates = [];
+  const cohortDay = calendarDayKey(cohorte?.empieza);
+  if (cohortDay && today < cohortDay) candidates.push(cohortDay);
+  for (const block of programa?.periodos || programa?.bloques || []) {
+    if (!block?.publicado) continue;
+    const blockDay = calendarDayKey(block.disponibleDesde);
+    if (blockDay && today < blockDay) candidates.push(blockDay);
+    for (const clase of block.clases || []) {
+      if (!clase?.publicada) continue;
+      const classDay = calendarDayKey(clase.disponibleDesde);
+      if (classDay && today < classDay) candidates.push(classDay);
+    }
+  }
+  candidates.sort();
+  return candidates[0] || null;
+}
+
+export function mensajeClasesCerradas(programa, cohorte, now = new Date()) {
+  const day = proximaApertura(programa, cohorte, now);
+  if (!day) return '';
+  const label = formatApertura(day);
+  return label ? `Las clases se abren el ${label}.` : '';
 }
 
 export function bloqueActual(programa, cohorte, now = new Date(), preview = false) {
@@ -248,10 +318,14 @@ export function vistaAlumno({ programa, cohorte, logs = [], now = new Date(), pr
         semanaHasta: actual.semanaHasta,
       }
     : null;
+  const abreEl = periodos.length ? null : proximaApertura(programa, cohorte, now);
   return {
     preview,
     semanaActual: week,
     antesDeEmpezar: week === 0,
+    clasesCerradas: periodos.length === 0,
+    abreEl,
+    mensajeCierre: periodos.length === 0 ? mensajeClasesCerradas(programa, cohorte, now) : '',
     cohorte: cohorte
       ? {
           slug: cohorte.slug,

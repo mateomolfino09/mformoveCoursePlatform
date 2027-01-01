@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
 import IndividualClass from '../../../../../models/individualClassModel';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 export async function DELETE(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     if (req.method === 'DELETE') {
         const {

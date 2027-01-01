@@ -3,11 +3,15 @@ import connectDB from '../../../../../config/connectDB';
 import Plan from '../../../../../models/planModel';
 import MentorshipPlan from '../../../../../models/mentorshipPlanModel';
 import { stripe } from '../../stripe/stripeConfig';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export async function DELETE(
   request,
   { params }
 ) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
     
@@ -49,6 +53,9 @@ export async function PUT(
   request,
   { params }
 ) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
     

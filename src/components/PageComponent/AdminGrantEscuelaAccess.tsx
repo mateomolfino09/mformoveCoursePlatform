@@ -55,7 +55,6 @@ export default function AdminGrantEscuelaAccess() {
   const [welcomeMail, setWelcomeMail] = useState<WelcomeMail>(null);
   const [pendingInvite, setPendingInvite] = useState(false);
   const [resending, setResending] = useState(false);
-  const [bulkSendMail, setBulkSendMail] = useState(false);
   const [durationKind, setDurationKind] = useState<
     'mensual' | 'formacion' | 'anual' | 'personalizada' | 'indefinida'
   >('formacion');
@@ -294,7 +293,7 @@ export default function AdminGrantEscuelaAccess() {
           </div>
         ) : (
           <p className="mt-3 text-[12px] text-[var(--admin-muted)]">
-            La plantilla vive en el servicio de correos. En desarrollo el envío queda en modo prueba.{' '}
+            La plantilla vive en el servicio de correos. Cuando alguien recibe acceso, el mail se envía.{' '}
             <a
               href="/api/admin/escuela-welcome-mail?kind=welcome"
               target="_blank"
@@ -464,18 +463,9 @@ export default function AdminGrantEscuelaAccess() {
           Usa la duración, las fechas y el origen elegidos arriba. Formación dura 3 meses desde el
           inicio de formación, aunque el acceso se habilite antes.
         </p>
-        <label className="mt-3 flex items-start gap-2 text-[12px] text-[var(--admin-fg)]">
-          <input
-            type="checkbox"
-            checked={bulkSendMail}
-            onChange={(e) => setBulkSendMail(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border border-gray-400 bg-white text-gray-900"
-          />
-          <span>
-            Enviar las invitaciones y bienvenidas correspondientes. Si no lo marcás, se asigna el
-            acceso y no se manda ningún mail.
-          </span>
-        </label>
+        <p className="mt-3 text-[12px] text-[var(--admin-muted)]">
+          Al asignar el listado se envían las invitaciones y bienvenidas correspondientes.
+        </p>
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <AdminButton
             type="button"
@@ -525,9 +515,7 @@ export default function AdminGrantEscuelaAccess() {
               }
               if (
                 !window.confirm(
-                  bulkSendMail
-                    ? '¿Confirmás la asignación de Escuela y el envío de invitaciones o bienvenidas?'
-                    : '¿Confirmás la asignación de Escuela a este listado, sin enviar mails?'
+                  '¿Confirmás la asignación de Escuela y el envío de invitaciones o bienvenidas?'
                 )
               ) {
                 return;
@@ -547,7 +535,7 @@ export default function AdminGrantEscuelaAccess() {
                     accessStartsAt: accessStartsAt || undefined,
                     assessmentOpensAt: assessmentOpensAt || undefined,
                     source,
-                    sendMail: bulkSendMail,
+                    sendMail: true,
                   }),
                 });
                 const data = await response.json().catch(() => null);

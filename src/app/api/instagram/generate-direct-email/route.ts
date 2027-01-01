@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { aiService } from '../../../../services/ai/aiService';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 export async function POST(req: NextRequest) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const { concept } = await req.json();
 

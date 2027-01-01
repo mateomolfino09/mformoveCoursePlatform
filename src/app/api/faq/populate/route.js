@@ -1,10 +1,14 @@
 import connectDB from '../../../../config/connectDB';
 import FAQs from '../../../../models/faqModel';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
 export async function POST() {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     // Eliminar todas las FAQs existentes
     await FAQs.deleteMany({});

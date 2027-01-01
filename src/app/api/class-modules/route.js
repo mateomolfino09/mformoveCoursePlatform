@@ -4,6 +4,7 @@ import connectDB from '../../../config/connectDB';
 import ClassModule from '../../../models/classModuleModel';
 import Users from '../../../models/userModel';
 import { fetchVimeoThumbnail } from '../../../lib/vimeoMeta';
+import { adminOnlyResponse } from '../../../lib/adminApiGuard';
 
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
@@ -49,6 +50,9 @@ export async function GET(req) {
 
 /** POST: crear módulo (admin) */
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
     const { userEmail, ...body } = await req.json();

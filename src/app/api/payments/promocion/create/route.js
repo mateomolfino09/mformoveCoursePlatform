@@ -2,8 +2,12 @@ import { NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
 import Promocion from '../../../../../models/promocionModel';
 import { stripe } from '../../stripe/stripeConfig';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   await connectDB();
   try {
     const body = await req.json();

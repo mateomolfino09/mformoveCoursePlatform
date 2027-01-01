@@ -16,6 +16,7 @@ import { normalizeCursoLandingConfig } from '../../../../types/cursoLanding';
 import { resolveInvitacionGrupoWhatsappFromPayload } from '../../../../lib/resolveInvitacionGrupoWhatsapp';
 import { buildCursoStripeSuccessUrl } from '../../../../lib/cursoPaymentUrls';
 import { revalidateLinkInBio } from '../../../../lib/revalidateLinkInBio';
+import { adminOnlyResponse } from '../../../../lib/adminApiGuard';
 
 connectDB();
 
@@ -42,6 +43,9 @@ async function uploadToCloudinary(file, folder = 'productos') {
 }
 
 export async function POST(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     // Configurar límite de body estándar
     const maxBodySize = 10 * 1024 * 1024; // 10MB

@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '../../../../../config/connectDB';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 const MentorshipRequest = require('../../../../../models/mentorshipRequestModel');
 
 export async function PATCH(req: NextRequest) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   await connectDB();
   try {
     const result = await MentorshipRequest.updateMany(

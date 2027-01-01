@@ -3,9 +3,13 @@ import Plan from '../../../../../models/planModel';
 import dLocalApi from '../../dlocalConfig';
 import { ObjectId } from 'mongodb';
 import { NextResponse } from 'next/server';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 connectDB();
 export async function DELETE(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const { planId } = await req.json();
     if (req.method === 'DELETE') {

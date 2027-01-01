@@ -7,11 +7,15 @@ import WeeklyLogbook from '../../../../../models/weeklyLogbookModel';
 import Users from '../../../../../models/userModel';
 import ClassModule from '../../../../../models/classModuleModel';
 import { fetchVimeoMeta } from '../../../../../lib/vimeoMeta';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
 
 export async function PUT(req, { params }) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     await connectDB();
 

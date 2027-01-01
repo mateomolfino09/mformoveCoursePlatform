@@ -4,6 +4,7 @@ import { ensureMentorshipPlanPaymentLinks } from '../../../../../lib/createMento
 import { NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { isPersonalizadaEnVivoPlan } from '../../../../../lib/mentorshipLiveOffer';
+import { adminOnlyResponse } from '../../../../../lib/adminApiGuard';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -25,6 +26,9 @@ function plainPriceEntry(entry) {
 
 /** Actualiza planes con ciclo corto trimestral (3 meses) + anual (−15%). */
 export async function PUT(req) {
+  const denied = await adminOnlyResponse();
+  if (denied) return denied;
+
   try {
     const body = await req.json();
     const {
