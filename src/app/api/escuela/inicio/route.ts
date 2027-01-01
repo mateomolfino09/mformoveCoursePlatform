@@ -14,6 +14,11 @@ import {
 import { escuelaOnlinePath } from '../../../../lib/escuelaPaths';
 import { cursoEvaluacionPath } from '../../../../lib/cursoPaths';
 import { loadStudentState } from '../../../../lib/physicalAssessment/store.mjs';
+import { resolveCohorte, vistaAlumno } from '../../../../lib/escuelaTraining.mjs';
+import {
+  ensureEscuelaTrainingProgram,
+  serializePrograma,
+} from '../../../../lib/escuelaTrainingStore';
 
 export const dynamic = 'force-dynamic';
 
@@ -79,6 +84,29 @@ export async function GET() {
           quests: null,
         };
 
+    let entrenamiento = {
+      clasesCerradas: false,
+      mensajeCierre: '',
+    };
+    try {
+      const stored = await ensureEscuelaTrainingProgram(String(school._id));
+      const programa = serializePrograma(stored);
+      const entries = ((user as { escuelasAdquiridas?: Array<{ escuelaId?: unknown; cohorte?: string; status?: string }> }).escuelasAdquiridas || []).filter(
+        (entry) => String(entry?.escuelaId || '') === String(school._id) && (entry?.status || 'active') === 'active'
+      );
+      const latest = entries[entries.length - 1];
+      const vista = vistaAlumno({
+        programa,
+        cohorte: resolveCohorte(programa, latest?.cohorte || ''),
+      });
+      entrenamiento = {
+        clasesCerradas: Boolean(vista.clasesCerradas),
+        mensajeCierre: vista.mensajeCierre || '',
+      };
+    } catch (trainingError) {
+      console.error('[escuela inicio entrenamiento]', trainingError);
+    }
+
     let notice = null;
     try {
       const assessmentProduct = await Product.findOne({
@@ -111,6 +139,7 @@ export async function GET() {
         },
         productos,
         trainingSlug,
+        entrenamiento,
         landingHref: escuelaOnlinePath(),
       },
       { headers: { 'Cache-Control': 'no-store' } }

@@ -33,15 +33,6 @@ function isFuture(value?: Date | string | null, now = new Date()) {
   return !Number.isNaN(date.getTime()) && date.getTime() > now.getTime();
 }
 
-/** En desarrollo nunca sale un correo real. En producción hace falta activarlo a mano. */
-export function escuelaWelcomeMailLive() {
-  return (
-    process.env.ESCUELA_WELCOME_MAIL_SEND === 'true'
-    && process.env.NODE_ENV === 'production'
-    && process.env.VERCEL_ENV === 'production'
-  );
-}
-
 export function officialEscuelaCommunityUrl() {
   const value = String(process.env.ESCUELA_COMUNIDAD_URL || '').trim();
   return /^https:\/\//i.test(value) ? value : '';
@@ -122,25 +113,6 @@ async function deliver(mailId: unknown, payload: ReturnType<typeof buildEscuelaW
   const subject = subjectFor(payload.kind);
   const now = new Date();
 
-  if (!escuelaWelcomeMailLive()) {
-    await EscuelaWelcomeMail.updateOne(
-      { _id: mailId },
-      {
-        $set: {
-          status: 'dry_run',
-          subject,
-          html,
-          error: '',
-          sentAt: now,
-          lastAttemptAt: now,
-        },
-        $inc: { attempts: 1 },
-      }
-    );
-    console.info('[escuela welcome dry-run]', { to: payload.email, kind: payload.kind, subject });
-    return { ok: true as const, status: 'dry_run' as const, html, subject };
-  }
-
   try {
     const result = await EmailService.getInstance().sendWelcomeEscuela(payload);
     if (!result.success) {
@@ -203,7 +175,7 @@ async function claimMail(input: {
   force?: boolean;
 }) {
   const existing = await EscuelaWelcomeMail.findOne({ activationKey: input.activationKey });
-  if (existing && !input.force && (existing.status === 'sent' || existing.status === 'dry_run')) {
+  if (existing && !input.force && existing.status === 'sent') {
     return { mail: existing, duplicate: true as const };
   }
   if (existing) {
@@ -319,7 +291,7 @@ export async function retryFailedEscuelaWelcome(userId: unknown) {
     userId,
     escuelaId: school._id,
     kind: { $in: ['welcome', 'renewal'] },
-    status: 'failed',
+    status: { $in: ['failed', 'dry_run'] },
   }).sort({ updatedAt: -1 });
   if (!failed) return { ok: true as const, skipped: true };
   return sendEscuelaWelcomeForUser({

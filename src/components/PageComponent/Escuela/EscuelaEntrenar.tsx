@@ -66,6 +66,9 @@ type Payload = {
   periodos: Periodo[];
   historial: Historial[];
   historialAnterior: HistorialAnterior[];
+  clasesCerradas?: boolean;
+  abreEl?: string | null;
+  mensajeCierre?: string;
 };
 
 type HistorialGrupo<T> = {
@@ -197,6 +200,11 @@ export default function EscuelaEntrenar() {
                   : ''}
             </p>
           ) : null}
+          {data?.clasesCerradas || (data?.periodos || []).length === 0 ? (
+            <p className={`mt-8 max-w-2xl ${hubBody}`}>
+              {data?.mensajeCierre || 'Las clases se abren el 5 de enero.'}
+            </p>
+          ) : null}
           {(data?.periodos || []).map((block) => (
             <section key={block.id} className="mt-12">
               <p className={hubEyebrow}>
@@ -256,7 +264,7 @@ export default function EscuelaEntrenar() {
             </section>
           ))}
 
-          {data && data.periodos.length === 0 ? (
+          {data && !data.clasesCerradas && data.periodos.length === 0 ? (
             <p className={`mt-8 ${hubBodyMuted}`}>Todavía no hay clases publicadas para tu cohorte.</p>
           ) : null}
 
