@@ -72,6 +72,7 @@ type Periodo = {
 type Payload = {
   preview: boolean;
   periodos: Periodo[];
+  mensajeCierre?: string;
 };
 
 const INTRO_COUNTDOWN_SEC = 7;
@@ -371,7 +372,7 @@ export default function EscuelaEntrenarClassPractice({ classId }: { classId: str
     return (
       <MainSideBar where="membership" skipAppNav className="bg-palette-ink">
         <div className="min-h-screen bg-palette-ink text-palette-cream flex flex-col items-center justify-center gap-4 px-6">
-          <p>{error || 'No se encontró la clase o no tenés acceso.'}</p>
+          <p>{error || data?.mensajeCierre || 'Las clases se abren el 5 de enero.'}</p>
           <Link href={backHref} className={hubSecondaryCta}>
             <ArrowLeftIcon className="w-4 h-4" />
             {backLabelLong}

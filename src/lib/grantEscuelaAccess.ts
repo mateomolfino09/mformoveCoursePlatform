@@ -599,7 +599,7 @@ export async function applyBulkEscuelaAccess(input: {
         assessmentOpensAt: input.assessmentOpensAt,
         source: input.source,
         grantedByAdminId: input.grantedByAdminId,
-        sendMail: input.sendMail === true,
+        sendMail: input.sendMail !== false,
         mailTrigger: 'bulk',
       });
       if (!granted.ok) {
@@ -611,7 +611,7 @@ export async function applyBulkEscuelaAccess(input: {
         });
         continue;
       }
-      const mailNote = mailResultNote(granted.mail, input.sendMail === true);
+      const mailNote = mailResultNote(granted.mail, input.sendMail !== false);
       results.push({
         email: granted.email,
         status: granted.alreadyHadAccess ? 'already_has_access' : 'granted',
@@ -635,7 +635,7 @@ export async function applyBulkEscuelaAccess(input: {
       escuelaId: preview.school.id,
     });
     let mail = null;
-    if (input.sendMail === true) {
+    if (input.sendMail !== false) {
       mail = await sendEscuelaInviteMail({
         inviteId: invite.invite._id,
         trigger: 'bulk',
@@ -649,8 +649,8 @@ export async function applyBulkEscuelaAccess(input: {
       status: invite.created ? 'invite_created' : 'pending_invite',
       ok: true,
       message: invite.created
-        ? `Invitación pendiente guardada. No se creó cuenta ni compra.${mailResultNote(mail, input.sendMail === true)}`
-        : `Ya había una invitación pendiente. No se duplicó.${mailResultNote(mail, input.sendMail === true)}`,
+        ? `Invitación pendiente guardada. No se creó cuenta ni compra.${mailResultNote(mail, input.sendMail !== false)}`
+        : `Ya había una invitación pendiente. No se duplicó.${mailResultNote(mail, input.sendMail !== false)}`,
     });
   }
 
