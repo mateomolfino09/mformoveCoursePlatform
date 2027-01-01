@@ -31,8 +31,8 @@ async function fetchDlocalPayment(paymentId?: string, orderId?: string) {
 }
 
 export async function GET() {
-  const blocked = productionBlockedResponse();
-  if (blocked) return blocked;
+  const productionBlocked = productionBlockedResponse();
+  if (productionBlocked) return productionBlocked;
 
   const blocked = devOnly();
   if (blocked) return blocked;
@@ -101,8 +101,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
-  const blocked = productionBlockedResponse();
-  if (blocked) return blocked;
+  const productionBlocked = productionBlockedResponse();
+  if (productionBlocked) return productionBlocked;
 
   const blocked = devOnly();
   if (blocked) return blocked;
