@@ -14,7 +14,11 @@ import {
 import { escuelaOnlinePath } from '../../../../lib/escuelaPaths';
 import { cursoEvaluacionPath } from '../../../../lib/cursoPaths';
 import { loadStudentState } from '../../../../lib/physicalAssessment/store.mjs';
-import { resolveCohorte, vistaAlumno } from '../../../../lib/escuelaTraining.mjs';
+import {
+  latestEscuelaMembership,
+  resolveCohorteAlumno,
+  vistaAlumno,
+} from '../../../../lib/escuelaTraining.mjs';
 import {
   ensureEscuelaTrainingProgram,
   serializePrograma,
@@ -91,13 +95,10 @@ export async function GET() {
     try {
       const stored = await ensureEscuelaTrainingProgram(String(school._id));
       const programa = serializePrograma(stored);
-      const entries = ((user as { escuelasAdquiridas?: Array<{ escuelaId?: unknown; cohorte?: string; status?: string }> }).escuelasAdquiridas || []).filter(
-        (entry) => String(entry?.escuelaId || '') === String(school._id) && (entry?.status || 'active') === 'active'
-      );
-      const latest = entries[entries.length - 1];
+      const latest = latestEscuelaMembership(user, String(school._id));
       const vista = vistaAlumno({
         programa,
-        cohorte: resolveCohorte(programa, latest?.cohorte || ''),
+        cohorte: resolveCohorteAlumno(programa, latest),
       });
       entrenamiento = {
         clasesCerradas: Boolean(vista.clasesCerradas),

@@ -12,6 +12,7 @@ import {
 import { useSnapshot } from 'valtio';
 import { isEscuelaPath } from '../../../lib/escuelaPaths';
 import { CURSO_APP_NAV_ICONS, NavLockIcon } from './cursoAppNavIcons';
+import EscuelaClasesCerradasDialog from '../Escuela/EscuelaClasesCerradasDialog';
 import { useAuth } from '../../../hooks/useAuth';
 import { routes } from '../../../constants/routes';
 import { formatDisplayFirstName } from '../../../lib/formatDisplayTitle';
@@ -60,6 +61,9 @@ export default function CursoAppShell({
   const auth = useAuth();
   const snap = useSnapshot(state);
   const [hash, setHash] = useState('');
+  const [entrenarCerrado, setEntrenarCerrado] = useState(false);
+  const [mensajeCierre, setMensajeCierre] = useState('');
+  const [lockOpen, setLockOpen] = useState(false);
 
   const slug = slugProp || resolveAppNavSlug(auth.user);
   const accessFromUser = resolveAppNavAccess(auth.user, slug);
@@ -70,10 +74,12 @@ export default function CursoAppShell({
       ? mentorshipAccessProp
       : accessFromUser.hasMentorshipAccess;
 
+  const escuelaSurface = isEscuelaPath(pathname);
   const items = buildCursoAppNavItems(slug, {
     hasCourseAccess,
     hasMentorshipAccess,
-    escuela: isEscuelaPath(pathname),
+    escuela: escuelaSurface,
+    entrenarCerrado: escuelaSurface && hasCourseAccess && entrenarCerrado,
   });
   const { program: programItems, mentorship: mentorshipItems } =
     splitCursoAppNavItems(items);
@@ -91,6 +97,44 @@ export default function CursoAppShell({
     window.addEventListener('hashchange', sync);
     return () => window.removeEventListener('hashchange', sync);
   }, [pathname]);
+
+  useEffect(() => {
+    if (!escuelaSurface || !auth.user || !hasCourseAccess) {
+      setEntrenarCerrado(false);
+      setMensajeCierre('');
+      return;
+    }
+    const preview =
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).get('preview') === '1' &&
+      auth.user.rol === 'Admin';
+    if (preview) {
+      setEntrenarCerrado(false);
+      setMensajeCierre('');
+      return;
+    }
+    let cancelled = false;
+    fetch('/api/escuela/inicio', { credentials: 'include', cache: 'no-store' })
+      .then(async (res) => {
+        const json = await res.json().catch(() => null);
+        if (!res.ok || cancelled) return;
+        setEntrenarCerrado(Boolean(json?.entrenamiento?.clasesCerradas));
+        setMensajeCierre(
+          typeof json?.entrenamiento?.mensajeCierre === 'string'
+            ? json.entrenamiento.mensajeCierre
+            : ''
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setEntrenarCerrado(false);
+          setMensajeCierre('');
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [escuelaSurface, auth.user, hasCourseAccess, pathname]);
 
   useEffect(() => {
     if (nested) {
@@ -139,21 +183,21 @@ export default function CursoAppShell({
     ? 'font-medium text-palette-cream/62 hover:bg-white/[0.045] hover:text-palette-cream'
     : 'font-medium text-black/62 hover:bg-black/[0.035] hover:text-black';
   const linkLocked = dark
-    ? 'font-medium text-white/42 hover:bg-white/[0.04] hover:text-white/68'
-    : 'font-medium text-black/42 hover:bg-black/[0.035] hover:text-black/68';
+    ? 'font-medium text-palette-cream/40 hover:bg-white/[0.03] hover:text-palette-cream/40'
+    : 'font-medium text-black/40 hover:bg-black/[0.03] hover:text-black/40';
   const linkActive = dark
     ? 'bg-palette-sage-cream/[0.12] font-medium text-palette-cream shadow-[inset_2px_0_0_0_rgba(232,233,212,0.88)]'
     : 'bg-black/[0.05] font-medium text-black shadow-[inset_2px_0_0_0_rgba(20,20,17,0.72)]';
   const iconIdle = dark ? 'text-palette-cream/70' : 'text-black/70';
   const iconActive = dark ? 'text-palette-sage-cream' : 'text-black';
-  const iconLocked = dark ? 'text-white/40' : 'text-black/40';
+  const iconLocked = dark ? 'text-palette-cream/40' : 'text-black/40';
   const avatarClass = dark
     ? 'border-white/20 bg-white/[0.06] text-palette-cream'
     : 'border-black/15 bg-white text-black';
   const dockShell = dark ? 'bg-palette-ink' : 'bg-white';
   const dockActive = dark ? 'bg-palette-sage-cream/[0.12]' : 'bg-black/[0.05]';
   const dockLabelIdle = dark ? 'font-medium text-palette-cream/62' : 'font-medium text-black/62';
-  const dockLabelLocked = dark ? 'font-medium text-white/42' : 'font-medium text-black/42';
+  const dockLabelLocked = dark ? 'font-medium text-palette-cream/40' : 'font-medium text-black/40';
   const dockLabelActive = dark ? 'font-medium text-palette-cream' : 'font-medium text-black';
 
   const renderNavLink = (item: (typeof items)[number], mobile = false) => {
@@ -161,8 +205,34 @@ export default function CursoAppShell({
     const active = activeId === item.id;
     const locked = Boolean(item.locked);
     const iconTone = locked ? iconLocked : active ? iconActive : iconIdle;
+    const lockTone = dark ? 'text-palette-cream/40' : 'text-black/40';
+    const blockEntrenar =
+      item.id === 'entrenar' && escuelaSurface && hasCourseAccess && entrenarCerrado;
 
     if (mobile) {
+      if (blockEntrenar) {
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setLockOpen(true)}
+            className={`flex min-h-[44px] min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-0.5 py-2 transition ${focusRing}`}
+            aria-label={`${item.label} (bloqueado)`}
+          >
+            <span className="relative">
+              <Icon className={`h-[18px] w-[18px] ${iconTone}`} />
+              <span className="absolute -right-3 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-palette-ink ring-1 ring-white/20">
+                <NavLockIcon className={`h-4 w-4 ${lockTone}`} />
+              </span>
+            </span>
+            <span
+              className={`max-w-full truncate font-montserrat text-[9px] tracking-[0.04em] ${dockLabelLocked}`}
+            >
+              {item.label}
+            </span>
+          </button>
+        );
+      }
       return (
         <Link
           key={item.id}
@@ -176,7 +246,9 @@ export default function CursoAppShell({
           <span className="relative">
             <Icon className={`h-[18px] w-[18px] ${iconTone}`} />
             {locked ? (
-              <NavLockIcon className={`absolute -right-1.5 -top-1 h-3 w-3 ${iconLocked}`} />
+              <span className="absolute -right-3 -top-2.5 flex h-6 w-6 items-center justify-center rounded-full bg-palette-ink ring-1 ring-white/20">
+                <NavLockIcon className={`h-4 w-4 ${lockTone}`} />
+              </span>
             ) : null}
           </span>
           <span
@@ -187,6 +259,22 @@ export default function CursoAppShell({
             {item.label}
           </span>
         </Link>
+      );
+    }
+
+    if (blockEntrenar) {
+      return (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => setLockOpen(true)}
+          className={`flex min-h-[44px] w-full items-center gap-3 rounded-[0.9rem] px-3 py-2.5 text-left font-montserrat text-[13.5px] tracking-[0.01em] transition ${focusRing} ${linkLocked}`}
+          aria-label={`${item.label} (bloqueado)`}
+        >
+          <Icon className={`h-[18px] w-[18px] shrink-0 ${iconTone}`} />
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          <NavLockIcon className={`h-6 w-6 shrink-0 ${lockTone}`} />
+        </button>
       );
     }
 
@@ -202,7 +290,7 @@ export default function CursoAppShell({
       >
         <Icon className={`h-[18px] w-[18px] shrink-0 ${iconTone}`} />
         <span className="min-w-0 flex-1 truncate">{item.label}</span>
-        {locked ? <NavLockIcon className={`h-3.5 w-3.5 shrink-0 ${iconLocked}`} /> : null}
+        {locked ? <NavLockIcon className={`h-6 w-6 shrink-0 ${lockTone}`} /> : null}
       </Link>
     );
   };
@@ -310,6 +398,12 @@ export default function CursoAppShell({
             </div>
           </nav>
         ) : null}
+
+        <EscuelaClasesCerradasDialog
+          open={lockOpen}
+          message={mensajeCierre || 'Las clases se abren cuando empieza tu formación.'}
+          onClose={() => setLockOpen(false)}
+        />
       </div>
     </CursoAppShellNestedContext.Provider>
   );

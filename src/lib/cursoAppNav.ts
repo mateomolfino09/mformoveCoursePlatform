@@ -146,7 +146,12 @@ export function resolveCursoAppTheme(pathname: string): CursoAppNavTheme {
 
 export function buildCursoAppNavItems(
   slug: string,
-  opts?: { hasCourseAccess?: boolean; hasMentorshipAccess?: boolean; escuela?: boolean }
+  opts?: {
+    hasCourseAccess?: boolean;
+    hasMentorshipAccess?: boolean;
+    escuela?: boolean;
+    entrenarCerrado?: boolean;
+  }
 ): CursoAppNavItem[] {
   const hasCourse = Boolean(opts?.hasCourseAccess);
   const escuela = Boolean(opts?.escuela) || slug === DEFAULT_SLUG;
@@ -167,7 +172,7 @@ export function buildCursoAppNavItems(
           id: 'entrenar',
           label: ESCUELA_NAV_LABELS.entrenar,
           href: hasCourse ? escuelaEntrenarPath() : cursoDesbloqueaPath(slug, 'practica'),
-          locked: !hasCourse,
+          locked: !hasCourse || Boolean(opts?.entrenarCerrado),
           group: 'program',
         },
         {
