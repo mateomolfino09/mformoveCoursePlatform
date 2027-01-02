@@ -10,7 +10,8 @@ import { CUERPO_AUTONOMO_COURSE_SLUG } from '../../../../constants/mentorshipCue
 import {
   bloqueAbierto,
   claseVisible,
-  resolveCohorte,
+  latestEscuelaMembership,
+  resolveCohorteAlumno,
   vistaAlumno,
 } from '../../../../lib/escuelaTraining.mjs';
 import {
@@ -37,14 +38,6 @@ async function getSessionUser() {
   }
 }
 
-function userCohorte(user: { escuelasAdquiridas?: Array<{ cohorte?: string; status?: string }> }, escuelaId: string) {
-  const entries = (user.escuelasAdquiridas || []).filter(
-    (entry: any) => String(entry?.escuelaId || '') === escuelaId && (entry?.status || 'active') === 'active'
-  );
-  const latest = entries[entries.length - 1];
-  return latest?.cohorte || '';
-}
-
 async function loadContext(req: Request) {
   await connectDB();
   const user = await getSessionUser();
@@ -57,7 +50,8 @@ async function loadContext(req: Request) {
   if (!school) return { error: 'Escuela no encontrada', status: 404 as const };
   const stored = await ensureEscuelaTrainingProgram(String(school._id));
   const programa = serializePrograma(stored);
-  const cohorte = resolveCohorte(programa, userCohorte(user as any, String(school._id)));
+  const membership = latestEscuelaMembership(user, String(school._id));
+  const cohorte = resolveCohorteAlumno(programa, membership);
   return { user, school, programa, cohorte, preview };
 }
 
@@ -152,7 +146,15 @@ export async function POST(req: Request) {
     }
     const open = bloqueAbierto(found.block, loaded.cohorte, new Date(), loaded.preview);
     if (!claseVisible(found.clase, open, new Date(), loaded.preview)) {
-      return NextResponse.json({ error: 'Esa clase todavía no está disponible.' }, { status: 403 });
+      const vista = vistaAlumno({
+        programa: loaded.programa,
+        cohorte: loaded.cohorte,
+        preview: loaded.preview,
+      });
+      return NextResponse.json(
+        { error: vista.mensajeCierre || 'Esa clase todavía no está disponible.' },
+        { status: 403 }
+      );
     }
 
     const product = await Product.findOne({

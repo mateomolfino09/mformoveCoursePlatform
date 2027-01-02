@@ -16,6 +16,7 @@ import MoveCrewVideoPlayer, {
   type MoveCrewVideoPlayerHandle,
 } from '../ClassPage/MoveCrewVideoPlayer';
 import CourseDarkSectionBackground from '../Course/CourseDarkSectionBackground';
+import EscuelaClasesCerradasDialog from './EscuelaClasesCerradasDialog';
 import { landingEyebrowDark } from '../../../constants/landingSectionDesign';
 import { hubSecondaryCta } from '../Course/courseHubTypography';
 import { categoriaLabel } from '../../../constants/escuelaNavCopy';
@@ -58,6 +59,7 @@ type Clase = {
   prueba: boolean;
   realizadas: number;
   ultima: string | null;
+  bloqueada?: boolean;
 };
 
 type Periodo = {
@@ -66,12 +68,14 @@ type Periodo = {
   semanaDesde: number;
   semanaHasta: number;
   actual: boolean;
+  bloqueado?: boolean;
   clases: Clase[];
 };
 
 type Payload = {
   preview: boolean;
   periodos: Periodo[];
+  clasesCerradas?: boolean;
   mensajeCierre?: string;
 };
 
@@ -109,6 +113,7 @@ export default function EscuelaEntrenarClassPractice({ classId }: { classId: str
   const [videoCurrentTime, setVideoCurrentTime] = useState(0);
   const [videoPlayingSource, setVideoPlayingSource] = useState<'desktop' | 'mobile' | null>(null);
   const [markingDone, setMarkingDone] = useState(false);
+  const [lockOpen, setLockOpen] = useState(false);
 
   const desktopPlayerRef = useRef<MoveCrewVideoPlayerHandle>(null);
   const mobilePlayerRef = useRef<MoveCrewVideoPlayerHandle>(null);
@@ -180,6 +185,8 @@ export default function EscuelaEntrenarClassPractice({ classId }: { classId: str
     return null;
   }, [data, classId]);
 
+  const classLocked = Boolean(data?.clasesCerradas || selected?.clase.bloqueada);
+
   const allClasses = useMemo(() => {
     if (!data) return [] as Array<Clase & { periodoTitulo: string }>;
     return data.periodos.flatMap((block) =>
@@ -194,7 +201,11 @@ export default function EscuelaEntrenarClassPractice({ classId }: { classId: str
       ? allClasses[currentIndex + 1]
       : null;
 
-  const practice = selected?.clase || null;
+  const practice = classLocked ? null : selected?.clase || null;
+
+  useEffect(() => {
+    if (!loading && (classLocked || data?.clasesCerradas)) setLockOpen(true);
+  }, [loading, classLocked, data?.clasesCerradas]);
   const vimeoId = practice?.videoId
     ? String(practice.videoId).trim()
     : extractVimeoId(practice?.videoUrl);
@@ -372,12 +383,17 @@ export default function EscuelaEntrenarClassPractice({ classId }: { classId: str
     return (
       <MainSideBar where="membership" skipAppNav className="bg-palette-ink">
         <div className="min-h-screen bg-palette-ink text-palette-cream flex flex-col items-center justify-center gap-4 px-6">
-          <p>{error || data?.mensajeCierre || 'Las clases se abren el 5 de enero.'}</p>
+          <p>{error || data?.mensajeCierre || 'Las clases se abren cuando empieza tu formación.'}</p>
           <Link href={backHref} className={hubSecondaryCta}>
             <ArrowLeftIcon className="w-4 h-4" />
             {backLabelLong}
           </Link>
         </div>
+        <EscuelaClasesCerradasDialog
+          open={lockOpen && Boolean(data?.clasesCerradas || classLocked)}
+          message={data?.mensajeCierre || 'Las clases se abren cuando empieza tu formación.'}
+          onClose={() => setLockOpen(false)}
+        />
       </MainSideBar>
     );
   }

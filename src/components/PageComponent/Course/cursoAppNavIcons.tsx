@@ -83,9 +83,9 @@ export function NavMentoriaIcon(props: IconProps) {
   );
 }
 
-export function NavLockIcon(props: IconProps) {
+export function NavLockIcon({ strokeWidth = 1.8, ...props }: IconProps) {
   return (
-    <NavSvg {...props}>
+    <NavSvg strokeWidth={strokeWidth} {...props}>
       <rect x="6.4" y="10.4" width="11.2" height="8.2" rx="1.6" />
       <path d="M8.6 10.4V8.2a3.4 3.4 0 0 1 6.8 0v2.2" />
     </NavSvg>

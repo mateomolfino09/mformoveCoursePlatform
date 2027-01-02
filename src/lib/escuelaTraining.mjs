@@ -191,6 +191,29 @@ export function resolveCohorte(programa, userCohorte) {
   return cohortes[0] || null;
 }
 
+export function latestEscuelaMembership(user, escuelaId) {
+  const wanted = String(escuelaId || '');
+  const entries = (user?.escuelasAdquiridas || []).filter((entry) => {
+    const id = entry?.escuelaId?._id || entry?.escuelaId;
+    return String(id || '') === wanted && (entry?.status || 'active') === 'active';
+  });
+  return entries[entries.length - 1] || null;
+}
+
+/** El inicio de formación del alumno manda sobre la fecha de la camada. */
+export function resolveCohorteAlumno(programa, membership) {
+  const base = resolveCohorte(programa, membership?.cohorte || '');
+  const empieza = membership?.startsAt || base?.empieza || null;
+  if (!base && !empieza) return null;
+  return {
+    id: base?.id || '',
+    slug: base?.slug || '',
+    nombre: base?.nombre || '',
+    activa: base ? base.activa !== false : true,
+    empieza,
+  };
+}
+
 function openedByDate(disponibleDesde, todayKey) {
   const key = calendarDayKey(disponibleDesde);
   if (!key) return false;
@@ -206,6 +229,8 @@ export function bloqueAbierto(block, cohorte, now = new Date(), preview = false)
   if (!block) return false;
   if (!block.publicado && !preview) return false;
   const today = dayKey(now);
+  const cohortDay = calendarDayKey(cohorte?.empieza);
+  if (cohortDay && today < cohortDay && !preview) return false;
   if (dateStillClosed(block.disponibleDesde, today) && !preview) return false;
   if (openedByDate(block.disponibleDesde, today)) return true;
   if (!cohorte?.empieza) return preview;
@@ -273,7 +298,7 @@ export function bloqueActual(programa, cohorte, now = new Date(), preview = fals
   return open[open.length - 1];
 }
 
-function presentClase(clase, logs) {
+function presentClase(clase, logs, locked = false) {
   const propios = (logs || []).filter((log) => log.sessionId === clase.id && log.status === 'completed');
   const last = propios[0] || null;
   return {
@@ -283,30 +308,58 @@ function presentClase(clase, logs) {
     titulo: clase.titulo,
     descripcion: clase.descripcion,
     duracionMinutos: clase.duracionMinutos || 0,
-    videoId: clase.videoId || '',
-    videoUrl: clase.videoUrl || '',
+    videoId: locked ? '' : clase.videoId || '',
+    videoUrl: locked ? '' : clase.videoUrl || '',
     videoThumbnail: clase.videoThumbnail || '',
     prueba: clase.prueba === true,
     realizadas: propios.length,
     ultima: last?.completedAt || null,
+    bloqueada: locked === true,
   };
+}
+
+function clasePublicada(clase, preview = false) {
+  if (!clase) return false;
+  if (!clase.publicada && !preview) return false;
+  return true;
 }
 
 export function vistaAlumno({ programa, cohorte, logs = [], now = new Date(), preview = false }) {
   const week = cohorte?.empieza ? weekNumber(cohorte.empieza, now) : 0;
-  const actual = bloqueActual(programa, cohorte, now, preview);
+  const cohortDay = calendarDayKey(cohorte?.empieza);
+  const antesDeEmpezar = Boolean(cohortDay && dayKey(now) < cohortDay);
+  const lockByStart = antesDeEmpezar && !preview;
+  const actual = lockByStart ? null : bloqueActual(programa, cohorte, now, preview);
   const periodos = [];
   for (const block of programa?.periodos || programa?.bloques || []) {
+    if (lockByStart) {
+      if (!block?.publicado && !preview) continue;
+      const clases = (block.clases || [])
+        .filter((clase) => clasePublicada(clase, preview))
+        .map((clase) => presentClase(clase, logs, true));
+      if (!clases.length && !preview) continue;
+      periodos.push({
+        id: block.id,
+        titulo: block.titulo,
+        semanaDesde: block.semanaDesde,
+        semanaHasta: block.semanaHasta,
+        actual: false,
+        bloqueado: true,
+        clases,
+      });
+      continue;
+    }
     if (!bloqueAbierto(block, cohorte, now, preview)) continue;
     const clases = (block.clases || [])
       .filter((clase) => claseVisible(clase, true, now, preview))
-      .map((clase) => presentClase(clase, logs));
+      .map((clase) => presentClase(clase, logs, false));
     periodos.push({
       id: block.id,
       titulo: block.titulo,
       semanaDesde: block.semanaDesde,
       semanaHasta: block.semanaHasta,
       actual: actual?.id === block.id,
+      bloqueado: false,
       clases,
     });
   }
@@ -318,14 +371,15 @@ export function vistaAlumno({ programa, cohorte, logs = [], now = new Date(), pr
         semanaHasta: actual.semanaHasta,
       }
     : null;
-  const abreEl = periodos.length ? null : proximaApertura(programa, cohorte, now);
+  const clasesCerradas = lockByStart || periodos.length === 0;
+  const abreEl = clasesCerradas ? proximaApertura(programa, cohorte, now) : null;
   return {
     preview,
     semanaActual: week,
-    antesDeEmpezar: week === 0,
-    clasesCerradas: periodos.length === 0,
+    antesDeEmpezar,
+    clasesCerradas,
     abreEl,
-    mensajeCierre: periodos.length === 0 ? mensajeClasesCerradas(programa, cohorte, now) : '',
+    mensajeCierre: clasesCerradas ? mensajeClasesCerradas(programa, cohorte, now) : '',
     cohorte: cohorte
       ? {
           slug: cohorte.slug,
