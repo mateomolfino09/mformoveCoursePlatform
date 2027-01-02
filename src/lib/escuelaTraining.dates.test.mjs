@@ -4,6 +4,7 @@ import {
   calendarDayKey,
   claseVisible,
   normalizePrograma,
+  resolveCohorteAlumno,
   vistaAlumno,
 } from './escuelaTraining.mjs';
 
@@ -58,13 +59,71 @@ assert.equal(claseVisible(clase, true, atMidnightUy), true);
 assert.equal(bloqueAbierto(block, cohorte, afterMidnightUy), true);
 
 const closed = vistaAlumno({ programa, cohorte, now: beforeMidnightUy });
-assert.equal(closed.periodos.length, 0);
+assert.equal(closed.periodos.length, 1);
+assert.equal(closed.periodos[0].clases[0].bloqueada, true);
 assert.equal(closed.clasesCerradas, true);
 assert.match(closed.mensajeCierre, /5 de enero/);
 assert.equal(JSON.stringify(closed).includes('123456789'), false);
 
 const open = vistaAlumno({ programa, cohorte, now: atMidnightUy });
 assert.equal(open.periodos.length, 1);
+assert.equal(open.periodos[0].clases[0].bloqueada, false);
 assert.equal(open.periodos[0].clases[0].videoId, '123456789');
+
+const earlyPeriod = normalizePrograma({
+  periodos: [
+    {
+      id: 'bloque-1',
+      titulo: 'Período 1',
+      semanaDesde: 1,
+      semanaHasta: 3,
+      publicado: true,
+      disponibleDesde: '2026-12-01',
+      clases: [
+        {
+          id: 'prueba-c1',
+          codigo: 'C1',
+          categoria: 'movimiento',
+          titulo: 'Movimiento',
+          publicada: true,
+          videoId: '123456789',
+        },
+      ],
+    },
+  ],
+  cohortes: [
+    {
+      id: 'cohorte-enero-2027',
+      slug: 'enero-2027',
+      nombre: 'Enero 2027',
+      empieza: '2027-01-05',
+      activa: true,
+    },
+  ],
+});
+const jan2 = new Date('2027-01-02T15:00:00.000Z');
+assert.equal(bloqueAbierto(earlyPeriod.periodos[0], earlyPeriod.cohortes[0], jan2), false);
+const earlyClosed = vistaAlumno({
+  programa: earlyPeriod,
+  cohorte: earlyPeriod.cohortes[0],
+  now: jan2,
+});
+assert.equal(earlyClosed.clasesCerradas, true);
+assert.equal(earlyClosed.periodos[0].clases[0].bloqueada, true);
+assert.equal(JSON.stringify(earlyClosed).includes('123456789'), false);
+
+const marchStudent = resolveCohorteAlumno(earlyPeriod, {
+  cohorte: 'enero-2027',
+  startsAt: '2027-03-05',
+});
+assert.equal(calendarDayKey(marchStudent.empieza), '2027-03-05');
+const marchLocked = vistaAlumno({
+  programa: earlyPeriod,
+  cohorte: marchStudent,
+  now: new Date('2027-02-01T15:00:00.000Z'),
+});
+assert.equal(marchLocked.clasesCerradas, true);
+assert.match(marchLocked.mensajeCierre, /5 de marzo/);
+assert.equal(bloqueAbierto(earlyPeriod.periodos[0], marchStudent, new Date('2027-03-05T03:00:00.000Z')), true);
 
 console.log('escuelaTraining dates ok');
